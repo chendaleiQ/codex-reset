@@ -1,23 +1,21 @@
 name: Ingest
 
-# Keeps data/ledger.json current from Tibo's public profile page.
+# Keeps data/ledger.json and data/meta.json current from public X-backed
+# timeline events and triggers deploy on main whenever data changes.
 #
 # This is the only workflow that reads a third party. The site itself stays
-# self-contained: it serves whatever data/ contains, and a push here goes
-# through the same deploy pipeline as a hand-written commit.
-#
-# NOTE: GitHub-hosted runners get HTTP 403 from x.com (datacenter IPs are
-# blocked), and the production box in mainland China cannot reach it either.
-# The routine collector therefore runs on the maintainer's Mac via launchd
-# (tools/ingest.sh, every 2 hours); this workflow stays as a manual fallback
-# for when the job can be run somewhere with residential access.
+# self-contained: it serves whatever data/ contains, and no third-party code or
+# reference is packaged into the release.
 
 on:
+  schedule:
+    - cron: '17 */2 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
   actions: write
+  issues: write
 
 concurrency:
   group: ingest
@@ -29,35 +27,50 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 检出
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: true
 
       - name: Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
 
-      - name: 抓取公开帖子并更新台账
-        run: node tools/ingest.js --apply
-
-      - name: 台账与站点检查
+      - name: 同步公开事件并更新台账
+        id: ingest
         run: |
-          node tools/check.js
+          OUTPUT="$(node tools/ingest.js --apply)"
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -q '"heartbeat": true'; then
+            echo "heartbeat=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "heartbeat=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 台账、接口与 SEO 检查
+        run: |
+          npm run check
+          npm run check:server
           npm run check:seo
 
       - name: 有变化就提交
         id: commit
         run: |
-          if git diff --quiet -- data/ledger.json; then
-            echo "台账无变化"
+          if git diff --quiet -- data/ledger.json data/meta.json; then
+            echo "台账与元数据无变化"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "codex-reset ingest"
           git config user.email "ingest@users.noreply.github.com"
-          git add data/ledger.json
-          git commit -m "data: ingest public reset posts ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git add data/ledger.json data/meta.json
+          if [ "${{ steps.ingest.outputs.heartbeat }}" = "true" ]; then
+            MSG="data: refresh ledger heartbeat ($(date -u +%Y-%m-%dT%H:%MZ))"
+          else
+            MSG="data: sync public reset ledger ($(date -u +%Y-%m-%dT%H:%MZ))"
+          fi
+          git commit -m "$MSG"
+          git pull --rebase origin main
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
@@ -68,3 +81,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
+
+      - name: 自动关闭恢复的失败告警
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OPEN_IDS="$(gh issue list --state open --search '"Ingest 失败" in:title' --json number --jq '.[].number' || true)"
+          for NUM in $OPEN_IDS; do
+            gh issue close "$NUM" --comment "自动采集已恢复正常：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
+          done
+
+      - name: 失败告警
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXISTING="$(gh issue list --state open --search '"Ingest 失败" in:title' --json number --jq 'length' || echo 0)"
+          if [ "$EXISTING" = "0" ]; then
+            gh issue create \
+              --title "Ingest 失败：$(date -u +%F)" \
+              --body "自动同步台账失败，站点继续使用上一次成功版本。请查看 Actions 日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
+          fi

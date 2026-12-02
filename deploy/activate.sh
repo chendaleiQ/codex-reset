@@ -66,6 +66,23 @@ python3 -c 'import json; d=json.load(open("candidate-timeline.json")); assert is
 curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/forecast" > candidate-forecast.json
 python3 -c 'import json; d=json.load(open("candidate-forecast.json")); assert d["model"]["interval_sample"]>0 and isinstance(d["probabilities"]["rounded_24h"],int)'
 rm -f candidate-timeline.json candidate-forecast.json
+# Keep static Nginx sitemaps synced with the newly built release (e.g. new monthly archives).
+SITEMAP_DIR=/www/wwwroot/codex-reset.opentunnel.asia
+if [[ -d "$SITEMAP_DIR" ]]; then
+  SITEMAP_TMP="$(mktemp "$SITEMAP_DIR/.sitemap.XXXXXX")"
+  if curl -fsS --max-time 15 -H 'Host: codex-reset.opentunnel.asia' -H 'X-Forwarded-Proto: https' \
+    "http://127.0.0.1:$PORT/sitemap.xml" -o "$SITEMAP_TMP" && grep -q '<urlset' "$SITEMAP_TMP"; then
+    chmod 644 "$SITEMAP_TMP"
+    if [[ -f "$SITEMAP_DIR/sitemap-main.xml" ]]; then
+      cp "$SITEMAP_TMP" "$SITEMAP_DIR/sitemap-main.xml"
+      chmod 644 "$SITEMAP_DIR/sitemap-main.xml"
+    fi
+    mv -f "$SITEMAP_TMP" "$SITEMAP_DIR/sitemap.xml"
+  else
+    rm -f "$SITEMAP_TMP"
+    echo 'Warning: failed to refresh static sitemap.xml; keeping previous file' >&2
+  fi
+fi
 HAD_PROXY=0
 if [[ -f active-proxy.conf ]]; then cp active-proxy.conf proxy-before-deploy.conf; HAD_PROXY=1; fi
 printf 'proxy_pass http://127.0.0.1:%s;\n' "$PORT" > active-proxy.conf.new

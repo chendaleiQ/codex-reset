@@ -173,6 +173,80 @@ async function main() {
   assert.equal(pendingForecast.pending.id, 'p3');
   assert.equal(pendingForecast.model.interval_sample, 1, 'the announcement is not in the interval sample');
 
+  /* an announced reset older than the latest confirmed reset does not freeze pending mode */
+  const supersededLedger = model.readLedger({
+    updated_at: '2026-11-04T00:00:00Z',
+    events: [
+      { id: 's1', kind: 'reset', at: '2026-10-20T00:00:00Z', state: 'announced', quote: 'soon', source_url: 'https://x.com/1' },
+      { id: 's2', kind: 'reset', at: '2026-10-24T00:00:00Z', state: 'confirmed', quote: 'landed', source_url: 'https://x.com/2' },
+    ],
+  }, now);
+  const supersededForecast = model.forecast(supersededLedger, { now });
+  assert.equal(supersededForecast.mode, 'model');
+  assert.equal(supersededForecast.pending, null);
+
+  /* ingest: offline filtering, promotion, dedup, heartbeat and meta sync */
+  const ingest = require('./ingest');
+  const normalized = ingest.normalizeTimelineEvents({
+    events: [
+      { type: 'credits', source: 'observed', url: null, confirmed: true, announced_at: '2026-11-26T06:01:43.000Z', summary: 'Landed on our monitoring accounts.' },
+      { type: 'reset', source: 'live', preview: true, url: 'https://x.com/thsottiaux/status/1', confirmed: false, announced_at: '2026-12-01T00:00:00.000Z', summary: 'preview' },
+      { type: 'reset', source: 'live', url: 'https://twitter.com/thsottiaux/status/2127647342405054646?s=20', confirmed: false, announced_at: '2026-12-01T06:13:50.000Z', summary: 'Global reset tomorrow around 4pm PST.' },
+      { type: 'credits', source: 'live', url: 'https://x.com/thsottiaux/status/2125784147889393806', confirmed: true, banked_grant: true, announced_at: '2026-11-26T02:50:10.000Z', text: 'Billing fix apology: adding one banked reset. https://t.co/abc' },
+      { type: 'credits', source: 'live', url: 'https://x.com/thsottiaux/status/2125853628250599730', confirmed: true, banked_grant: true, announced_at: '2026-11-26T07:26:16.000Z', text: 'Banked reset is online' },
+    ],
+  });
+  assert.equal(normalized.length, 3, 'observed and preview rows are filtered out');
+  assert.equal(normalized[0].source_url, 'https://x.com/thsottiaux/status/2127647342405054646');
+  assert.equal(normalized[0].state, 'announced');
+  assert.equal(normalized[1].kind, 'banked');
+  assert.ok(!normalized[1].quote.includes('t.co'), 't.co links are stripped from quotes');
+
+  const baseLedger = {
+    schema: 1,
+    updated_at: '2026-11-20T00:00:00.000Z',
+    timezone: 'UTC',
+    events: [
+      { id: 'r001', kind: 'reset', date: '2026-11-01', at: '2026-11-01T00:00:00.000Z', announced_at: '2026-11-01T00:00:00.000Z', effective_at: null, state: 'confirmed', quote: 'old', source_url: 'https://x.com/thsottiaux/status/100', evidence: 'public' },
+    ],
+  };
+  const step1 = ingest.plan(baseLedger, normalized, { now: Date.parse('2026-12-01T08:00:00.000Z'), heartbeatHours: 48 });
+  assert.equal(step1.additions.length, 2, 'two Nov 26 banked posts collapse into one row plus Dec 1 reset');
+  const nov26 = step1.additions.find((row) => row.kind === 'banked');
+  assert.equal(nov26.announced_at, '2026-11-26T02:50:10.000Z');
+  assert.equal(nov26.at, '2026-11-26T07:26:16.000Z');
+  assert.equal(nov26.source_url, 'https://x.com/thsottiaux/status/2125853628250599730');
+  assert.ok(nov26.quote.includes('Billing fix apology'));
+  assert.equal(step1.needsHeartbeat, true);
+
+  const ledgerWithPending = { ...baseLedger, updated_at: '2026-12-01T08:00:00.000Z', events: step1.events };
+  const sameIdConfirmed = ingest.plan(
+    ledgerWithPending,
+    [{ kind: 'reset', at: '2026-12-02T00:00:00.000Z', announced_at: '2026-12-01T06:13:50.000Z', effective_at: '2026-12-02T00:00:00.000Z', state: 'confirmed', quote: 'Global reset tomorrow around 4pm PST.', source_url: 'https://x.com/thsottiaux/status/2127647342405054646', evidence: 'public', date: '2026-12-01' }],
+    { now: Date.parse('2026-12-02T01:00:00.000Z'), heartbeatHours: 48 },
+  );
+  assert.equal(sameIdConfirmed.additions.length, 0);
+  assert.equal(sameIdConfirmed.upgraded.length, 1, 'same-status confirmed promotes announced to confirmed');
+  assert.equal(sameIdConfirmed.needsHeartbeat, false, 'within 48h heartbeat is not triggered');
+
+  const followUpConfirmed = ingest.plan(
+    ledgerWithPending,
+    [{ kind: 'reset', at: '2026-12-02T22:13:50.000Z', announced_at: '2026-12-02T22:13:50.000Z', effective_at: null, state: 'confirmed', quote: 'Reset is live.', source_url: 'https://x.com/thsottiaux/status/2128000000000000000', evidence: 'public', date: '2026-12-02' }],
+    { now: Date.parse('2026-12-03T10:00:00.000Z'), heartbeatHours: 48 },
+  );
+  assert.equal(followUpConfirmed.additions.length, 0);
+  assert.equal(followUpConfirmed.upgraded.length, 1, 'follow-up tweet 40h later promotes announced reset');
+  const promoted = followUpConfirmed.events.find((row) => row.id === 'r002');
+  assert.equal(promoted.state, 'confirmed');
+  assert.equal(promoted.announced_at, '2026-12-01T06:13:50.000Z');
+  assert.equal(promoted.at, '2026-12-02T22:13:50.000Z');
+  assert.equal(followUpConfirmed.needsHeartbeat, true, 'after 48h heartbeat is triggered');
+
+  const syncedMeta = ingest.buildMeta({}, { updated_at: '2026-12-03T10:00:00.000Z', events: followUpConfirmed.events });
+  assert.equal(syncedMeta.coverage.resets, 2);
+  assert.equal(syncedMeta.coverage.banked, 1);
+  assert.ok(!/codex-reset\.com|status\.openai\.com|上游数据/.test(JSON.stringify(syncedMeta)));
+
   /* no data means no number, not a zero */
   const emptyForecast = model.forecast(model.readLedger({ updated_at: '2026-11-04T00:00:00Z', events: [] }, now), { now });
   assert.equal(emptyForecast.probabilities.rounded_24h, null);

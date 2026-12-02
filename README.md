@@ -29,7 +29,7 @@ v2 起站点不再请求任何第三方 API（旧版整站数据来自 `codex-re
 - **接口也是自己的**：`server.js` 只提供同源 `/api/forecast|timeline|rhythm|status|health|pray`，没有任何代理。
 - **唯一的写入**：`/vigil` 的祈祷墙落在 `$STATE_DIR/vigil.json`（生产挂载 `/root/codex-reset/state`），不进发布包。
 
-数据更新是人工的：把新事件补进 `data/ledger.json` 并更新 `updated_at`，然后发布。没有后台抓取，也就没有「上游挂了全站空白」这回事。
+数据更新由 GitHub Actions 定时任务自动同步公开 X 原帖事件到 `data/ledger.json` 与 `data/meta.json`（每 2 小时检查一次，有新事件或每 48 小时保活刷新时提交并触发自动发布）。站点本身保持自持，不依赖运行时抓取。
 
 ## 页面
 
