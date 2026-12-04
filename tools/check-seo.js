@@ -1,215 +1,267 @@
 #!/usr/bin/env node
-/**
- * Crawlable-surface checks.
- *
- * The point of the server renderer is that a crawler with JavaScript disabled
- * still gets a complete, unique, indexable page. These checks assert exactly
- * that: status codes, one h1, a unique title, a canonical, hreflang pairs,
- * structured data, robots and sitemap. Everything runs against a real server
- * process, no mocks.
- */
-
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
+const { withServer } = require('./check-server');
+const { esc } = require('../seo/html');
 
-const ROUTES = [
-  ['/', 'zh-Hans', '/'],
-  ['/timeline', 'zh-Hans', '/timeline'],
-  ['/rhythm', 'zh-Hans', '/rhythm'],
-  ['/status', 'zh-Hans', '/status'],
-  ['/vigil', 'zh-Hans', '/vigil'],
-  ['/en/', 'en', '/en/'],
-  ['/en/timeline', 'en', '/en/timeline'],
-  ['/en/rhythm', 'en', '/en/rhythm'],
-  ['/en/status', 'en', '/en/status'],
-  ['/en/vigil', 'en', '/en/vigil'],
-  ['/guide/codex-reset', 'zh-Hans', '/guide/codex-reset'],
-  ['/guide/codex-5-hour-limit', 'zh-Hans', '/guide/codex-5-hour-limit'],
-  ['/guide/codex-banked-reset', 'zh-Hans', '/guide/codex-banked-reset'],
-  ['/en/guide/codex-reset', 'en', '/en/guide/codex-reset'],
-  ['/en/guide/codex-5-hour-limit', 'en', '/en/guide/codex-5-hour-limit'],
-  ['/en/guide/codex-banked-reset', 'en', '/en/guide/codex-banked-reset'],
-  ['/plan', 'zh-Hans', '/plan'],
-  ['/en/plan', 'en', '/en/plan'],
-  ['/guide/codex-quota-run-out', 'zh-Hans', '/guide/codex-quota-run-out'],
-  ['/guide/codex-reset-alert', 'zh-Hans', '/guide/codex-reset-alert'],
-  ['/en/guide/codex-quota-run-out', 'en', '/en/guide/codex-quota-run-out'],
-  ['/about', 'zh-Hans', '/about'],
-  ['/en/about', 'en', '/en/about'],
-  ['/archive', 'zh-Hans', '/archive'],
-  ['/en/archive', 'en', '/en/archive'],
-];
+const routes = ['/', '/agy', '/en/', '/en/agy'];
+function tags(html, name) {
+  return Array.from(html.matchAll(new RegExp('<' + name + '\\b[^>]*>', 'gi')), match =>
+    Object.fromEntries(Array.from(match[0].matchAll(/([\w:-]+)="([^"]*)"/g), ([, key, value]) => [key, value])));
+}
 
-const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-reset-seo-'));
-const server = spawn(process.execPath, ['server.js', '--port', '0'], {
-  cwd: path.resolve(__dirname, '..'),
-  stdio: ['ignore', 'pipe', 'inherit'],
-  env: { ...process.env, STATE_DIR: stateDir, http_proxy: '', https_proxy: '', HTTP_PROXY: '', HTTPS_PROXY: '', ALL_PROXY: '', all_proxy: '' },
-});
-
-function start() {
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Server startup timeout')), 8000);
-    server.once('exit', (code) => {
-      clearTimeout(timeout);
-      reject(new Error(`Early server exit: ${code}`));
-    });
-    server.stdout.on('data', (chunk) => {
-      const match = chunk.toString().match(/http:\/\/localhost:(\d+)/);
-      if (match) {
-        clearTimeout(timeout);
-        resolve(`http://127.0.0.1:${match[1]}`);
-      }
-    });
+function checkTheme(meta, agy) {
+  const colors = Object.fromEntries(meta.filter(tag => tag.name === 'theme-color').map(tag => [tag.media, tag.content]));
+  assert.deepEqual(colors, {
+    '(prefers-color-scheme: light)': agy ? '#fff8e9' : '#eef0ff',
+    '(prefers-color-scheme: dark)': agy ? '#211f19' : '#161626',
   });
 }
 
-const count = (haystack, needle) => haystack.split(needle).length - 1;
-
-function attr(html, pattern) {
-  const match = pattern.exec(html);
-  return match ? match[1] : null;
+function checkEnglish(html, route) {
+  // Source text can be in any language, including on records awaiting translation.
+  const chrome = html.replace(/<([a-z]+)\b[^>]*class="(?:quote|note-line|orig-text)"[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/ data-status="[^"]*"/g, '');
+  assert.doesNotMatch(chrome, /\p{Script=Han}/u, 'Chinese text on ' + route);
 }
 
-/**
- * The snapshot is the release's own dataset, so there is nothing to wait for —
- * if it is missing the checks below fail on content, which is the honest result.
- */
-async function waitForSnapshot(base) {
-  const health = await fetch(`${base}/__health`).then((response) => response.json()).catch(() => null);
-  return health?.dataset?.events ? health.dataset : null;
-}
+function checkPosts(html, items, en, route) {
+  const cards = [...html.matchAll(/<(?:aside class="watch-card[^"]*"|li class="reset")>([\s\S]*?)<\/(?:aside|li)>/g)];
+  assert.equal(cards.length, items.length, route + ' notices and resets');
+  return cards.map((card, i) => {
+    const body = card[1], item = items[i], name = route + ' ' + (item.id || 'notice');
+    const source = item.text || item.rule || '', sourceNote = item.note || item.limit_change || '';
+    const text = (en ? item.text_en : item.text_zh) || source;
+    const note = (en ? item.note_en : item.note_zh) || sourceNote;
+    const quote = body.match(/<(blockquote|p) class="quote">([\s\S]*?)<\/\1>/);
+    const noteLine = body.match(/<p class="note-line">([\s\S]*?)<\/p>/);
+    assert.equal(quote?.[2], esc(text), name + ' verbatim post text');
+    assert.equal(noteLine?.[1], note ? esc(note) : undefined, name + ' verbatim note');
 
-async function main() {
-  const base = await start();
-  const snapshot = await waitForSnapshot(base);
-  assert.ok(snapshot, 'the release dataset must load for the rendered-text checks');
-  const titles = new Map();
+    const details = body.match(/<details class="orig-toggle">([\s\S]*?)<\/details>/)?.[1];
+    const originals = [];
+    if (source && text !== source) originals.push(esc(source));
+    if (sourceNote && note !== sourceNote) originals.push('<b>' + (en ? 'Original note' : '备注原文') + '</b> ' + esc(sourceNote));
+    assert.equal(details !== undefined, originals.length > 0, name + ' original toggle only for translations');
+    assert.deepEqual([...String(details || '').matchAll(/<p class="orig-text">([\s\S]*?)<\/p>/g)].map(m => m[1]),
+      originals, name + ' verbatim originals');
+    assert.equal(tags(details || '', 'time').length, 0, name + ' original timestamps untouched');
 
-  for (const [route, lang, canonicalPath] of ROUTES) {
-    const response = await fetch(base + route);
-    assert.equal(response.status, 200, `${route}: status`);
-    assert.match(response.headers.get('content-type') || '', /text\/html/, `${route}: content type`);
-    const html = await response.text();
-
-    assert.match(html, new RegExp(`<html lang="${lang}"`), `${route}: html lang`);
-    assert.equal(count(html, '<h1'), 1, `${route}: exactly one h1`);
-    assert.ok(!html.includes('<!--seo-head-->'), `${route}: head placeholder replaced`);
-    assert.ok(!html.includes('<!--seo-body-->'), `${route}: body placeholder replaced`);
-
-    const title = attr(html, /<title>([^<]+)<\/title>/);
-    assert.ok(title && title.length > 8, `${route}: title`);
-    assert.ok(title.length <= 75, `${route}: title length ${title.length}`);
-    assert.ok(!titles.has(title), `${route}: duplicate title with ${titles.get(title)}`);
-    titles.set(title, route);
-
-    const description = attr(html, /<meta name="description" content="([^"]+)"/);
-    assert.ok(description && description.length >= 50, `${route}: description`);
-    assert.ok(description.length <= 200, `${route}: description length ${description.length}`);
-
-    const canonical = attr(html, /<link rel="canonical" href="([^"]+)"/);
-    assert.ok(canonical && canonical.endsWith(canonicalPath), `${route}: canonical ${canonical}`);
-
-    for (const alternate of ['zh-Hans', 'en', 'x-default']) {
-      assert.ok(
-        new RegExp(`<link rel="alternate" hreflang="${alternate}" href="https?://[^"]+"`).test(html),
-        `${route}: hreflang ${alternate}`,
-      );
+    const mentions = (item.mentioned_times || []).filter(m => typeof m?.iso === 'string' && Number.isFinite(Date.parse(m.iso)));
+    const rows = [...body.matchAll(/<p\b(?=[^>]*\bclass="time-mentions")[^>]*>([\s\S]*?)<\/p>/g)];
+    const noteCount = mentions.length ? 1 : 0;
+    assert.equal(rows.length, noteCount, name + ' separate time paragraph');
+    const spans = tags(body, 'span');
+    for (const part of ['time-icon', 'time-values', 'time-caption']) {
+      assert.equal(spans.filter(span => span.class === part).length, noteCount, name + ' ' + part);
     }
-
-    assert.match(html, /<script type="application\/ld\+json">/, `${route}: structured data`);
-    assert.match(html, /name="robots" content="index, follow/, `${route}: robots`);
-
-    // Server-rendered text, not just a shell: the page's own copy must be there.
-    const bodyStart = html.indexOf('<main');
-    const body = html.slice(bodyStart);
-    // A shell with no JavaScript renders to a few dozen characters; anything
-    // past 300 means the page really carries its own copy.
-    assert.ok(body.replace(/<[^>]+>/g, '').trim().length > 300, `${route}: rendered text`);
-    assert.ok(!/codex-reset\.com|status\.openai\.com|上游数据/.test(html), `${route}: no upstream reference`);
-  }
-
-  // The new surfaces carry their own content, not just a heading.
-  const home = await fetch(`${base}/`).then((response) => response.text());
-  assert.match(home, /class="verdict/, 'home: verdict block');
-  assert.match(home, /data-confidence=/, 'home: confidence label on the number');
-  const rhythm = await fetch(`${base}/rhythm`).then((response) => response.text());
-  assert.ok(count(rhythm, 'heatmap-cell') >= 168, 'rhythm: 7 x 24 heatmap');
-  assert.match(rhythm, /Brier|回测/, 'rhythm: method block');
-  const plan = await fetch(`${base}/plan`).then((response) => response.text());
-  assert.match(plan, /已结束/, 'plan: closed state');
-  const statusPage = await fetch(`${base}/status`).then((response) => response.text());
-  assert.match(statusPage, /数据状态|新鲜/, 'status: data status');
-  assert.ok(!/OpenAI Status|服务状态/.test(statusPage), 'status: no OpenAI status claim');
-
-  // English pages must not ship Chinese chrome.
-  const en = await fetch(`${base}/en/`).then((response) => response.text());
-  assert.ok(!en.includes('跳到主要内容'), 'en: shell translated');
-  assert.match(en, /href="\/en\/timeline"/, 'en: footer links localised');
-
-  // robots.txt
-  const robots = await fetch(`${base}/robots.txt`);
-  assert.equal(robots.status, 200);
-  assert.match(robots.headers.get('content-type') || '', /text\/plain/);
-  const robotsBody = await robots.text();
-  assert.match(robotsBody, /Sitemap: http:\/\/127\.0\.0\.1:\d+\/sitemap\.xml/);
-  assert.match(robotsBody, /Disallow: \/api\//);
-
-  // sitemap.xml
-  const sitemap = await fetch(`${base}/sitemap.xml`);
-  assert.equal(sitemap.status, 200);
-  assert.match(sitemap.headers.get('content-type') || '', /xml/);
-  const sitemapBody = await sitemap.text();
-  for (const [, , canonicalPath] of ROUTES) {
-    assert.ok(sitemapBody.includes(`<loc>http://127.0.0.1:`) && sitemapBody.includes(canonicalPath), `sitemap: ${canonicalPath}`);
-  }
-  assert.ok(count(sitemapBody, '<url>') >= ROUTES.length + 20, 'sitemap: routes plus monthly archive');
-
-  // Monthly archive: discovered from the index, rendered with its own head.
-  const archiveIndex = await fetch(`${base}/archive`).then((response) => response.text());
-  const monthPath = attr(archiveIndex, /href="(\/archive\/\d{4}-\d{2})"/);
-  assert.ok(monthPath, 'archive: month link');
-  const monthPage = await fetch(base + monthPath);
-  assert.equal(monthPage.status, 200, 'archive: month page status');
-  const monthHtml = await monthPage.text();
-  assert.match(monthHtml, /<h1[ >]/, 'archive: month h1');
-  assert.ok(monthHtml.includes(`rel="canonical" href="http://127.0.0.1:`), 'archive: month canonical');
-  assert.match(monthHtml, /<title>/, 'archive: month title');
-
-  // llms.txt
-  const llms = await fetch(`${base}/llms.txt`);
-  assert.equal(llms.status, 200);
-  assert.match(await llms.text(), /# Codex Reset/);
-
-  // A real 404 with noindex, not an SPA soft 404.
-  const missing = await fetch(`${base}/no-such-page`);
-  assert.equal(missing.status, 404);
-  const missingBody = await missing.text();
-  assert.match(missingBody, /name="robots" content="noindex/);
-  assert.equal((await fetch(`${base}/en/no-such-page`)).status, 404);
-  assert.equal((await fetch(`${base}/api/timeline`, { headers: { accept: 'application/json' } })).status, 200);
-  const apiHeaders = await fetch(`${base}/api/timeline`);
-  assert.equal(apiHeaders.headers.get('x-robots-tag'), 'noindex', 'api: noindex header');
-
-  // One canonical spelling per URL.
-  for (const [from, to] of [['/index.html', '/'], ['/en', '/en/'], ['/timeline/', '/timeline']]) {
-    const response = await fetch(base + from, { redirect: 'manual' });
-    assert.ok([301, 302, 308].includes(response.status), `${from}: redirect status`);
-    assert.equal(response.headers.get('location'), to, `${from}: redirect target`);
-  }
-
-  console.log(`PASS: ${ROUTES.length} crawlable pages, robots, sitemap, structured data, 404 and canonical redirects`);
+    const clocks = tags(body, 'svg').filter(svg => svg.class?.split(/\s+/).includes('ico-clock'));
+    assert.equal(clocks.length, noteCount, name + ' one clock per conversion note');
+    const timeHtml = rows[0]?.[1] || '';
+    const expected = mentions.map(m => m.iso);
+    assert.deepEqual(tags(timeHtml, 'time').map(tag => tag.datetime), expected, name + ' each time appears in the line once');
+    assert.deepEqual(tags(body, 'time').filter(tag => 'data-mention' in tag).map(tag => tag.datetime), expected,
+      name + ' no converted times elsewhere');
+    if (rows.length) {
+      const lastCopy = noteLine || quote;
+      assert.ok(body.slice(lastCopy.index + lastCopy[0].length).trimStart().startsWith(rows[0][0]), name + ' placement after the copy');
+      assert.equal(tags(rows[0][0], 'p')[0].role, 'note', name + ' semantic conversion note');
+      const icon = timeHtml.match(/<span class="time-icon">\s*(<svg\b[\s\S]*?<\/svg>)\s*<\/span>/);
+      const values = timeHtml.match(/<span class="time-values">\s*<span class="time-caption">([^<]*)<\/span>([\s\S]*?)<\/span>/);
+      assert.ok(icon && values && icon.index < values.index, name + ' clock followed by caption and time values');
+      const graphics = tags(icon[1], 'svg');
+      assert.equal(graphics.length, 1, name + ' one clock');
+      assert.ok(graphics[0].class?.split(/\s+/).includes('ico-clock'), name + ' clock icon');
+      assert.equal(graphics[0]['aria-hidden'], 'true', name + ' decorative icon hidden from assistive technology');
+      assert.equal(values[1], en ? 'Time conversion' : '时间换算', name + ' localized caption');
+      assert.equal(timeHtml.replace(icon[0], '').replace(values[0], '').trim(), '', name + ' no extra content outside the values');
+      const nonTime = values[2].replace(/<time\b[^>]*>[^<]*<\/time>/g, '').trim();
+      assert.match(nonTime, /^[·\s]*$/, name + ' time values without source phrases or secondary labels');
+    }
+    return timeHtml;
+  });
 }
 
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  })
-  .finally(() => {
-    server.kill();
-    fs.rmSync(stateDir, { recursive: true, force: true });
-  });
+function checkTranslationFixtures(dir, origin) {
+  // Render against isolated ledgers, including when the live archive has no enriched records.
+  for (const folder of ['lib', 'seo', 'public/js']) {
+    fs.cpSync(path.resolve(__dirname, '..', folder), path.join(dir, folder), {recursive:true});
+  }
+  fs.mkdirSync(path.join(dir, 'data'));
+  const write = (name, data) => fs.writeFileSync(path.join(dir, 'data', name), JSON.stringify(data));
+  const at = '2025-12-31T18:00:00Z', url = 'https://x.com/example/status/1';
+  const start = '2026-01-01T03:00:00Z', end = '2026-01-02T03:00:00Z';
+  const winter = '2026-01-03T00:00:00Z', summer = '2026-07-03T23:00:00Z';
+  const quote = 'Global reset tomorrow around 4pm PST.\n<All plans> & "Plus".';
+  const zh = ' 明天下午 4 点左右（PST）将进行全球重置。\n<所有套餐> & “Plus”。 ';
+  const mentioned_times = [
+    {field:'text', raw:'tomorrow around 4pm PST', span_zh:'明天下午 4 点左右（PST）', span_en:'tomorrow around 4pm PST', iso:winter},
+    {raw:'historic range', label_en:'Old window label', label_zh:'旧时间标签', iso:start, end_iso:end, precision:'day'},
+    {raw:'bad instant', iso:'invalid'},
+  ];
+  const notice = '明天下午四点会重置。', noticeEn = 'Reset tomorrow at 4pm PT.';
+  const noticeTimes = [{field:null, raw:'下午四点', label_en:'4pm PT', span_en:null, span_zh:null, iso:summer}];
+  const record = {id:'r', text:quote, text_zh:zh, mentioned_times};
+  const signal = {text:notice, text_en:noticeEn, mentioned_times:noticeTimes};
+  const agyRecord = {...record, announced_at:at, source:{author:'example', url},
+    note:'请在午夜前查看。', note_en:'Read before midnight. <A & B>', mentioned_times:[...mentioned_times,
+      {field:'note', raw:'午夜前', label_en:'before midnight', iso:'2026-01-02T08:00:00Z'}]};
+  const watch = {rule:notice, text_en:noticeEn, note:'Watch again tomorrow.', note_zh:'明天再看。', mentioned_times:noticeTimes};
+  write('ledger.json', {events:[
+    {id:'r', at, state:'confirmed', kind:'reset', quote, quote_zh:zh, source_url:url, mentioned_times},
+    {id:'s', at:start, state:'announced', kind:'reset', quote:notice, quote_en:noticeEn, source_url:url, mentioned_times:noticeTimes},
+  ]});
+  write('meta.json', {});
+  write('agy-ledger.json', {resets:[agyRecord], active_watch:watch});
+  const { renderDocument } = require(path.join(dir, 'seo/render'));
+  for (const route of routes) {
+    const en = route.startsWith('/en/'), agy = route.endsWith('/agy'), tracker = agy ? 'agy' : 'codex';
+    const html = renderDocument({origin, tracker, locale:en ? 'en' : 'zh-CN', now:Date.UTC(2026, 0, 4)});
+    const rows = checkPosts(html, agy ? [watch, agyRecord] : [signal, record], en, route + ' fixtures');
+    const values = rows.map(row => [...row.matchAll(/<time\b[^>]*>([^<]*)<\/time>/g)].map(match => match[1]));
+    assert.deepEqual(values[0], [en ? '4:00 PM PDT on Jul 3' : '美国太平洋时间 7月3日下午4点']);
+    const expected = en ? ['Around 4:00 PM PST on Jan 2', 'Between Dec 31, 2025 and Jan 1 (Pacific time)']
+      : ['美国太平洋时间 1月2日下午4点左右', '美国太平洋时间 2025年12月31日至1月1日'];
+    if (agy) expected.push(en ? 'Before 12:00 AM PST on Jan 2' : '美国太平洋时间 1月2日凌晨0点前');
+    assert.deepEqual(values[1], expected);
+    assert.doesNotMatch(html, /<All plans>|<所有套餐>|<A & B>/, 'escape source and translation markup');
+    const outsideCopy = html.split('</head>')[1].replace(/<([a-z]+)\b[^>]*class="(?:quote|note-line|orig-text)"[^>]*>[\s\S]*?<\/\1>/g, '');
+    assert.doesNotMatch(outsideCopy, /historic range|Old window label|旧时间标签|4pm PST|下午四点/, 'no duplicate extracted phrases or labels');
+    if (en) checkEnglish(html, route);
+  }
+  write('agy-ledger.json', {resets:[], scheduled_reset:{text:'Legacy notice'}, active_watch:null});
+  const empty = renderDocument({origin, tracker:'agy', locale:'zh-CN'});
+  assert.match(empty, /暂无已确认的重置公告/);
+  checkPosts(empty, [{text:'Legacy notice'}], false, '/agy legacy');
+
+  const {format} = require(path.join(dir, 'public/js/post-text'));
+  const legacy = {text:'4pm PST or 4pm PST? <x> & "y"', text_zh:' 下午 4 点还是下午 4 点（PST）？<甲> & 乙 ',
+    note:'Tomorrow.', mentioned_times:[{raw:'4pm PST', iso:winter}, noticeTimes[0], null, {iso:'invalid'}, {iso:0}]};
+  for (const lang of ['en', 'zh-CN']) {
+    const post = format(legacy, lang, m => m.iso);
+    assert.equal(post.text, lang === 'en' ? legacy.text : legacy.text_zh, 'plain unescaped selected text');
+    assert.equal(post.note, legacy.note, 'untouched untranslated note');
+    assert.equal(post.originalText, lang === 'en' ? '' : legacy.text);
+    assert.equal(post.originalNote, '');
+    assert.deepEqual(post.extra, [winter, summer], 'old and ambiguous mentions remain on the time line');
+  }
+}
+
+async function checkSeo(base, stateDir) {
+  async function read(route, type, status = 200) {
+    const res = await fetch(base + route, { redirect: 'manual' });
+    assert.equal(res.status, status, route);
+    assert.match(res.headers.get('content-type'), type, route);
+    return res.text();
+  }
+  const titles = new Set();
+  for (const route of routes) {
+    const html = await read(route, /text\/html/);
+    const agy = route.endsWith('/agy'), en = route.startsWith('/en/');
+    const lang = en ? 'en' : 'zh-CN', tracker = agy ? 'agy' : 'codex';
+    const head = html.split('</head>')[0];
+    const [root] = tags(html, 'html');
+    assert.equal(root.lang, lang);
+    assert.equal(root['data-tracker'], tracker);
+    const { data } = await fetch(base + '/api/v1/status?tracker=' + tracker).then(res => res.json());
+    const signature = root['data-status'].replaceAll('&quot;', '"').replaceAll('&#39;', "'")
+      .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+    assert.deepEqual(JSON.parse(signature), [data.latest_reset?.id ?? null, data.scheduled_reset, data.active_watch]);
+    assert.equal(root['data-latest-id'], data.latest_reset?.id || '');
+    assert.equal(tags(html, 'h1').length, 1, route);
+    assert.match(html, new RegExp('<h1[^>]*>' + (agy ? 'AGY' : 'Codex') + ' Resets</h1>'));
+    const nav = html.match(/<nav\b[^>]*class="tracker-switch"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+    assert.ok(nav, route + ' tracker switch');
+    assert.equal(tags(html, 'img').find(img => img.class === 'brand-mark')?.src, '/icon-' + tracker + '.svg');
+    assert.deepEqual(tags(nav, 'a').filter(link => link['aria-current'] === 'page').map(link => link.href), [route]);
+    const icons = tags(nav, 'img').map(img => img.src);
+    for (const icon of ['/icon-codex.svg', '/icon-agy.svg']) assert.ok(icons.includes(icon), route + ' ' + icon);
+    assert.doesNotMatch(html, /codex-reset\.com/);
+
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    assert.ok(title?.trim() && !titles.has(title), 'unique title for ' + route);
+    titles.add(title);
+    const metaTags = tags(head, 'meta');
+    checkTheme(metaTags, agy);
+    const meta = Object.fromEntries(metaTags.map(tag => [tag.name || tag.property, tag.content]));
+    assert.ok(meta.description?.trim());
+    assert.equal(meta.robots, 'index, follow, max-image-preview:large');
+    assert.equal(meta['google-site-verification'], '_vSYq_Jfd8ZiwFzUo5Rf5L4lDRx02HPa-CXh8U44Fj4');
+    for (const name of ['og:title', 'og:description', 'og:image', 'twitter:card']) assert.ok(meta[name], name);
+    assert.equal(meta['og:url'], base + route);
+    const name = agy ? 'AGY Resets' : 'Codex Resets', assets = agy ? '/agy' : '';
+    for (const key of ['og:site_name', 'application-name', 'apple-mobile-web-app-title']) assert.equal(meta[key], name);
+    for (const key of ['og:image', 'twitter:image']) assert.equal(meta[key], base + assets + '/icon-512.png');
+
+    const links = tags(head, 'link');
+    assert.ok(links.some(link => link.rel === 'icon' && link.href === assets + '/favicon.ico'));
+    assert.ok(links.some(link => link.rel === 'icon' && link.href === '/icon-' + tracker + '.svg' && link.type === 'image/svg+xml'));
+    assert.ok(links.some(link => link.rel === 'apple-touch-icon' && link.href === assets + '/apple-touch-icon.png'));
+    assert.ok(links.some(link => link.rel === 'mask-icon' && link.href === assets + '/safari-pinned-tab.svg' && link.color === (agy ? '#137454' : '#5152ce')));
+    const manifest = JSON.parse(await read(links.find(link => link.rel === 'manifest').href, /application\/manifest\+json/));
+    assert.equal(manifest.name, name);
+    assert.equal(manifest.id, agy ? '/agy' : '/');
+    assert.equal(manifest.start_url, route);
+    assert.equal(manifest.lang, lang);
+    assert.equal(manifest.theme_color, metaTags.find(tag => tag.name === 'theme-color' && tag.media.includes('light')).content);
+    assert.deepEqual(manifest.icons.map(icon => icon.src), [assets + '/icon-192.png', assets + '/icon-512.png']);
+    for (const asset of [...manifest.icons.map(icon => icon.src), assets + '/apple-touch-icon.png', assets + '/favicon.ico', assets + '/safari-pinned-tab.svg']) {
+      const res = await fetch(base + asset, {method: 'HEAD'});
+      assert.equal(res.status, 200, asset);
+      assert.match(res.headers.get('content-type'), /^image\//, asset);
+    }
+    assert.deepEqual(links.filter(link => link.rel === 'canonical').map(link => link.href), [base + route]);
+    const alternates = links.filter(link => link.rel === 'alternate');
+    const zh = agy ? '/agy' : '/', english = agy ? '/en/agy' : '/en/';
+    for (const [locale, target] of [['zh-CN', zh], ['en', english], ['x-default', zh]]) {
+      assert.equal(alternates.find(link => link.hreflang === locale)?.href, base + target);
+    }
+    const feed = alternates.find(link => link.type === 'application/rss+xml');
+    assert.ok(feed);
+    assert.equal(new URL(feed.href, base).href, base + (agy ? '/agy' : '') + '/feed.xml');
+    assert.ok(links.some(link => link.rel === 'preload' && link.href === '/fonts/baloo2.woff2'));
+    assert.ok(links.some(link => link.rel === 'stylesheet' && link.href === '/css/style.css'));
+    assert.ok(tags(html, 'script').some(script => script.src === '/js/app.js'));
+    const structured = Array.from(head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+      match => JSON.parse(match[1]));
+    assert.ok(structured.some(data => [data, ...(data['@graph'] || [])].some(node => node['@type'] === 'WebSite')));
+
+    assert.match(html, en ? /Reset history/i : /重置历史/);
+    assert.match(html, en ? /Reset announcements/i : /重置公告/);
+    assert.ok(tags(html, 'a').some(link => link.href === '/api/v1/status?tracker=' + tracker));
+    if (agy) assert.match(html, /<footer\b[\s\S]*?href="https:\/\/agyresets\.com\/"[^>]*>AGY Resets<\/a>/);
+    if (en) checkEnglish(html, route);
+    const resets = JSON.parse(await read('/api/v1/resets?tracker=' + tracker, /application\/json/)).data;
+    checkPosts(html, [data.scheduled_reset || data.active_watch, ...resets].filter(Boolean), en, route);
+  }
+  checkTranslationFixtures(stateDir, base);
+
+  assert.ok((await read('/robots.txt', /text\/plain/)).includes('Sitemap: ' + base + '/sitemap.xml'));
+  const sitemap = await read('/sitemap.xml', /xml/);
+  assert.deepEqual(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]).sort(),
+    routes.map(route => base + route).sort());
+  const llms = await read('/llms.txt', /text\/plain/);
+  assert.match(llms, /Codex/i);
+  assert.match(llms, /AGY/);
+
+  for (const route of ['/missing-page', '/en/missing-page']) {
+    const res = await fetch(base + route);
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+    const meta = tags(await res.text(), 'meta');
+    assert.ok(meta.some(tag => tag.name === 'robots' && tag.content === 'noindex'));
+    checkTheme(meta, false);
+  }
+  for (const [from, to] of [
+    ['/en', '/en/'], ['/en/codex', '/en/'], ['/agy/', '/agy'], ['/en/agy/', '/en/agy'],
+    ['/archive/2026-01', '/'], ['/en/archive/2026-01', '/en/'], ['/guide/any', '/'], ['/en/guide/any', '/en/'],
+  ]) {
+    const res = await fetch(base + from, { redirect: 'manual' });
+    assert.equal(res.status, 301, from);
+    assert.equal(res.headers.get('location'), to, from);
+  }
+  console.log('PASS: four localized SSR documents, tracker metadata, translations, mentioned times, RSS discovery, sitemap, robots, 404 and redirects');
+}
+
+withServer(checkSeo).catch(error => { console.error(error); process.exitCode = 1; });

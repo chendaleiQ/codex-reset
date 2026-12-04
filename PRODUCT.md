@@ -1,5 +1,7 @@
 # Product
 
+> 历史版本存档。当前双追踪器的页面、接口和架构见 [README](README.md)。
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

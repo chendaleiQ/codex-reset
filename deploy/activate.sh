@@ -12,10 +12,11 @@ CURRENT="$(cat current-slot 2>/dev/null || true)"
 case "$ACTION" in
   status) docker ps -a --filter name=codex-reset- --format '{{.Names}} {{.Status}} {{.Ports}}'; cat current-release 2>/dev/null || true; exit;;
   logs) test -n "$CURRENT"; docker logs --tail=100 "codex-reset-$CURRENT"; exit;;
-  deploy) [[ "$RELEASE" =~ ^[0-9TZ]+-[0-9a-f]{12}$ ]] || exit 2;;
+  deploy) ;;
   rollback) test -f previous-slot; RELEASE="$(cat previous-release)";;
   *) echo 'Usage: activate.sh deploy RELEASE | rollback | status | logs' >&2; exit 2;;
 esac
+[[ "$RELEASE" =~ ^[0-9TZ]+-[0-9a-f]{12}$ ]] || exit 2
 if [[ "$ACTION" == rollback ]]; then
   SLOT="$(cat previous-slot)"
 elif [[ "$CURRENT" == blue ]]; then SLOT=green
@@ -37,8 +38,7 @@ PY
     [[ "$SLOT" != "$CURRENT" ]] || exit 2
     docker rm -f "$CONTAINER"
   fi
-  # The vigil wall is the one writable surface; it lives outside the read-only
-  # container so a blue-green switch keeps the entries.
+  # STATE_DIR/pleas.json is the one writable surface, shared across releases.
   mkdir -p "$ROOT/state"
   chown 1000:1000 "$ROOT/state" 2>/dev/null || true
   docker run -d --name "$CONTAINER" --restart unless-stopped --init \
@@ -50,23 +50,51 @@ else
   docker start "$CONTAINER" >/dev/null
 fi
 cd "$ROOT"
+candidate="$(mktemp -d "$ROOT/candidate.XXXXXX")"
+trap 'rm -rf "$candidate"' EXIT
 READY=0
 for i in $(seq 1 30); do
-  if curl -fsS --max-time 3 "http://127.0.0.1:$PORT/__health" > candidate-health.json && \
-    python3 -c 'import json,sys; d=json.load(open("candidate-health.json")); assert d["ok"] and d["release"]["id"]==sys.argv[1]' "$RELEASE"; then
+  if curl -fsS --max-time 3 "http://127.0.0.1:$PORT/__health" > "$candidate/health.json" && \
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[2])); assert d["ok"] and d["release"]["id"]==sys.argv[1]' "$RELEASE" "$candidate/health.json"; then
     READY=1; break
   fi
   sleep 2
 done
 [[ "$READY" == 1 ]] || { docker logs --tail=40 "$CONTAINER"; exit 1; }
-# The candidate must be serving its own dataset before switching traffic: the
-# release ships the ledger, so an empty or unreadable one is a failed build.
-curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/timeline" > candidate-timeline.json
-python3 -c 'import json; d=json.load(open("candidate-timeline.json")); assert isinstance(d.get("events"),list) and len(d["events"])>50'
-curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/forecast" > candidate-forecast.json
-python3 -c 'import json; d=json.load(open("candidate-forecast.json")); assert d["model"]["interval_sample"]>0 and isinstance(d["probabilities"]["rounded_24h"],int)'
-rm -f candidate-timeline.json candidate-forecast.json
-# Keep static Nginx sitemaps synced with the newly built release (e.g. new monthly archives).
+gate=trackers
+if [[ "$ACTION" == rollback ]]; then
+  # Identify the target by its immutable manifest, never by a failed tracker endpoint.
+  gate="$(python3 - "releases/$RELEASE/RELEASE.json" "$candidate/health.json" <<'PY'
+import json, sys
+manifest = json.load(open(sys.argv[1]))
+served = json.load(open(sys.argv[2]))["release"]
+assert all(manifest[k] == served[k] for k in ("id", "sha256")), "Wrong rollback manifest"
+files = manifest["files"].keys()
+trackers = {"lib/trackers.js", "data/agy-ledger.json"}
+if trackers <= files:
+    print("trackers")
+elif trackers.isdisjoint(files) and {"lib/model.js", "lib/vigil.js", "public/index.html"} <= files:
+    print("forecast")
+else:
+    sys.exit("Unrecognized rollback release")
+PY
+)"
+fi
+if [[ "$gate" == forecast ]]; then
+  curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/timeline" -o "$candidate/timeline.json"
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d.get("events"),list) and len(d["events"])>50' "$candidate/timeline.json"
+  curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/forecast" -o "$candidate/forecast.json"
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["model"]["interval_sample"]>0 and isinstance(d["probabilities"]["rounded_24h"],int)' "$candidate/forecast.json"
+else
+  for tracker in codex agy; do
+    if [[ "$tracker" == codex ]]; then min=50; else min=10; fi
+    curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/v1/resets?tracker=$tracker" -o "$candidate/resets.json"
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d.get("data"),list) and len(d["data"])>int(sys.argv[2])' "$candidate/resets.json" "$min"
+    curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/v1/status?tracker=$tracker" -o "$candidate/status.json"
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["data"]; assert d["stats"]["total"]>int(sys.argv[2]) and d["latest_reset"]' "$candidate/status.json" "$min"
+  done
+fi
+# Refresh any static Nginx sitemap before switching the slot.
 SITEMAP_DIR=/www/wwwroot/codex-reset.opentunnel.asia
 if [[ -d "$SITEMAP_DIR" ]]; then
   SITEMAP_TMP="$(mktemp "$SITEMAP_DIR/.sitemap.XXXXXX")"

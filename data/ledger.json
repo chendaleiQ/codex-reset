@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-04T03:16:18.507Z",
+ "updated_at": "2026-12-04T07:25:45.634Z",
  "timezone": "UTC",
  "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
  "events": [
@@ -14,7 +14,10 @@
    "source_url": "https://x.com/thsottiaux/status/1968163721034994139",
    "evidence": "public",
    "id": "r001",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "我们已重置了所有人 gpt-5-codex 的使用额度，让你们今天都能更多地使用它，也算是弥补我们配置资源时早些时候出现的变慢……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2025-11-05",
@@ -26,7 +29,10 @@
    "source_url": "https://x.com/thsottiaux/status/1986166501435711936",
    "evidence": "public",
    "id": "r002",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 故障已解决。我们在过去 45 分钟里遭遇了一次小故障，而在过去 30 分钟里升级为全球性故障，现在已解决，我们已重置了使用额度……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2025-11-22",
@@ -38,7 +44,10 @@
    "source_url": "https://x.com/thsottiaux/status/1992370994028388670",
    "evidence": "public",
    "id": "r003",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "我们已重置所有 Codex 用户的使用额度，以补偿前几个小时内在美国境内或附近出现的不寻常高延迟。感谢团队在幕后辛勤……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2025-12-02",
@@ -50,7 +59,10 @@
    "source_url": "https://x.com/thsottiaux/status/1995988609896513743",
    "evidence": "public",
    "id": "r004",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "我们已重置了 Codex 中所有人的使用额度，这能帮助我们最快地缓解问题，团队将继续处理根本原因。这应该……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2025-12-16",
@@ -62,7 +74,10 @@
    "source_url": "https://x.com/thsottiaux/status/2001114683047317723",
    "evidence": "public",
    "id": "r005",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "有一阵子不需要这么做了，但你知道流程。我们已重置了所有人的使用额度，尽情使用 Codex，对造成的干扰我们深表歉意。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2025-12-19",
@@ -74,7 +89,10 @@
    "source_url": "https://x.com/thsottiaux/status/2002137269134819610",
    "evidence": "public",
    "id": "r006",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "我们重写了 Codex 中追踪和计费使用情况的底层系统，并在过程中重置了使用额度。回填数据很耗时，而赠送免费……更有趣",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2025-12-25",
@@ -86,7 +104,10 @@
    "source_url": "https://x.com/thsottiaux/status/2004100061933064395",
    "evidence": "public",
    "id": "r007",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "节日礼物！我们重置了速率限制，还把用量上限提高到平时的两倍，持续到 1 月 1 日。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-03-02",
@@ -98,7 +119,10 @@
    "source_url": "https://x.com/thsottiaux/status/2028649088594436225",
    "evidence": "public",
    "id": "r008",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 已恢复。我们引入了一个问题，导致请求被拦截并以高网络风险为由被拒绝。该问题在约 8 分钟内修复，我们现在已恢复在线并完全……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-03-04",
@@ -110,7 +134,10 @@
    "source_url": "https://x.com/thsottiaux/status/2029308599835738218",
    "evidence": "public",
    "id": "r009",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "修复了一个 bug：2 倍促销额度提升没有应用到约 9% 的 Plus/Pro 用户；已重置使用额度作为补偿。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-03-07",
@@ -122,7 +149,10 @@
    "source_url": "https://x.com/thsottiaux/status/2030474136024400173",
    "evidence": "public",
    "id": "r010",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "我们没有证据表明存在 Codex 使用额度被过快消耗的大范围问题，但有足够的报告，我们已重置了 plus 和 pro……的使用额度",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-03-09",
@@ -134,7 +164,10 @@
    "source_url": "https://x.com/thsottiaux/status/2031216405266481489",
    "evidence": "public",
    "id": "r011",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 的这个问题已彻底解决，过去几个小时运行稳定。大家应该都猜到了，没错，我们过一会儿就会重置使用额度。尽情用吧。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-03-10",
@@ -146,7 +179,10 @@
    "source_url": "https://x.com/thsottiaux/status/2031605592352313567",
    "evidence": "public",
    "id": "r012",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "好，Codex 恢复了，也稳定了，我们接下来应该能好一阵子。重置按钮已经按下，稍等一会儿应该就能看到",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-03-26",
@@ -158,7 +194,10 @@
    "source_url": "https://x.com/thsottiaux/status/2037346989244096581",
    "evidence": "public",
    "id": "r013",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "你好。我们已将所有计划的 Codex 使用额度重置，以便大家尝试我们刚刚推出的神奇插件，因为已经有段时间了！你可以…",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-04-01",
@@ -170,7 +209,10 @@
    "source_url": "https://x.com/thsottiaux/status/2039248564967424483",
    "evidence": "public",
    "id": "r014",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 的监控面板显示，最近触及用量上限的用户越来越多。我们还没完全弄清原因，谨慎起见，我决定先重置使用额度……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-04-07",
@@ -182,7 +224,10 @@
    "source_url": "https://x.com/thsottiaux/status/2041655710346572085",
    "evidence": "public",
    "id": "r015",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "3M 周度 Codex 用户里程碑（从一个月前的 2M 增至 3M）；为庆祝，重置使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-04-09",
@@ -194,7 +239,10 @@
    "source_url": "https://x.com/thsottiaux/status/2042299371602264319",
    "evidence": "public",
    "id": "r016",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "推出了 100 美元计划，包含大量 Codex 使用额度；随之重置限制。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-04-16",
@@ -206,7 +254,10 @@
    "source_url": "https://x.com/thsottiaux/status/2044943514832871564",
    "evidence": "public",
    "id": "r017",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 1 年纪念：让 Codex 为所有计划重置其使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-04-20",
@@ -218,7 +269,10 @@
    "source_url": "https://x.com/thsottiaux/status/2046367145588916687",
    "evidence": "public",
    "id": "r018",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 的这次故障已得到控制，服务正在恢复。故障持续了约 10 分钟，Codex 自己也参与了修复，不过这次找到关键线索的是人。很抱歉……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-04-27",
@@ -230,7 +284,10 @@
    "source_url": "https://x.com/thsottiaux/status/2048997818673537399",
    "evidence": "public",
    "id": "r019",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "为庆祝一个良好一周，并让大家使用 GPT-5.5 构建，重置所有付费计划的 Codex 使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-05-16",
@@ -242,7 +299,10 @@
    "source_url": "https://x.com/thsottiaux/status/2055707616605835333",
    "evidence": "public",
    "id": "r020",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "所有付费套餐的 Codex 使用额度都已重置。祝大家周末愉快！",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-05-23",
@@ -254,7 +314,10 @@
    "source_url": "https://x.com/thsottiaux/status/2058280452851638313",
    "evidence": "public",
    "id": "r021",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "有用户发现 Codex 的额度消耗得更快了。我们查明原因是一项优化，已经将它回滚。它影响了缓存命中率，具体是在压缩较长的……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-05-31",
@@ -266,7 +329,10 @@
    "source_url": "https://x.com/thsottiaux/status/2061106703446450392",
    "evidence": "public",
    "id": "r022",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 的使用额度已为所有付费 ChatGPT 订阅重置。你的每周额度和每小时额度应该都回到了 100%。今天就让这些 token 创造些了不起的东西吧，还有……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-06-03",
@@ -278,7 +344,10 @@
    "source_url": "https://x.com/thsottiaux/status/2062329981548802523",
    "evidence": "public",
    "id": "r023",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "大家好。过去 24 小时里我们发生了三起独立的小事故，影响了 Codex 的可靠性。三起实在太多了，我们正在积极采取措施，让它们不再……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-06-17",
@@ -290,7 +359,10 @@
    "source_url": "https://x.com/thsottiaux/status/2067399435009622521",
    "evidence": "public",
    "id": "r024",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "“偷偷的双重重置”：完整重置已应用，另外还向重置储备中存入了一次额外重置。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-06-26",
@@ -302,7 +374,10 @@
    "source_url": "https://x.com/thsottiaux/status/2070653282440405046",
    "evidence": "public",
    "id": "r025",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "我们免费给所有 Codex 用户一次使用额度重置。应该在接下来几小时内就会显示在你的账户里。我们已经采取了一些缓解措施，但我们的调查还没有……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-06-28",
@@ -314,7 +389,10 @@
    "source_url": "https://x.com/thsottiaux/status/2071381664853319742",
    "evidence": "public",
    "id": "r026",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "由于我们仍在调查，我已经重置了所有人的 Codex 使用额度。这是一次硬性重置，因为有些用户已经攒到了多达三次备用重置，他们可以……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-06-29",
@@ -326,7 +404,22 @@
    "source_url": "https://x.com/thsottiaux/status/2071740419030053227",
    "evidence": "public",
    "id": "r027",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "在一小时内完整重置，外加一次额外的备用重置，此前使用量被消耗得比预期更快。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "within the hour",
+     "label_zh": "发帖后一小时内",
+     "label_en": "within the hour",
+     "iso": "2026-06-29T23:39:41.629Z",
+     "end_iso": "2026-06-30T00:39:41.629Z",
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "在一小时内",
+     "span_en": "within the hour"
+    }
+   ]
   },
   {
    "date": "2026-07-09",
@@ -338,7 +431,22 @@
    "source_url": "https://x.com/thsottiaux/status/2075330198887940337",
    "evidence": "public",
    "id": "r028",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "享受你的 ChatGPT Work 和 Codex 使用额度完整重置。将在下一小时内陆续生效。@_rajanagarwal 刚刚加入，负责模型研究并推进编码……",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "in the next hour",
+     "label_zh": "发帖后一小时内",
+     "label_en": "in the next hour",
+     "iso": "2026-07-09T21:24:11.842Z",
+     "end_iso": "2026-07-09T22:24:11.842Z",
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "在下一小时内",
+     "span_en": "in the next hour"
+    }
+   ]
   },
   {
    "date": "2026-07-10",
@@ -350,7 +458,10 @@
    "source_url": "https://x.com/thsottiaux/status/2075641131002700120",
    "evidence": "public",
    "id": "r029",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "大家好，各位美好的人们！我们已在 Codex 和 ChatGPT Work 上重置了使用额度。当天晚些时候还会再来一次。欢庆吧。既然引起了你们的注意，简单说……",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-10",
@@ -362,7 +473,22 @@
    "source_url": "https://x.com/thsottiaux/status/2075820987833274448",
    "evidence": "public",
    "id": "r030",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "隆重推出……又一轮面向我们所有 ChatGPT Work 和 Codex 用户的使用额度重置。应该在接下来 30 分钟内到账。希望你有个超棒的周末。感谢你推动我们的……",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "over next 30 minutes",
+     "label_zh": "接下来 30 分钟内",
+     "label_en": "over the next 30 minutes",
+     "iso": "2026-07-11T05:54:25.045Z",
+     "end_iso": "2026-07-11T06:24:25.045Z",
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "在接下来 30 分钟内",
+     "span_en": "over next 30 minutes"
+    }
+   ]
   },
   {
    "id": "b001",
@@ -374,7 +500,10 @@
    "state": "confirmed",
    "quote": "Added a banked reset to 500k ChatGPT Work/Codex users; shipped banked-reset redemption on web and mobile.",
    "source_url": "https://x.com/thsottiaux/status/2076418567143408112",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "我们给 50 万名 ChatGPT Work/Codex 用户各加了一次备用重置，并在网页端和移动端上线了备用重置兑换功能。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b002",
@@ -386,7 +515,10 @@
    "state": "confirmed",
    "quote": "7M active users milestone: added a banked reset to every account, appliable on demand from desktop/web.",
    "source_url": "https://x.com/thsottiaux/status/2076735790567338203",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "活跃用户达到 700 万。每个账户都加了一次备用重置，可以在桌面端或网页版按需使用。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-14",
@@ -398,7 +530,10 @@
    "source_url": "https://x.com/thsottiaux/status/2077114635308986427",
    "evidence": "public",
    "id": "r031",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "Codex 和 ChatGPT Work 共有 800 万活跃用户：全员重置，且仍无 5 小时速率限制，以探索 GPT-5.6 Sol。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-15",
@@ -410,7 +545,10 @@
    "source_url": "https://x.com/thsottiaux/status/2077607697487188198",
    "evidence": "public",
    "id": "r032",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "900 万活跃用户：再次重置，恢复 100% 每周使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-17",
@@ -422,7 +560,10 @@
    "source_url": "https://x.com/thsottiaux/status/2078320950488297917",
    "evidence": "public",
    "id": "r033",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "哎呀……我又做了。所有 Codex 和 ChatGPT Work 付费用户享受重置后的使用额度。非常感谢这个以光速迭代并保持……的不可思议的团队。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-21",
@@ -434,7 +575,22 @@
    "source_url": "https://x.com/thsottiaux/status/2079609157934886975",
    "evidence": "public",
    "id": "r034",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "10M 用户：付费 Codex 和 ChatGPT Work 用户的新用量重置，将在 1 小时内落地。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "within the hour",
+     "label_zh": "发帖后一小时内",
+     "label_en": "within the hour",
+     "iso": "2026-07-21T16:47:15.178Z",
+     "end_iso": "2026-07-21T17:47:15.178Z",
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "在 1 小时内",
+     "span_en": "within the hour"
+    }
+   ]
   },
   {
    "date": "2026-07-25",
@@ -446,7 +602,10 @@
    "source_url": "https://x.com/thsottiaux/status/2081096447718723984",
    "evidence": "public",
    "id": "r035",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "在前一晚发生近乎全球性的故障后，为所有 Codex 和 ChatGPT Work 用户重置了使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-27",
@@ -458,7 +617,10 @@
    "source_url": "https://x.com/thsottiaux/status/2081940052154933696",
    "evidence": "public",
    "id": "r036",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "回到笔记本前：为所有 Codex 和 ChatGPT Work 付费用户重置了使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-28",
@@ -470,7 +632,10 @@
    "source_url": "https://x.com/thsottiaux/status/2082317452755751098",
    "evidence": "public",
    "id": "r037",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "为所有 ChatGPT Work 和 Codex 用户重置使用额度，同时更新了关于 GPT-5.6 Sol 比预期更快消耗 Codex 额度的情况。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-07-31",
@@ -482,7 +647,10 @@
    "source_url": "https://x.com/thsottiaux/status/2083395449814229287",
    "evidence": "public",
    "id": "r038",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "为庆祝一周的高效运行和 GPT-5.6 Luna 吞吐量，向 Codex 和 ChatGPT Work 用户重置使用额度。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-08",
@@ -494,7 +662,10 @@
    "source_url": "https://x.com/thsottiaux/status/2086188036493344823",
    "evidence": "public",
    "id": "r039",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "为庆祝 GPT-5.6 Sol 上线，ChatGPT Work 和 Codex 所有付费用户的使用额度已重置。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-10",
@@ -506,7 +677,10 @@
    "source_url": "https://x.com/thsottiaux/status/2086972802457063486",
    "evidence": "public",
    "id": "r040",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "大家好，已经完成了。此前承诺周一进行的重置已经生效，用来核对的每周额度卡又显示剩余 100%。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-12",
@@ -518,7 +692,10 @@
    "source_url": "https://x.com/thsottiaux/status/2087706104814023111",
    "evidence": "public",
    "id": "r041",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "活跃用户突破 1500 万：为所有人进行一次庆祝性重置，额度将在一小时内陆续到账——这条消息发布得晚了，说的是几天前的旧闻。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b003",
@@ -530,7 +707,10 @@
    "state": "confirmed",
    "quote": "20M active users milestone: announced one banked reset for every Codex and ChatGPT Work user, credited during the day for on-demand use.",
    "source_url": "https://x.com/thsottiaux/status/2090766694897619318",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "2000 万活跃用户里程碑：宣布为每位 Codex 和 ChatGPT Work 用户发放一次备用重置次数，在当天到账，可用于按需使用。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b004",
@@ -542,7 +722,22 @@
    "state": "confirmed",
    "quote": "Banked reset delivery window: arriving by 8pm PST for all paid ChatGPT Work and Codex users.",
    "source_url": "https://x.com/thsottiaux/status/2090947196107764189",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "所有付费的 ChatGPT Work 和 Codex 用户都会收到备用重置，最晚在太平洋标准时间（PST）晚上 8 点到账。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "by 8pm PST",
+     "label_zh": "最迟在太平洋标准时间晚上 8 点",
+     "label_en": "Arrival deadline (Pacific Time)",
+     "iso": "2026-08-22T04:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "最晚在太平洋标准时间（PST）晚上 8 点",
+     "span_en": "by 8pm PST"
+    }
+   ]
   },
   {
    "id": "b005",
@@ -554,7 +749,10 @@
    "state": "confirmed",
    "quote": "The 20M-milestone banked reset landed in accounts for all paid Codex and ChatGPT Work users, redeemable on demand.",
    "source_url": "https://x.com/thsottiaux/status/2090964822422949999",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "2000 万里程碑的备用重置次数已到账所有付费 Codex 和 ChatGPT Work 用户的账户，可随时按需使用。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-23",
@@ -566,7 +764,10 @@
    "source_url": "https://x.com/thsottiaux/status/2091688655828246890",
    "evidence": "public",
    "id": "r042",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "周日的重置已陆续生效到各账户，同时修复了前一天发现的问题所导致的使用额度问题——“你应该会感受到积极的改善。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-25",
@@ -578,7 +779,22 @@
    "source_url": "https://x.com/thsottiaux/status/2092311059197808936",
    "evidence": "public",
    "id": "r043",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "所有付费套餐都悄悄重置了，约从 14:00 UTC 起，每周额度恢复到 100%。Tibo 只在回复里确认了这件事（“啊，对，忘了说”），当时 Plus 的 5 小时限额还没恢复。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "from ~14:00 UTC",
+     "label_zh": "约从 14:00 UTC 起",
+     "label_en": "Usage reset start time (UTC) (approx.)",
+     "iso": "2026-08-25T14:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "约从 14:00 UTC 起",
+     "span_en": "from ~14:00 UTC"
+    }
+   ]
   },
   {
    "date": "2026-08-27",
@@ -590,7 +806,10 @@
    "source_url": "https://x.com/thsottiaux/status/2093014447833116908",
    "evidence": "public",
    "id": "r044",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "所有 ChatGPT Work 和 Codex 用户的使用额度已重置：“我睡得从没这么好过，感觉整个人都被重置了。全新的我，所有 ChatGPT Work 和 Codex 用户都获得全新的使用额度。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-29",
@@ -602,7 +821,10 @@
    "source_url": "https://x.com/thsottiaux/status/2093801758665715784",
    "evidence": "public",
    "id": "r045",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "所有付费 Codex 和 ChatGPT Work 用户的使用额度已重置，同时上线了使用额度修复（上下文压缩、记忆、目标、子代理、MCP），使额度可再多用 10–50%。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-08-30",
@@ -614,7 +836,22 @@
    "source_url": "https://x.com/thsottiaux/status/2094252447271366730",
    "evidence": "public",
    "id": "r046",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "2500 万活跃用户：为庆祝这一里程碑，向每个付费 ChatGPT Work 和 Codex 订阅发放使用额度重置 —— 该重置承诺在前一天下午 6 点 PT 生效。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "6pm PT the previous day",
+     "label_zh": "前一天下午 6 点 PT",
+     "label_en": "6pm PT the previous day",
+     "iso": "2026-08-30T01:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "前一天下午 6 点 PT",
+     "span_en": "6pm PT the previous day"
+    }
+   ]
   },
   {
    "id": "b006",
@@ -626,7 +863,10 @@
    "state": "confirmed",
    "quote": "Astra access compensation: one banked reset for every day without Astra on a paid ChatGPT plan, starting that day — the first drop promised about three hours later.",
    "source_url": "https://x.com/thsottiaux/status/2095651088502591861",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "Astra 访问补偿：从当天起，付费 ChatGPT 计划中每一天无法使用 Astra 就发放一次备用重置次数 —— 首次发放承诺约三小时后到账。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b007",
@@ -638,7 +878,10 @@
    "state": "confirmed",
    "quote": "Astra access compensation, second day: a banked reset for the Plus and Business users still without Astra, landing by end of day.",
    "source_url": "https://x.com/thsottiaux/status/2095979536043401428",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "Astra 访问补偿，第二天：为仍没有 Astra 的 Plus 和 Business 用户提供的备用重置次数，将于当天结束前到账。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b008",
@@ -650,7 +893,10 @@
    "state": "confirmed",
    "quote": "Astra rolled out ahead of schedule, and every Plus, Pro and Business user still gets a full banked reset that day, landing by end of day.",
    "source_url": "https://x.com/thsottiaux/status/2096035437299237298",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "Astra 提前上线，所有 Plus、Pro 和 Business 用户当天都会获得一次完整的备用重置次数，将于当天结束前到账。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-09-07",
@@ -662,7 +908,33 @@
    "source_url": "https://x.com/thsottiaux/status/2097043464538264003",
    "evidence": "public",
    "id": "r047",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "全球重置于 01:34 UTC 左右落地，在任何公告之前即出现在使用额度仪表盘中；Tibo 于 04:05 UTC 确认：“所有人均已重置。祝大家与 Astra 度过愉快的一周。”",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "around 01:34 UTC",
+     "label_zh": "01:34 UTC 左右",
+     "label_en": "around 01:34 UTC",
+     "iso": "2026-09-08T01:34:00.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "01:34 UTC 左右",
+     "span_en": "around 01:34 UTC"
+    },
+    {
+     "raw": "04:05 UTC",
+     "label_zh": "04:05 UTC",
+     "label_en": "04:05 UTC",
+     "iso": "2026-09-08T04:05:00.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "04:05 UTC",
+     "span_en": "04:05 UTC"
+    }
+   ]
   },
   {
    "id": "b009",
@@ -674,7 +946,10 @@
    "state": "confirmed",
    "quote": "Some banked resets did not fully apply in ChatGPT Work and Codex that morning; everyone who used one in the affected window gets another one plus an apology email.",
    "source_url": "https://x.com/thsottiaux/status/2097752790177370535",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "当天上午，部分备用重置次数未在 ChatGPT Work 和 Codex 中完全生效；在受影响时段内使用过一次的用户将获得另一次补发以及一封道歉邮件。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-09-12",
@@ -686,7 +961,10 @@
    "source_url": "https://x.com/thsottiaux/status/2098685367058612394",
    "evidence": "public",
    "id": "r048",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "当天上午发布 Astra 质量更新时，团队宣布为所有付费的 Codex 和 ChatGPT Work 用户重置额度，后来确认每个账户都已生效。“重置已全部生效。晚安。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b010",
@@ -698,7 +976,10 @@
    "state": "confirmed",
    "quote": "GPT-6 Sol and Luna launch: one banked reset loaded into every Plus, Pro and Business account, alongside a permanent 50% API price cut.",
    "source_url": "https://x.com/thsottiaux/status/2102463847714247142",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "GPT-6 Sol 和 Luna 发布：向每个 Plus、Pro 和 Business 账户注入一次备用重置次数，同时永久下调 API 价格 50%。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-09-26",
@@ -710,7 +991,10 @@
    "source_url": "https://x.com/thsottiaux/status/2103911959544610829",
    "evidence": "public",
    "id": "r049",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "服务短暂中断后，团队承诺为所有付费的 Codex 和 ChatGPT Work 用户重置额度。当晚确认每个账户都已生效。“重置已全部生效。就这些了。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-10-02",
@@ -722,7 +1006,10 @@
    "source_url": "https://x.com/thsottiaux/status/2106131810921136451",
    "evidence": "public",
    "id": "r050",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "GPT-6.1 Sol 起步较慢，团队随后在前一天晚上承诺为全球所有付费 ChatGPT 账户重置额度。当天下午确认，“重置已全部生效。尽情用吧。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-10-06",
@@ -734,7 +1021,10 @@
    "source_url": "https://x.com/thsottiaux/status/2107676072871600470",
    "evidence": "public",
    "id": "r051",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "在为期 28 天的“上线或重置”系列中，社区投票选择了为 Codex 和 ChatGPT Work 用户完整重置额度。“重置已完成。尽情用吧！”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "id": "b011",
@@ -746,7 +1036,10 @@
    "state": "confirmed",
    "quote": "40M active users milestone: one banked reset loaded into every paid Codex and ChatGPT Work account on Day 3 of the 28-day series, alongside GPT-6 in Chat.",
    "source_url": "https://x.com/thsottiaux/status/2107913674593644711",
-   "evidence": "public"
+   "evidence": "public",
+   "quote_zh": "4000 万活跃用户里程碑：在 28 天系列活动的第 3 天，向每个付费 Codex 和 ChatGPT Work 账户加载了一次备用重置次数，同时 Chat 中上线了 GPT-6。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-10-10",
@@ -758,7 +1051,10 @@
    "source_url": "https://x.com/thsottiaux/status/2109132167112782291",
    "evidence": "public",
    "id": "r052",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "28 天“上线或重置”系列第 6 天。当天下午承诺的全球重置，到傍晚已生效。“这次重置收下吧。所有账户都已生效。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-10-12",
@@ -770,7 +1066,22 @@
    "source_url": "https://x.com/thsottiaux/status/2109812360596865224",
    "evidence": "public",
    "id": "r053",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "28 天“上线或重置”系列第 8 天。这次全球重置承诺在太平洋标准时间（PST）当天结束前完成。我们在 05:03 UTC 查到重置已生效，Tibo 也确认了，“搞定了。”",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "05:03 UTC",
+     "label_zh": "UTC 时间 05:03",
+     "label_en": "05:03 UTC",
+     "iso": "2026-10-13T05:03:00.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "05:03 UTC",
+     "span_en": "05:03 UTC"
+    }
+   ]
   },
   {
    "date": "2026-10-14",
@@ -782,7 +1093,22 @@
    "source_url": "https://x.com/thsottiaux/status/2110595554036400151",
    "evidence": "public",
    "id": "r054",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "28 天“上线或重置”系列第 10 天。这次全球重置承诺在“接下来的两小时内”到账。我们在 06:13 UTC 查到重置已生效。Tibo 说，“彻底搞定了。”",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "06:13 UTC",
+     "label_zh": "UTC 时间 06:13",
+     "label_en": "06:13 UTC",
+     "iso": "2026-10-15T06:13:00.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "06:13 UTC",
+     "span_en": "06:13 UTC"
+    }
+   ]
   },
   {
    "date": "2026-10-17",
@@ -794,7 +1120,22 @@
    "source_url": "https://x.com/thsottiaux/status/2111492738025959922",
    "evidence": "public",
    "id": "r055",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "28 天“上线或重置”系列第 13 天。这次全球重置承诺在太平洋标准时间（PST）当天结束前完成。我们在 20:41 UTC 查到重置已生效，Tibo 随后发帖说，“搞定。”",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "20:41 UTC",
+     "label_zh": "UTC 时间 20:41",
+     "label_en": "20:41 UTC",
+     "iso": "2026-10-17T20:41:00.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": "20:41 UTC",
+     "span_en": "20:41 UTC"
+    }
+   ]
   },
   {
    "date": "2026-10-19",
@@ -806,7 +1147,10 @@
    "source_url": "https://x.com/thsottiaux/status/2112432076767289678",
    "evidence": "public",
    "id": "r056",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "28 天“上线或重置”系列第 15 天。发完“我们完了”几个小时后，Tibo 又发了全球重置公告。“收回刚才那句，我们还在忙活呢……额度也重置了。尽情用吧。”",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-10-22",
@@ -818,7 +1162,22 @@
    "source_url": "https://x.com/thsottiaux/status/2113162413008884099",
    "evidence": "public",
    "id": "r057",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "明天上午 10 点（PST）前生效。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "tomorrow before 10am PST",
+     "label_zh": "明天上午 10 点（PST）前",
+     "label_en": "tomorrow before 10am PST",
+     "iso": "2026-10-22T18:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "明天上午 10 点（PST）前",
+     "span_en": "tomorrow before 10am PST"
+    }
+   ]
   },
   {
    "date": "2026-10-23",
@@ -830,7 +1189,22 @@
    "source_url": "https://x.com/thsottiaux/status/2113492502355562875",
    "evidence": "public",
    "id": "r058",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "明天上午 10 点（PST）前生效，还会一起发布一个小更新。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "tomorrow before 10am PST",
+     "label_zh": "明天上午 10 点（PST）前",
+     "label_en": "tomorrow before 10am PST",
+     "iso": "2026-10-23T18:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "明天上午 10 点（PST）前",
+     "span_en": "tomorrow before 10am PST"
+    }
+   ]
   },
   {
    "date": "2026-10-24",
@@ -842,7 +1216,22 @@
    "source_url": "https://x.com/thsottiaux/status/2114200291319124163",
    "evidence": "public",
    "id": "r059",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "最迟到太平洋标准时间（PST）午夜。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "By midnight PST",
+     "label_zh": "最迟到太平洋标准时间午夜",
+     "label_en": "By midnight PST",
+     "iso": "2026-10-25T08:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "最迟到太平洋标准时间（PST）午夜",
+     "span_en": "By midnight PST"
+    }
+   ]
   },
   {
    "date": "2026-10-25",
@@ -854,7 +1243,10 @@
    "source_url": "https://x.com/thsottiaux/status/2114588174249071102",
    "evidence": "public",
    "id": "r060",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "第21天/ 好奇剩下的七天会发生什么。但今天是重置日。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "date": "2026-10-27",
@@ -866,7 +1258,10 @@
    "source_url": "https://x.com/thsottiaux/status/2115273064481218829",
    "evidence": "public",
    "id": "r061",
-   "kind": "reset"
+   "kind": "reset",
+   "quote_zh": "第 23 天。大家一直想要的 iCloud Main 和日历插件……开玩笑，今天是重置额度。不过，想要这两个插件的人确实很多！",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "kind": "banked",
@@ -878,7 +1273,10 @@
    "source_url": "https://x.com/thsottiaux/status/2117035794678546764",
    "evidence": "public",
    "date": "2026-11-01",
-   "id": "b012"
+   "id": "b012",
+   "quote_zh": "第28天/ 已存储 2/2 次重置",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "kind": "banked",
@@ -890,7 +1288,10 @@
    "source_url": "https://x.com/thsottiaux/status/2120999993079451919",
    "evidence": "public",
    "date": "2026-11-12",
-   "id": "b013"
+   "id": "b013",
+   "quote_zh": "我们今天给 dots 发布了一些不错的更新，备用重置已激活，预计很快会陆续到账到所有人的账户中！",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "kind": "banked",
@@ -902,7 +1303,10 @@
    "source_url": "https://x.com/thsottiaux/status/2125299248782778588",
    "evidence": "public",
    "date": "2026-11-24",
-   "id": "b014"
+   "id": "b014",
+   "quote_zh": "各位 ChatGPT Business 团队，我们给大家准备了两样东西，一次备用重置，还有截至 12 月 31 日可以免费使用的快速模式。玩得开心！",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "kind": "banked",
@@ -910,11 +1314,15 @@
    "announced_at": "2026-11-26T02:50:10.000Z",
    "effective_at": null,
    "state": "confirmed",
-   "quote": "We made a billing mistake at launch of GPT-6.2 that incorrectly discounted GPT-6.2 Astra and Sol usage for most users. We’ve fixed this now, so the same work will use more of your plan’s usage allowance. Comparing to last week, you will reach your limits 40% faster on GPT-6.2 Astra and 25% faster on Sol. You should still see these go further in usage compared to 6 Astra and 6.1 Sol. Other models w",
+   "quote": "We made a billing mistake at launch of GPT-6.2 that incorrectly discounted GPT-6.2 Astra and Sol usage for most users. We’ve fixed this now, so the same work will use more of your plan’s usage allowance. Comparing to last week, you will reach your limits 40% faster on GPT-6.2 Astra and 25% faster on Sol. You should still see these go further in usage compared to 6 Astra and 6.1 Sol. Other models weren’t affected, and we won’t charge you for the difference on past usage. As a small token to apologize for the mistake, we’ll be adding one banked reset for everyone on Go, Plus, Pro, and Business.",
    "source_url": "https://x.com/thsottiaux/status/2125853628250599730",
    "evidence": "public",
    "date": "2026-11-25",
-   "id": "b015"
+   "id": "b015",
+   "quote_source_url": "https://x.com/thsottiaux/status/2125784147889393806",
+   "quote_zh": "GPT-6.2 上线时，我们的计费出了错，大多数用户使用 GPT-6.2 Astra 和 Sol 时扣除的额度偏少。现在已经修复，同样的工作会消耗更多套餐额度。与上周相比，用 GPT-6.2 Astra 触及上限的速度会快 40%，用 Sol 会快 25%。即便如此，同样的额度在这两个模型上应该仍比在 6 Astra 和 6.1 Sol 上更耐用。其他模型未受影响，我们也不会追收过去用量的差额。为表歉意，我们会给所有 Go、Plus、Pro 和 Business 用户各补发一次备用重置。",
+   "quote_en": null,
+   "mentioned_times": []
   },
   {
    "kind": "reset",
@@ -926,7 +1334,22 @@
    "source_url": "https://x.com/thsottiaux/status/2127647342405054646",
    "evidence": "public",
    "date": "2026-12-01",
-   "id": "r062"
+   "id": "r062",
+   "quote_zh": "明天下午 4 点左右（PST）将进行全球重置。我们真的回来了！",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "tomorrow around 4pm PST",
+     "label_zh": "明天下午 4 点左右（PST）",
+     "label_en": "tomorrow around 4pm PST",
+     "iso": "2026-12-02T00:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": "明天下午 4 点左右（PST）",
+     "span_en": "tomorrow around 4pm PST"
+    }
+   ]
   },
   {
    "kind": "reset",
@@ -938,7 +1361,10 @@
    "source_url": "https://x.com/thsottiaux/status/2127987172976529572",
    "evidence": "public",
    "date": "2026-12-02",
-   "id": "r063"
+   "id": "r063",
+   "quote_zh": "这次重置生效花的时间稍微久了些，但现在已全部完成。明天还会再重置一次。为了留点余地，就说当天结束前吧，不承诺具体几点。https://t.",
+   "quote_en": null,
+   "mentioned_times": []
   }
  ]
 }

@@ -1,130 +1,128 @@
 #!/usr/bin/env node
-/**
- * HTTP contract checks: the server answers every route, every API, the one
- * writable endpoint, and isolates malformed input — with no network access.
- */
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-reset-http-'));
-const server = spawn(process.execPath, ['server.js', '--port', '0'], {
-  cwd: path.resolve(__dirname, '..'),
-  stdio: ['ignore', 'pipe', 'inherit'],
-  env: { ...process.env, STATE_DIR: stateDir, http_proxy: '', https_proxy: '', HTTP_PROXY: '', HTTPS_PROXY: '', ALL_PROXY: '', all_proxy: '' },
-});
-
-async function main() {
-  const base = await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Server startup timeout')), 8000);
-    server.once('exit', (code) => {
-      clearTimeout(timeout);
-      reject(new Error(`Early server exit: ${code}`));
+async function withServer(check) {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-http-'));
+  const server = spawn(process.execPath, ['server.js', '--port', '0'], {
+    cwd: path.resolve(__dirname, '..'),
+    stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, HOST: '127.0.0.1', STATE_DIR: stateDir },
+  });
+  const exited = new Promise(resolve => server.once('close', resolve));
+  let timeout;
+  try {
+    const base = await new Promise((resolve, reject) => {
+      let output = '';
+      timeout = setTimeout(() => reject(Error('Server startup timed out')), 10000);
+      server.once('error', reject);
+      server.once('exit', code => reject(Error('Server exited with ' + code)));
+      server.stdout.on('data', chunk => {
+        output += chunk;
+        const match = output.match(/http:\/\/(?:localhost|127\.0\.0\.1):(\d+)/);
+        if (match) resolve('http://127.0.0.1:' + match[1]);
+      });
     });
-    server.stdout.on('data', (chunk) => {
-      const match = chunk.toString().match(/http:\/\/localhost:(\d+)/);
-      if (match) {
-        clearTimeout(timeout);
-        resolve(`http://127.0.0.1:${match[1]}`);
-      }
-    });
-  });
-
-  /* health */
-  const health = await fetch(`${base}/__health`).then((response) => response.json());
-  assert.equal(health.ok, true);
-  assert.ok(health.dataset.events >= 60, 'dataset is packaged with the release');
-  assert.equal(health.dataset.errors.length, 0, 'ledger has no validation errors');
-
-  /* crawlable routes */
-  for (const route of ['/', '/rhythm', '/timeline', '/status', '/vigil', '/plan', '/about', '/archive']) {
-    const response = await fetch(base + route);
-    assert.equal(response.status, 200, `${route}: status`);
-    assert.match(await response.text(), /<!doctype html>/i, `${route}: document`);
+    clearTimeout(timeout);
+    await check(base, stateDir);
+  } finally {
+    clearTimeout(timeout);
+    server.kill();
+    await exited;
+    fs.rmSync(stateDir, { recursive: true, force: true });
   }
-
-  /* the API is our own and complete */
-  for (const [route, check] of [
-    ['/api/forecast', (body) => assert.ok(body.probabilities && body.model && body.evidence.length)],
-    ['/api/timeline', (body) => assert.ok(body.events.length >= 60 && body.stats.reset >= 50)],
-    ['/api/rhythm', (body) => assert.equal(body.heatmap.length, 7)],
-    ['/api/status', (body) => assert.ok(body.freshness && body.checks.length)],
-    ['/api/health', (body) => assert.equal(body.ok, true)],
-    ['/api/pray', (body) => assert.equal(body.believers, 0)],
-  ]) {
-    const response = await fetch(base + route);
-    assert.equal(response.status, 200, `${route}: status`);
-    assert.match(response.headers.get('content-type') || '', /application\/json/, `${route}: json`);
-    assert.equal(response.headers.get('x-robots-tag'), 'noindex', `${route}: noindex`);
-    check(await response.json());
-  }
-
-  /* the only write: join the wall, then amen it */
-  const joined = await fetch(base + '/api/pray', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: '阿力', days: 3, country: 'cn' }),
-  });
-  assert.equal(joined.status, 201);
-  const entry = (await joined.json()).entry;
-  assert.equal(entry.name, '阿力');
-  assert.equal((await fetch(base + '/api/pray').then((response) => response.json())).believers, 1);
-  const amen = await fetch(base + '/api/pray/amen', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id: entry.id }),
-  });
-  assert.equal(amen.status, 200);
-  assert.equal((await amen.json()).count, 1);
-
-  /* bad input is rejected, not stored */
-  assert.equal((await fetch(base + '/api/pray', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: '' }),
-  })).status, 400);
-  assert.equal((await fetch(base + '/api/pray', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{',
-  })).status, 400);
-  assert.equal((await fetch(base + '/api/pray', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
-    body: JSON.stringify({ name: 'x' }),
-  })).status, 403);
-  assert.equal((await fetch(base + '/api/pray/amen', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'zzz' }),
-  })).status, 400);
-
-  /* read-only everywhere else */
-  assert.equal((await fetch(base + '/api/forecast', { method: 'POST' })).status, 405);
-  assert.equal((await fetch(base + '/api/feed')).status, 404);
-  assert.equal((await fetch(base + '/api/nope')).status, 404);
-  assert.equal((await fetch(base + '/api/pray/amen')).status, 405);
-
-  /* malformed URLs cannot crash the process */
-  assert.equal((await fetch(base + '/%')).status, 400);
-  assert.equal((await fetch(base + '/%E0%A4%A')).status, 400);
-  assert.equal((await fetch(base + '/__health')).status, 200);
-
-  /* static assets keep their MIME type */
-  const js = await fetch(base + '/js/main.js');
-  assert.equal(js.status, 200);
-  assert.match(js.headers.get('content-type'), /javascript/);
-  const css = await fetch(base + '/css/tokens.css');
-  assert.equal(css.status, 200);
-  assert.match(css.headers.get('content-type'), /text\/css/);
-
-  /* the state file lives in STATE_DIR, not in the release */
-  assert.ok(fs.existsSync(path.join(stateDir, 'vigil.json')));
-  console.log('PASS: health, routes, own API, vigil writes, read-only isolation, malformed URL handling');
 }
 
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  })
-  .finally(() => {
-    server.kill();
-    fs.rmSync(stateDir, { recursive: true, force: true });
+async function checkHttp(base, stateDir) {
+  async function request(route, status, options) {
+    const res = await fetch(base + route, { redirect: 'manual', ...options });
+    assert.equal(res.status, status, route);
+    return res;
+  }
+  async function json(route, status = 200, options) {
+    const res = await request(route, status, options);
+    assert.match(res.headers.get('content-type'), /application\/json/);
+    return res.json();
+  }
+  const health = await json('/__health');
+  assert.equal(health.ok, true);
+  assert.ok(Number.isFinite(Date.parse(health.generated_at)));
+  assert.ok(health.uptime_seconds >= 0 && 'release' in health);
+  assert.deepEqual(health.dataset, health.datasets.codex);
+  assert.deepEqual(Object.keys(health.datasets).sort(), ['agy', 'codex']);
+  assert.equal((await json('/api/health')).ok, true);
+
+  for (const tracker of ['codex', 'agy']) {
+    const icon = await request('/icon-' + tracker + '.svg', 200);
+    assert.match(icon.headers.get('content-type'), /^image\/svg\+xml\b/);
+    assert.match(await icon.text(), /<svg\b/);
+    const query = '?tracker=' + tracker;
+    const { data } = await json('/api/v1/status' + query);
+    const resets = (await json('/api/v1/resets' + query)).data;
+    assert.ok(Array.isArray(resets));
+    assert.equal(data.stats.total, resets.length);
+    assert.deepEqual(data.latest_reset?.id ?? null, resets[0]?.id ?? null);
+    if (tracker === 'codex') {
+      assert.ok(resets.length > 50);
+      assert.equal((await json('/api/v1/status')).data.latest_reset.id, data.latest_reset.id);
+      assert.ok((await json('/api/v1/resets' + query + '&include_banked=1')).data.length > resets.length);
+    }
+    for (const route of tracker === 'agy' ? ['/agy', '/en/agy'] : ['/', '/en/']) {
+      const html = await (await request(route, 200)).text();
+      assert.match(html, /<!doctype html>/i);
+      assert.ok(html.includes('data-tracker="' + tracker + '"'));
+    }
+    const feed = await request((tracker === 'agy' ? '/agy' : '') + '/feed.xml', 200);
+    assert.match(feed.headers.get('content-type'), /application\/rss\+xml;\s*charset=utf-8/i);
+    assert.match(await feed.text(), /<rss\b/);
+  }
+  assert.ok(Array.isArray((await json('/api/timeline')).events));
+  for (const route of ['/api/v1/status', '/api/v1/resets', '/api/reset-requests']) {
+    assert.equal((await json(route + '?tracker=foo', 400)).error, 'invalid_tracker');
+  }
+
+  const endpoint = '/api/reset-requests';
+  const post = (body, origin = base) => ({
+    method: 'POST', headers: { 'content-type': 'application/json', origin }, body,
   });
+  assert.equal((await json(endpoint + '?tracker=codex')).count, 0);
+  const written = await json(endpoint, 200, post('{"tracker":"codex","n":2}'));
+  assert.equal(written.tracker, 'codex');
+  assert.equal(written.count, 2);
+  assert.equal((await json(endpoint + '?tracker=agy')).count, 0);
+  await request(endpoint, 413, post(JSON.stringify({ tracker: 'codex', n: 1, padding: 'x'.repeat(4096) })));
+  await request(endpoint, 403, post('{"tracker":"codex","n":1}', 'https://other.example'));
+  for (const body of ['{', '[]', 'null', '{"tracker":"oops","n":1}', '{"tracker":"codex","n":0}', '{"tracker":"agy","n":"bad"}']) {
+    await request(endpoint, 400, post(body));
+  }
+  assert.equal((await json(endpoint + '?tracker=codex')).count, 2);
+  assert.ok(fs.existsSync(path.join(stateDir, 'pleas.json')));
+  await request('/api/v1/status', 405, { method: 'POST' });
+  await request('/__health', 405, { method: 'POST' });
+  await request(endpoint, 405, { method: 'PUT' });
+
+  for (const [from, to] of [['/rhythm', '/'], ['/en/timeline', '/en/'], ['/codex', '/'], ['/index.html', '/']]) {
+    assert.equal((await request(from, 301)).headers.get('location'), to);
+  }
+  for (const [route, type, caching] of [
+    ['/css/style.css', /text\/css/, 'no-cache'], ['/js/app.js', /javascript/, 'no-cache'],
+    ['/fonts/baloo2.woff2', /font\/woff2/, 'public, max-age=31536000, immutable'],
+  ]) {
+    const res = await request(route, 200, { method: 'HEAD' });
+    assert.match(res.headers.get('content-type'), type);
+    assert.equal(res.headers.get('cache-control'), caching);
+    assert.equal(await res.text(), '');
+  }
+  assert.ok((await (await request('/js/app.js', 200)).arrayBuffer()).byteLength < 5000, 'client fits the 5 KB budget');
+  assert.equal(await (await request('/missing.png', 404)).text(), 'Not found');
+  await request('/%', 400);
+  await request('/%E0%A4%A', 400);
+  await request('/__health', 200);
+  console.log('PASS: dual-tracker pages, APIs, RSS, write isolation, redirects, assets and invalid requests');
+}
+
+module.exports = { withServer };
+if (require.main === module) withServer(checkHttp).catch(error => { console.error(error); process.exitCode = 1; });

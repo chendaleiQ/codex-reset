@@ -1,0 +1,770 @@
+{
+ "schema": 1,
+ "updated_at": "2026-12-04T07:25:45.634Z",
+ "source_url": "https://agyresets.com/",
+ "scheduled_reset": null,
+ "active_watch": null,
+ "resets": [
+  {
+   "id": "2127648858826223888",
+   "announced_at": "2026-12-01T06:19:52.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "product_release",
+   "limit_change": null,
+   "note": "Reset accompanies removal of Gemini 3.8 Flash and Argon from the model selector.",
+   "text": "Resetting Gemini quota on AGY for all users 🚀\n\nSome of the models like Gemini 3.8 Flash and Argon are leaving AGY. This allows us to simplify the options we provide in the model selector and consolidate capacity around the models you love like Neon.\n\nKeep swarming with Neon 🐝",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2127648858826223888"
+   },
+   "sources": [
+    {
+     "id": "2127648858826223888",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2127648858826223888",
+     "posted_at": "2026-12-01T06:19:52Z",
+     "role": "primary"
+    },
+    {
+     "id": "2127661969243361755",
+     "author": "_anshulr",
+     "url": "https://x.com/_anshulr/status/2127661969243361755",
+     "posted_at": "2026-12-01T07:11:58Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "正在为所有用户重置 AGY 上的 Gemini 额度 🚀\n\nGemini 3.8 Flash 和 Argon 等模型将从 AGY 下线。这样，我们可以简化模型选择器里的选项，把运行资源集中到 Neon 等大家喜欢的模型上。\n\n继续用 Neon 协作开发吧 🐝",
+   "text_en": null,
+   "note_zh": "重置伴随 Gemini 3.8 Flash 和 Argon 从模型选择器中移除。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2125851902009311306",
+   "announced_at": "2026-11-26T07:19:24.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "none",
+   "limit_change": null,
+   "note": "Reset given as a Thanksgiving gesture rather than in response to a launch or incident.",
+   "text": "Resetting Gemini quota for all Antigravity users for Thanksgiving!\n\nWe’re very thankful for all of our users ❤️\n\nWe’re growing very quickly and are working tirelessly to make sure you all have a great experience!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2125851902009311306"
+   },
+   "sources": [
+    {
+     "id": "2125851902009311306",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2125851902009311306",
+     "posted_at": "2026-11-26T07:19:24Z",
+     "role": "primary"
+    },
+    {
+     "id": "2125854270289240346",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2125854270289240346",
+     "posted_at": "2026-11-26T07:28:49Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "为感恩节向所有 Antigravity 用户重置 Gemini 配额！\n\n我们非常感谢所有用户 ❤️\n\n我们增长迅速，正全力以赴确保大家都有良好的体验！",
+   "text_en": null,
+   "note_zh": "重置是作为感恩节的善意姿态，而非因发布或事故而发。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2124960419429458207",
+   "announced_at": "2026-11-23T20:16:58.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "model_launch",
+   "limit_change": null,
+   "note": null,
+   "text": "Resetting Gemini quotas for everyone on Antigravity because we’re upgrading models across tiers!\n\nPaid Pro users will now have access to Carbon and Hydrogen will be available to all users as promised!\n\nAnd as always, keep swarming with Neon 🚀",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2124960419429458207"
+   },
+   "sources": [
+    {
+     "id": "2124960419429458207",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2124960419429458207",
+     "posted_at": "2026-11-23T20:16:58Z",
+     "role": "primary"
+    },
+    {
+     "id": "2124960617585119624",
+     "author": "_anshulr",
+     "url": "https://x.com/_anshulr/status/2124960617585119624",
+     "posted_at": "2026-11-23T20:17:45Z",
+     "role": "echo"
+    },
+    {
+     "id": "2124994672682733856",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2124994672682733856",
+     "posted_at": "2026-11-23T22:33:05Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "我们正在升级各档套餐可用的模型，所以这次会为所有 Antigravity 用户重置 Gemini 额度！\n\n付费 Pro 用户现在可以使用 Carbon。我们也会按承诺向所有用户开放 Hydrogen！\n\n和往常一样，继续用 Neon 协作开发吧 🚀",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2124070033534161407",
+   "announced_at": "2026-11-21T09:18:53.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "incident",
+   "limit_change": "cache pool size increased on Neon, raising effective quota by at least 20%",
+   "note": null,
+   "text": "Reset everyone’s Gemini quota on Antigravity.\n\nThe caching improvements have increased the amount you can get done in quota by 22%. Enjoy building with Neon over the weekend!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2124070033534161407"
+   },
+   "sources": [
+    {
+     "id": "2123848516581892181",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2123848516581892181",
+     "posted_at": "2026-11-20T18:38:40Z",
+     "role": "promise"
+    },
+    {
+     "id": "2124070033534161407",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2124070033534161407",
+     "posted_at": "2026-11-21T09:18:53Z",
+     "role": "primary"
+    },
+    {
+     "id": "2124213369972625542",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2124213369972625542",
+     "posted_at": "2026-11-21T18:48:28Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "重置 Antigravity 上所有人的 Gemini 配额。\n\n缓存改进使你在配额内能完成的工作量增加了 22%。周末愉快地用 Neon 构建吧！",
+   "text_en": null,
+   "note_zh": "Neon 上的缓存池大小增加，使有效配额至少提高 20%。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2122836883877347836",
+   "announced_at": "2026-11-17T23:38:48.000Z",
+   "kind": "unspecified",
+   "models": [
+    "all"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "product_release",
+   "limit_change": null,
+   "note": "Reset marks Antigravity's first anniversary.",
+   "text": "One more thing…\n\nIn honor of Antigravity turning 1, we’re resetting quota for everyone across all models!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2122836883877347836"
+   },
+   "sources": [
+    {
+     "id": "2122836883877347836",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2122836883877347836",
+     "posted_at": "2026-11-17T23:38:48Z",
+     "role": "primary"
+    },
+    {
+     "id": "2122867699785289945",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2122867699785289945",
+     "posted_at": "2026-11-18T01:41:15Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "还有一件事……\n\n为庆祝 Antigravity 成立一周年，我们将为所有人重置所有模型的配额！",
+   "text_en": null,
+   "note_zh": "重置标志着 Antigravity 成立一周年。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2121380918355234957",
+   "announced_at": "2026-11-13T23:13:18.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "product_release",
+   "limit_change": null,
+   "note": null,
+   "text": "To mark a week of relentless shipping, we’re resetting everyone’s Gemini quota on Antigravity!\n\nGo build something amazing with swarms 🚀",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2121380918355234957"
+   },
+   "sources": [
+    {
+     "id": "2121380918355234957",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2121380918355234957",
+     "posted_at": "2026-11-13T23:13:18Z",
+     "role": "primary"
+    },
+    {
+     "id": "2121382184078692858",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2121382184078692858",
+     "posted_at": "2026-11-13T23:18:20Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "过去一周，我们接连发布了不少更新。为了庆祝，我们正在为所有 Antigravity 用户重置 Gemini 额度！\n\n用 swarms 协作，去做点了不起的东西吧 🚀",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2118855362518675720",
+   "announced_at": "2026-11-06T23:57:39.000Z",
+   "kind": "unspecified",
+   "models": [
+    "argon",
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "product_release",
+   "limit_change": null,
+   "note": null,
+   "text": "Resetting everyone’s Gemini and Argon quota on Antigravity.\n\nLots of updates this week so want to make sure everyone can build for the weekend. Lots more to come next week!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2118855362518675720"
+   },
+   "sources": [
+    {
+     "id": "2118855362518675720",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2118855362518675720",
+     "posted_at": "2026-11-06T23:57:39Z",
+     "role": "primary"
+    },
+    {
+     "id": "2118864500816482650",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2118864500816482650",
+     "posted_at": "2026-11-07T00:33:58Z",
+     "role": "echo"
+    },
+    {
+     "id": "2119192583000006703",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2119192583000006703",
+     "posted_at": "2026-11-07T22:17:39Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "重置 Antigravity 上所有人的 Gemini 和 Argon 配额。\n\n本周有大量更新，想确保大家能为周末构建做好准备。下周还有更多内容！",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2111220356178751860",
+   "announced_at": "2026-10-16T22:18:52.000Z",
+   "kind": "unspecified",
+   "models": [
+    "argon",
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "load",
+   "limit_change": null,
+   "note": null,
+   "text": "Lots of excitement for Argon and Gemini this week on Antigravity. \n\nResetting Argon and Gemini model quotas for everyone. Keep building through the weekend!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2111220356178751860"
+   },
+   "sources": [
+    {
+     "id": "2111220356178751860",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2111220356178751860",
+     "posted_at": "2026-10-16T22:18:52Z",
+     "role": "primary"
+    }
+   ],
+   "text_zh": "本周 Antigravity 上的 Argon 和 Gemini 备受期待。\n\n为所有人重置 Argon 和 Gemini 模型配额。周末继续构建！",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2100088051934601229",
+   "announced_at": "2026-09-16T05:03:03.000Z",
+   "kind": "rate_limit",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "incident",
+   "limit_change": null,
+   "note": "Fulfills the promise made about 11 hours earlier after the Gemini 3.8 Flash load errors were fixed.",
+   "text": "Fixed, rolled out quota resets for everyone",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2100088051934601229"
+   },
+   "sources": [
+    {
+     "id": "2099922649380192426",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2099922649380192426",
+     "posted_at": "2026-09-15T18:05:48Z",
+     "role": "promise"
+    },
+    {
+     "id": "2100088051934601229",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2100088051934601229",
+     "posted_at": "2026-09-16T05:03:03Z",
+     "role": "primary"
+    }
+   ],
+   "text_zh": "已修复，向所有人推出配额重置",
+   "text_en": null,
+   "note_zh": "Gemini 3.8 Flash 的负载问题修复后，这次重置兑现了团队约 11 小时前的承诺。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2095568203799806235",
+   "announced_at": "2026-09-03T17:42:48.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "unspecified"
+   ],
+   "trigger": "load",
+   "limit_change": null,
+   "note": null,
+   "text": "We’re resetting Gemini quotas on Antigravity.\n\nTPUs are melting with 3.8 Flash usage but we want you all to keep building!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2095568203799806235"
+   },
+   "sources": [
+    {
+     "id": "2095568203799806235",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2095568203799806235",
+     "posted_at": "2026-09-03T17:42:48Z",
+     "role": "primary"
+    }
+   ],
+   "text_zh": "我们正在重置 Antigravity 上的 Gemini 额度。\n\n3.8 Flash 的用量实在太大，TPU 都快忙冒烟了，但我们还是希望大家继续开发！",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2079636156589994347",
+   "announced_at": "2026-07-21T18:34:32.000Z",
+   "kind": "weekly",
+   "models": [
+    "unspecified"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "model_launch",
+   "limit_change": null,
+   "note": null,
+   "text": "Gemini 3.6 Flash is out on Antigravity! We just reset everyone's weekly quotas, enjoy building.",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2079636156589994347"
+   },
+   "sources": [
+    {
+     "id": "2079636156589994347",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2079636156589994347",
+     "posted_at": "2026-07-21T18:34:32Z",
+     "role": "primary"
+    }
+   ],
+   "text_zh": "Gemini 3.6 Flash 已在 Antigravity 上线！我们刚刚重置了所有人的每周配额，祝大家开发愉快。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2068054113104069058",
+   "announced_at": "2026-06-19T19:31:37.000Z",
+   "kind": "weekly",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "incident",
+   "limit_change": null,
+   "note": null,
+   "text": "We’ve root caused and mitigated the high rates of output text looping in Gemini 3.5 Flash. The new model export is rolled out. We’ve reset everyone’s weekly Gemini quotas so that you can give it a try in Antigravity asap!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2068054113104069058"
+   },
+   "sources": [
+    {
+     "id": "2068054113104069058",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2068054113104069058",
+     "posted_at": "2026-06-19T19:31:37Z",
+     "role": "primary"
+    }
+   ],
+   "text_zh": "我们已经查明 Gemini 3.5 Flash 频繁循环输出相同文本的原因，也缓解了这个问题。新版模型已经上线。我们还为所有人重置了 Gemini 每周额度，方便大家尽快在 Antigravity 上试用！",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2065159034869830019",
+   "announced_at": "2026-06-11T19:47:37.000Z",
+   "kind": "weekly",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "backlash",
+   "limit_change": null,
+   "note": "Reset announced alongside a new quota usage dashboard in Antigravity 2.0; still rolling out.",
+   "text": "We’ve heard your feedback and are launching a clearer, more detailed model quota usage dashboard. This can be found in the settings pane in the latest Antigravity 2.0 release. We are also resetting everyone’s weekly Gemini quotas (rolling out) - keep building!\n\nThis dashboard will also roll out to the IDE in its next release, but we didn’t want to wait on this given the amount of feedback we’ve received on this topic.",
+   "source": {
+    "type": "x_post",
+    "author": "_anshulr",
+    "url": "https://x.com/_anshulr/status/2065159034869830019"
+   },
+   "sources": [
+    {
+     "id": "2065159034869830019",
+     "author": "_anshulr",
+     "url": "https://x.com/_anshulr/status/2065159034869830019",
+     "posted_at": "2026-06-11T19:47:37Z",
+     "role": "primary"
+    },
+    {
+     "id": "2065227875947872472",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2065227875947872472",
+     "posted_at": "2026-06-12T00:21:10Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "我们听取了你的反馈，正在推出一个更清晰、更详细的模型配额使用仪表板。它位于最新 Antigravity 2.0 版本的设置窗格中。我们也正在重置所有人的每周 Gemini 配额（正在推出中）— 继续开发！\n\n此仪表板也将在下一个 IDE 版本中推出，但我们不想等待，因为我们收到了大量关于此主题的反馈。",
+   "text_en": null,
+   "note_zh": "重置与 Antigravity 2.0 中新配额使用仪表板一同宣布；仍在推出中。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2061960989143441735",
+   "announced_at": "2026-06-02T23:59:43.000Z",
+   "kind": "rate_limit",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "model_launch",
+   "limit_change": null,
+   "note": null,
+   "text": "We’ve rolled out a new version of Gemini 3.5 Flash in Antigravity that boasts much less and has higher endurance on harder tasks. Thanks for all of the feedback on the model. Keep it coming, we will act quickly across the stack to make the experience even better.\n\nWe’ve also gone ahead and reset Gemini rate limits for all users so you can start running this new model immediately.",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2061960989143441735"
+   },
+   "sources": [
+    {
+     "id": "2061960989143441735",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2061960989143441735",
+     "posted_at": "2026-06-02T23:59:43Z",
+     "role": "primary"
+    }
+   ],
+   "text_zh": "我们在 Antigravity 上发布了新版 Gemini 3.5 Flash。它现在少说了很多大话，遇到难题也能坚持更久。感谢大家对模型的反馈。请继续告诉我们你的想法，我们会尽快从技术栈的各个环节着手改进体验。\n\n我们也已经为所有用户重置了 Gemini 的使用额度，大家现在就可以开始使用这个新模型。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2058740603563966758",
+   "announced_at": "2026-05-25T02:43:04.000Z",
+   "kind": "weekly",
+   "models": [
+    "all"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "model_launch",
+   "limit_change": null,
+   "note": "Fourth Gemini quota reset in about four days; it came with the launch of Gemini 3.5 Flash (Low), which was added after complaints about token use.",
+   "text": "We heard concerns that Antigravity consumes many tokens for simple tasks now. So, we're adding Gemini 3.5 Flash (Low) as a way to optimize token usage for these tasks. In our internal testing, it generates around 45% fewer tokens than Gemini 3.5 Flash (Medium) and generally outperforms Gemini 3 Flash (High) on SWE tasks.\n\nWe've also gone ahead and reset Gemini quota across all paid plans to make sure you have all the tokens needed to build for the next week 🙂",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2058740603563966758"
+   },
+   "sources": [
+    {
+     "id": "2058740603563966758",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2058740603563966758",
+     "posted_at": "2026-05-25T02:43:04Z",
+     "role": "primary"
+    },
+    {
+     "id": "2058741714513481739",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2058741714513481739",
+     "posted_at": "2026-05-25T02:47:28Z",
+     "role": "follow_up"
+    },
+    {
+     "id": "2058772017244217665",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2058772017244217665",
+     "posted_at": "2026-05-25T04:47:53Z",
+     "role": "echo"
+    },
+    {
+     "id": "2058995702395806012",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2058995702395806012",
+     "posted_at": "2026-05-25T19:36:44Z",
+     "role": "follow_up"
+    },
+    {
+     "id": "2059003439108198408",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2059003439108198408",
+     "posted_at": "2026-05-25T20:07:28Z",
+     "role": "follow_up"
+    }
+   ],
+   "text_zh": "有用户反馈，现在用 Antigravity 做简单任务也会消耗很多 token。为了降低这些任务的 token 用量，我们正在加入 Gemini 3.5 Flash (Low)。在内部测试中，它生成的 token 比 Gemini 3.5 Flash (Medium) 少约 45%，在软件工程（SWE）任务上的表现通常也好于 Gemini 3 Flash (High)。\n\n我们也已经为所有付费套餐重置了 Gemini 额度，让大家接下来一周开发时有足够的 token 🙂",
+   "text_en": null,
+   "note_zh": "这是约四天内第四次重置 Gemini 额度。此前有用户对 token 消耗量提出意见，Gemini 3.5 Flash (Low) 随这次重置一起推出。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2057910616153882949",
+   "announced_at": "2026-05-22T19:44:59.000Z",
+   "kind": "weekly",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "backlash",
+   "limit_change": null,
+   "note": "Third Gemini weekly quota reset in about two days, this one following feedback about IDE support in Antigravity 2.0.",
+   "text": "Thanks for all of the Antigravity feedback over the last couple of days, especially around the IDE. Our intention was never to remove the IDE support for developers, and we should have been clearer with that in the product from the beginning.\n\nWe’ve made it clearer in 2.0 on how to connect to the IDE, fixed issues with opening the IDE on Windows machines, provided instructions to restore IDE settings & extensions, and more.\n\nNew releases for the Antigravity IDE and Antigravity 2.0 have rolled out with these changes.\n\nWe should have done better so we’re going to reset everyone’s Gemini quota for the week again.",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2057910616153882949"
+   },
+   "sources": [
+    {
+     "id": "2057910616153882949",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2057910616153882949",
+     "posted_at": "2026-05-22T19:44:59Z",
+     "role": "primary"
+    },
+    {
+     "id": "2057969609480032313",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2057969609480032313",
+     "posted_at": "2026-05-22T23:39:24Z",
+     "role": "echo"
+    },
+    {
+     "id": "2057978124210516227",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2057978124210516227",
+     "posted_at": "2026-05-23T00:13:14Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "感谢过去几天来对 Antigravity 的所有反馈，尤其是关于 IDE 的反馈。我们从未打算移除开发者的 IDE 支持，并且本应从一开始就在产品中更清晰地说明这一点。\n\n我们已在 2.0 中更清晰地说明如何连接到 IDE，修复了在 Windows 机器上打开 IDE 的问题，提供了恢复 IDE 设置和扩展的说明，等等。\n\nAntigravity IDE 和 Antigravity 2.0 的新版本已随这些更改推出。\n\n我们本应做得更好，因此我们将再次重置所有人本周的 Gemini 配额。",
+   "text_en": null,
+   "note_zh": "大约两天内第三次 Gemini 每周配额重置，此次是在 Antigravity 2.0 中关于 IDE 支持的反馈之后进行的。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2057656550286885284",
+   "announced_at": "2026-05-22T02:55:25.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "paid"
+   ],
+   "trigger": "backlash",
+   "limit_change": "weekly Gemini quotas 3x again on all paid plans",
+   "note": "This is the second Gemini quota reset in about a day, alongside another 3x weekly limit increase.",
+   "text": "Yesterday, we 3x’d limits on Antigravity and are seeing you build so much more. One thing we heard was people are worried about hitting their weekly limits after a couple work sessions. To give you more runway, we’re 3x’ing the weekly Gemini quotas AGAIN on all paid plans.\n\nWe’ve also gone ahead and reset Gemini quotas on all paid plans. Don’t stop building!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2057656550286885284"
+   },
+   "sources": [
+    {
+     "id": "2057656550286885284",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2057656550286885284",
+     "posted_at": "2026-05-22T02:55:25Z",
+     "role": "primary"
+    },
+    {
+     "id": "2057680511217393899",
+     "author": "googleaidevs",
+     "url": "https://x.com/googleaidevs/status/2057680511217393899",
+     "posted_at": "2026-05-22T04:30:38Z",
+     "role": "echo"
+    },
+    {
+     "id": "2057680701374582790",
+     "author": "kevinhou22",
+     "url": "https://x.com/kevinhou22/status/2057680701374582790",
+     "posted_at": "2026-05-22T04:31:23Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "昨天，我们把 Antigravity 的使用上限调到了原来的 3 倍，也看到了大家用它做出更多东西。有人担心，干上几轮活儿就会用完一周的额度。为了让大家有更多余量，我们正在把所有付费套餐的 Gemini 每周额度再次调到调整前的 3 倍。\n\n我们也已经为所有付费套餐重置了 Gemini 额度。继续开发吧！",
+   "text_en": null,
+   "note_zh": "这是约一天内第二次重置 Gemini 额度，每周上限也再次调到了调整前的 3 倍。",
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2057331857755422922",
+   "announced_at": "2026-05-21T05:25:12.000Z",
+   "kind": "weekly",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "backlash",
+   "limit_change": "Gemini rate limits 3x on all paid tiers",
+   "note": null,
+   "text": "An update: we’re 3xing the rate limits for Gemini models across all paid tiers in Antigravity and resetting everyone’s Gemini quota for the week.\n\nWe understand some people hit their rate limits quickly and wanted to respond fast. Lots more to come and enjoy building!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2057331857755422922"
+   },
+   "sources": [
+    {
+     "id": "2057331857755422922",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2057331857755422922",
+     "posted_at": "2026-05-21T05:25:12Z",
+     "role": "primary"
+    },
+    {
+     "id": "2057576093775978755",
+     "author": "googleaidevs",
+     "url": "https://x.com/googleaidevs/status/2057576093775978755",
+     "posted_at": "2026-05-21T21:35:43Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "更新一下。我们正在把 Antigravity 所有付费档位的 Gemini 模型使用上限调到原来的 3 倍，并为所有人重置本周的 Gemini 额度。\n\n我们知道有些人很快就会达到使用上限，所以想尽快回应。接下来还有更多更新，祝大家开发愉快！",
+   "text_en": null,
+   "note_zh": "所有付费档位的 Gemini 模型使用上限调至原来的 3 倍。",
+   "note_en": null,
+   "mentioned_times": []
+  }
+ ]
+}

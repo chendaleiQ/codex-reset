@@ -3,7 +3,7 @@
 #
 # Scheduled cloud ingest now runs via `.github/workflows/ingest.yml` every 2 hours
 # using `tools/ingest.js` (zero local dependency). Keep this script only as a
-# manual local fallback (e.g. `bash tools/ingest.sh --source x` with a local proxy).
+# manual local fallback (e.g. `bash tools/ingest.sh --only codex --source x` with a local proxy).
 set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
@@ -42,8 +42,8 @@ if ! mkdir "$LOCK" 2>/dev/null; then
 fi
 trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 
-# Keep the working tree predictable: the job only ever commits data/ledger.json & data/meta.json.
-if ! git diff --quiet; then
+# Require a clean index so the automatic commit cannot include unrelated changes.
+if ! git diff --quiet || ! git diff --cached --quiet || [ -n "$(git ls-files --others --exclude-standard -- data/agy-ledger.json)" ]; then
   echo "$LOG_PREFIX working tree is dirty; refusing to commit data automatically"
   notify_failure "工作区有未提交修改，跳过自动同步"
   exit 1
@@ -57,19 +57,27 @@ if ! "$NODE_BIN" tools/ingest.js --apply "$@"; then
   exit 1
 fi
 
-if git diff --quiet -- data/ledger.json data/meta.json; then
+files=(data/ledger.json data/meta.json)
+if [ -f data/agy-ledger.json ]; then files+=(data/agy-ledger.json); fi
+if git diff --quiet -- "${files[@]}" && [ -z "$(git ls-files --others --exclude-standard -- "${files[@]}")" ]; then
   echo "$LOG_PREFIX ledger and meta already current"
   exit 0
 fi
 
 if ! "$NODE_BIN" tools/check.js; then
   echo "$LOG_PREFIX checks failed after ingest; reverting data files"
-  git checkout -- data/ledger.json data/meta.json
+  for file in "${files[@]}"; do
+    if git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
+      git checkout -- "$file"
+    else
+      rm -f -- "$file"
+    fi
+  done
   notify_failure "台账校验失败，已回滚本次写入"
   exit 1
 fi
 
-git add data/ledger.json data/meta.json
+git add -- "${files[@]}"
 git commit -m "data: sync public reset ledger ($(date -u +%Y-%m-%dT%H:%MZ))"
 if ! git push; then
   echo "$LOG_PREFIX push failed"

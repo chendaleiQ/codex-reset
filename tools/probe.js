@@ -138,12 +138,12 @@ async function main() {
       docW: document.documentElement.clientWidth,
       sections: [...document.querySelectorAll('h1, h2')].map((n) => n.textContent.trim()).slice(0, 20),
       boxes: {
-        rail: box('.hourrail'),
         masthead: box('.masthead'),
-        route: box('.route'),
-        svg: box('.route-svg'),
-        departure: box('.departure'),
-        verdict: box('.verdict-word'),
+        toolbar: box('.toolbar'),
+        hero: box('.hero-card'),
+        stats: box('.stat-row'),
+        heatmap: box('.heat-wrap'),
+        announcement: box('.bubble'),
       },
       overflow,
     };

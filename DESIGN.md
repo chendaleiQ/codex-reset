@@ -1,5 +1,7 @@
 # Design
 
+> 历史版本存档。当前双追踪器的页面、接口和架构见 [README](README.md)。
+
 <!-- impeccable:design-schema 1 -->
 
 The visual world for Codex Reset. Written from the built interface, not before

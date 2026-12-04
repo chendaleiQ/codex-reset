@@ -1,7 +1,6 @@
 name: Ingest
 
-# Keeps data/ledger.json and data/meta.json current from public X-backed
-# timeline events and triggers deploy on main whenever data changes.
+# Syncs both trackers and triggers deploy on main whenever either dataset changes.
 #
 # This is the only workflow that reads a third party. The site itself stays
 # self-contained: it serves whatever data/ contains, and no third-party code or
@@ -24,7 +23,8 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Allow time for the first backfill and free-provider retries.
+    timeout-minutes: 75
     steps:
       - name: 检出
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -38,6 +38,8 @@ jobs:
 
       - name: 同步公开事件并更新台账
         id: ingest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           OUTPUT="$(node tools/ingest.js --apply)"
           echo "$OUTPUT"
@@ -56,14 +58,14 @@ jobs:
       - name: 有变化就提交
         id: commit
         run: |
-          if git diff --quiet -- data/ledger.json data/meta.json; then
+          git add -- data/ledger.json data/meta.json data/agy-ledger.json
+          if git diff --cached --quiet -- data/ledger.json data/meta.json data/agy-ledger.json; then
             echo "台账与元数据无变化"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "codex-reset ingest"
           git config user.email "ingest@users.noreply.github.com"
-          git add data/ledger.json data/meta.json
           if [ "${{ steps.ingest.outputs.heartbeat }}" = "true" ]; then
             MSG="data: refresh ledger heartbeat ($(date -u +%Y-%m-%dT%H:%MZ))"
           else

@@ -15,6 +15,7 @@ function copy(relative) {
   const source = path.join(root, relative);
   const stat = fs.lstatSync(source);
   if (stat.isSymbolicLink()) throw new Error(`Unexpected symlink: ${relative}`);
+  if (relative === 'deploy/.env.local') return;
   if (stat.isDirectory()) {
     for (const name of fs.readdirSync(source).sort()) copy(`${relative}/${name}`);
   } else {

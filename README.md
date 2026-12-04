@@ -1,73 +1,88 @@
-# Codex Reset
+# Reset Tracker · Codex & AGY
 
-追踪 OpenAI Codex 的额度重置：最近一次已确认的全局重置、未来 24/48 小时重置概率与区间、重置节奏（间隔分布 / 星期×小时热力图 / 高发窗口）、完整重置记录，以及 28 天计划的结束复盘。中文为主，英文在 `/en/` 下。
+查看最近一次公开的配额重置、两次重置平均相隔多久，以及每次公告的原文。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告。本站与 OpenAI 和 Google 均无隶属关系，也不读取个人账号配额。
 
-**线上地址：<https://codex-reset.opentunnel.asia/>**
+## 本地运行
 
-> 个人项目，与 OpenAI 无关。只读公开数据：不登录任何账号，也读不到任何人的个人额度。
+需要 Node.js 18 或更高版本，无需安装依赖或构建前端。
 
-## 为什么做这个
-
-Tibo（[@thsottiaux](https://x.com/thsottiaux)）会用 X 帖子宣布 Codex 的全局额度重置。问题是「宣布」和「真的生效」之间经常有时间差，而「我的 5 小时窗口到期了」又和「全局重置」完全是两件事。
-
-所以这个站把状态拆开记录，并且**只用自己的台账**：
-
-| 状态 | 含义 |
-| --- | --- |
-| announced 已宣布 | 帖子里说了要重置，还没落地 |
-| confirmed 已确认 | 有观测到生效，或有第二个独立来源 |
-| banked 备用额度 | 发放而不是立刻消耗的重置，单独记，不混进预测样本 |
-
-不会把一条预告当成已经发生的重置。
-
-## 自持数据，不调别人的接口
-
-v2 起站点不再请求任何第三方 API（旧版整站数据来自 `codex-reset.com` 的公开接口）。现在：
-
-- **台账在仓库里**：`data/ledger.json`（每条事件都能追到一条公开 X 原帖）、`data/posts.json`（28 天活动冻结档案）、`data/meta.json`。
-- **模型在本地算**：`lib/model.js` 用「Weibull 更新过程 + 经验生存率」混合估计，按等待时长给条件概率，区间来自种子固定的自助重采样，并自带 walk-forward 回测（Brier 对基线）。方法、参数、回测分数都显示在 `/rhythm` 与 `/status`。
-- **接口也是自己的**：`server.js` 只提供同源 `/api/forecast|timeline|rhythm|status|health|pray`，没有任何代理。
-- **唯一的写入**：`/vigil` 的祈祷墙落在 `$STATE_DIR/vigil.json`（生产挂载 `/root/codex-reset/state`），不进发布包。
-
-数据更新由 GitHub Actions 定时任务自动同步公开 X 原帖事件到 `data/ledger.json` 与 `data/meta.json`（每 2 小时检查一次，有新事件或每 48 小时保活刷新时提交并触发自动发布）。站点本身保持自持，不依赖运行时抓取。
-
-## 页面
-
-| 路径 | 内容 |
-| --- | --- |
-| `/` 概览 | 一句话结论 + 24/48 小时概率与区间 + 等待对比 + 下一次高频窗口 + 节奏摘要 + 最近记录 |
-| `/rhythm` 重置节奏 | 间隔分布、星期×小时热力图、前五个高发窗口、按月统计、方法与回测 |
-| `/timeline` 重置记录 | 重置间隔、分类筛选、时区切换、可排序的历史记录 |
-| `/status` 数据状态 | 台账新鲜度、覆盖范围、已知缺口、自检、模型参数与回测、数据来源 |
-| `/vigil` 一起等重置 | 本地持久化的等待墙、历史重置时段、常见问题 |
-| `/plan` 28 天复盘 | 已结束的 Day 1–28 完整对照（冻结档案，保留原 URL） |
-| `/archive` 按月归档 | 每月一页的重置记录 |
-| `/about` 关于 | 数据来源、判定口径、更新方式、已知限制 |
-| `/en/*` | 以上页面的英文版 |
-
-## 技术结构
-
-- **零依赖、无构建**：Node 18+ 直接运行，静态资源就是 HTML / CSS / 原生 JS。
-- **服务端渲染**：每个路由输出各自的 `<title>`、`description`、`canonical`、`hreflang`、Open Graph 与 JSON-LD，首屏正文直接写进 HTML，不执行 JS 也能读到内容。
-- **数据分层**：`data/`（事实）→ `lib/model.js`（推断）→ `lib/data.js`（快照）→ `server.js`（接口 + SSR）。
-- **部署**：推送到 `main` 后由 GitHub Actions 检查、构建镜像、blue-green 切换并核对公网版本；也可 `npm run deploy` 手动发布。见 [DEPLOY.md](DEPLOY.md)。
-- **SEO / GEO**：`robots.txt`、`sitemap.xml`、`llms.txt`、结构化数据（`Dataset` / `FAQPage` / `Article` / `Organization`）、面向答案引擎的「快速回答」段落。细节见 [docs/SEO.md](docs/SEO.md)。
-
-```bash
-npm start            # http://localhost:4173
-npm run check        # 语法、台账校验、模型边界、接口载荷、祈祷墙存储、禁止外部依赖
-npm run check:server # HTTP 路由、自建 API、写入与只读隔离、异常请求
-npm run check:seo    # 可抓取路由、robots、sitemap、结构化数据、404 与跳转
-npm run check:deploy # 发布验证器
+```sh
+node server.js --port 4173
 ```
 
-## 数据来源与口径
+打开 <http://localhost:4173/>。可用 `PORT` 指定端口，用 `STATE_DIR` 指定计数器目录（默认 `./state`）。
 
-- 来源：Tibo 的公开 X 帖子（`@thsottiaux`），每条台账事件带原帖链接；备用额度只收有公开来源的发放记录。
-- 时间默认按北京时间（UTC+8）展示，可切换时区；概率与窗口按 UTC 计算并标注。
-- 概率是历史节奏的推算，**不代表 OpenAI 的承诺**；样本量、置信度、区间与回测结果一并显示。
-- 活动日（Day 1–28）按美国太平洋时间编号，活动已于 2026-11-01 结束。
+| 追踪对象 | 简体中文 | English | RSS |
+| --- | --- | --- | --- |
+| Codex | `/` | `/en/` | `/feed.xml` |
+| Antigravity / Gemini | `/agy` | `/en/agy` | `/agy/feed.xml` |
 
-## 许可
+切换语言时保留当前追踪对象。每页依次显示最近重置、可选预告、三项统计、按所选时区划分的日期热图和公告列表。旧的预测、时间线、归档与指南页面会跳转到对应语言的 Codex 首页。
 
-[MIT](LICENSE)。欢迎指出判定口径上的错误——尤其是「某天到底算不算一次重置」这类边界情况。
+## 数据如何到达页面
+
+1. **采集**。独立命令 `tools/ingest.js` 获取公开数据，校验来源和时间后写入 JSON。Codex 使用 `data/ledger.json` 和 `data/meta.json`。AGY 使用 `data/agy-ledger.json`，首次采集前会显示空状态。
+2. **统计**。`lib/trackers.js` 读取本地台账。Codex 只统计已确认的重置，合并不足六小时的同一波公告，预告和备用额度单列。平均数、中位数使用相邻公告的实际间隔，最长等待还计入尚未结束的本轮等待。日期热图默认按访客设备的本地时区统计，切换到美国太平洋时间会重算每天的次数。
+3. **呈现**。`server.js` 和 `seo/render.js` 直接返回包含统计、历史记录和搜索元数据的完整 HTML。两种语言共用 `public/css/style.css` 和 `public/js/app.js`。浏览器脚本负责主题、时区、列表展开、计数和通知。启用通知后，页面在前台每分钟检查一次本地 API。关闭标签页后不会推送。
+4. **持久化**。`lib/pleas.js` 将两套计数按追踪对象和最近重置分开，以临时文件和重命名更新 `$STATE_DIR/pleas.json`。新重置后的首个 24 小时，按钮显示“谢谢重置”。
+
+运行中的站点不访问第三方接口。头像、字体和图标都随项目提供，原帖链接由读者自行打开。
+
+## 离线采集
+
+采集脚本使用 Node.js 22，和 GitHub Actions 保持一致。
+
+```sh
+node tools/ingest.js                            # 预览两个来源的变更
+node tools/ingest.js --apply                    # 写入两套台账
+node tools/ingest.js --only agy --apply          # 仅同步 AGY
+node tools/ingest.js --only codex --source x    # 预览 X 主页备用来源
+```
+
+AGY 读取上游状态及所有分页的重置记录。可用 `--agy-base-url` 指定 API 所在站点，Codex 使用 `--timeline-url` 或 `--profile`。无变化时默认每 48 小时刷新采集时间，间隔由 `--heartbeat-hours` 控制，`--force-touch` 可立即刷新。没有 `--apply` 不写文件。
+
+### 采集时翻译公告和提取时间
+
+本地采集从项目根目录的 `.env.local` 读取 `OPENROUTER_API_KEY`。GitHub 定时采集从仓库的同名 Actions Secret 读取。密钥只供采集脚本使用。
+
+采集脚本分批把公开公告、备注和原帖发布时间发给 OpenRouter 的 `google/gemma-4-31b-it:free`。一次请求同时生成页面所需的译文和 `mentioned_times`。网页按当前语言显示内容，读者可以展开译文核对原文。读取页面、切换语言或时区均使用已保存的数据。
+
+首选模型限流时，待处理记录会交给同平台的免费备用模型。采集请求把输入、输出和每次请求的最高价格都设为零。可用 `OPENROUTER_FALLBACK_MODELS` 覆盖默认备用列表（用逗号分隔），设为空字符串可以只用首选模型。
+
+例如，Tibo 在洛杉矶 11 月 30 日晚发帖说 “tomorrow around 4pm PST”。中文译文保留「明天下午 4 点左右（PST）」。时间记录另存 UTC 时刻 `2026-12-02T00:00:00.000Z`，上海设备会在正文下方单列「本地时间 12月2日上午8点左右」。手动切到美国太平洋时间时，这一行显示「美国太平洋时间 12月1日下午4点左右」。英文页使用 AM/PM。原文没有给出可确定的时间时，页面只显示文字。
+
+```sh
+node tools/ingest.js --ai-only --apply                  # 只补译现有台账，跳过上游采集
+node tools/ingest.js --ai-only --only agy --retranslate --apply  # 重新翻译全部 AGY 记录
+node tools/ingest.js --no-ai --apply                    # 只同步原文，跳过 AI
+```
+
+已有完整结果会复用。新增或改过的原文在下次采集时处理。密钥无效或免费模型全部不可用时，普通采集仍可保存原文，缺少的结果留待下次补齐。`--ai-only --apply` 会保留成功项，有未完成项时以非零状态退出。去掉 `--apply` 可以预览结果，预览仍会调用模型。
+
+GitHub Actions 的 Ingest 工作流每两小时检查一次，经验证后提交数据变化并触发部署。`tools/ingest.sh` 是会提交和推送的维护脚本。只想更新本地台账时，请直接运行上述 Node 命令。
+
+## HTTP 接口
+
+只读接口支持 GET 和 HEAD。`tracker` 可取 `codex` 或 `agy`，查询时省略默认为 `codex`，非法值返回 400。
+
+| 请求 | 返回内容 |
+| --- | --- |
+| `GET /api/v1/status?tracker=agy` | `data` 包含最新重置、统计、预告和观察状态 |
+| `GET /api/v1/resets?tracker=codex` | `data` 是从新到旧的公告数组。加 `&include_banked=1` 可列出 Codex 备用额度事件 |
+| `GET /api/reset-requests?tracker=agy` | 当前的 `tracker`、`epoch`、`mode`、`count`、`writable` |
+| `POST /api/reset-requests` | 同源 JSON，例如 `{"tracker":"agy","n":1}`。每次最多加 20，返回最新计数 |
+| `GET /api/timeline` | 兼容接口，返回原始 Codex 事件时间线 |
+| `GET /api/health`、`GET /__health` | 两套数据摘要。后者另含运行时间和发布标识 |
+
+另提供 `/robots.txt`、`/sitemap.xml`、`/llms.txt`。未知页面返回真正的 404 并禁止索引。
+
+## 验证与发布
+
+```sh
+npm run check          # JS 语法、运行时外部请求检查、统计、存储与离线采集用例
+npm run check:server   # 本地 HTTP 接口、计数写入、错误及重定向
+npm run check:seo      # 四个页面的 SSR、搜索元数据及站点地图
+npm run check:deploy   # 在本机模拟成功发布及错误的发布包
+```
+
+本地测试允许 AGY 台账为空。生产切换要求 Codex 超过 50 条、AGY 超过 10 条重置，两套状态接口均须返回最新重置。首次发布前请先采集并打包数据。部署流程见 [DEPLOY.md](DEPLOY.md)。

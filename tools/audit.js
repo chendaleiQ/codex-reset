@@ -112,7 +112,7 @@
   }
 
   const edges = {};
-  for (const selector of ['.wordmark', '.page-head h1', '.route', '.leaf', '.departure-label', '.colophon-mark']) {
+  for (const selector of ['.brand', '.toolbar', '.hero-card', '.stat-row', '.heat-card', '.log-list', 'footer']) {
     const node = document.querySelector(selector);
     if (node) edges[selector] = Math.round(node.getBoundingClientRect().left);
   }
