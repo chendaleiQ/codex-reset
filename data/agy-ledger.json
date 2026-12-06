@@ -1,10 +1,58 @@
 {
  "schema": 1,
- "updated_at": "2026-12-04T07:25:45.634Z",
+ "updated_at": "2026-12-06T03:17:34.998Z",
  "source_url": "https://agyresets.com/",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
+  {
+   "id": "2129336314948681895",
+   "announced_at": "2026-12-05T22:05:13.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "none",
+   "limit_change": null,
+   "note": "Reset announced to celebrate reaching 5 million weekly active users.",
+   "text": "Antigravity is growing quickly, just hit 5 million weekly active users 🚀\n\nResetting Gemini quota for everyone!\n\nOnce again, thank you all for being users and keep the feedback coming, lots more to come!",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2129336314948681895"
+   },
+   "sources": [
+    {
+     "id": "2129336314948681895",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2129336314948681895",
+     "posted_at": "2026-12-05T22:05:13Z",
+     "role": "primary"
+    },
+    {
+     "id": "2129340863381942277",
+     "author": "sundarpichai",
+     "url": "https://x.com/sundarpichai/status/2129340863381942277",
+     "posted_at": "2026-12-05T22:23:17Z",
+     "role": "echo"
+    },
+    {
+     "id": "2129367397287272945",
+     "author": "_anshulr",
+     "url": "https://x.com/_anshulr/status/2129367397287272945",
+     "posted_at": "2026-12-06T00:08:43Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "Antigravity 发展迅速，刚达到 500 万周活跃用户 🚀\n\n为所有人重置 Gemini 使用额度！\n\n再次感谢所有用户，欢迎继续反馈，还有更多内容即将推出！",
+   "text_en": null,
+   "note_zh": "宣布重置，以庆祝周活跃用户达到 500 万。",
+   "note_en": null,
+   "mentioned_times": []
+  },
   {
    "id": "2127648858826223888",
    "announced_at": "2026-12-01T06:19:52.000Z",
