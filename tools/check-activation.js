@@ -69,7 +69,7 @@ case "$tool" in
       *) /usr/bin/install "$@";;
     esac;;
   systemd-run)
-    [[ " $* " == *" EnvironmentFile=$TEST_ENV_FILE "* ]]
+    [[ " $* " == *" --property=EnvironmentFile=$TEST_ENV_FILE "* ]]
     [[ " $* " == *" $TEST_APP/data:/app/live-data:ro "* ]]
     [[ " $* " == *" codex-reset:$TEST_RELEASE node tools/ingest.js --no-ai "* ]]
     [[ " $* " != *' --apply '* ]]
