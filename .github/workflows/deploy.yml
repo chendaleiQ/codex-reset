@@ -3,7 +3,14 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'data/**'
   workflow_dispatch:
+    inputs:
+      allow_degraded_ingest:
+        description: 仅在上游故障需要紧急发布时允许采集预检失败
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-production
@@ -21,6 +28,7 @@ jobs:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
       SERVER_USER: root
       SSH_PORT: '22'
+      ALLOW_DEGRADED_INGEST_DEPLOY: ${{ inputs.allow_degraded_ingest && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

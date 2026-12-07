@@ -6,10 +6,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const trackers = require('./lib/trackers');
+const {initializeDataDir} = require('./lib/data-store');
 const pleas = require('./lib/pleas');
 const seo = require('./seo/render');
 
 const publicDir = path.join(__dirname, 'public');
+try { initializeDataDir(); }
+catch (error) { console.warn(`Runtime data initialization failed (${error.code || error.name}); using available snapshots`); }
 const releasePath = path.join(__dirname, 'RELEASE.json');
 let release = null;
 if (fs.existsSync(releasePath)) {
@@ -80,7 +83,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/__health' || pathname === '/api/health') {
       const datasets = trackers.datasetsSummary();
-      const payload = { ok: true, generated_at: new Date().toISOString(), datasets };
+      const payload = { ok: true, generated_at: new Date().toISOString(), datasets, ingest: trackers.ingestSummary() };
       if (pathname === '/__health') Object.assign(payload, {
         uptime_seconds: Math.floor(process.uptime()), dataset: datasets.codex, release,
       });
@@ -124,10 +127,11 @@ const server = http.createServer(async (req, res) => {
     if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect });
 
     if (['/', '/agy', '/en/', '/en/agy'].includes(pathname)) {
+      const bypassCache = url.searchParams.has('_cv') || url.searchParams.has('_verify_release');
       return send(200, mime['.html'], seo.renderDocument({
         origin, tracker: pathname.endsWith('/agy') ? 'agy' : 'codex',
-        locale: pathname.startsWith('/en/') ? 'en' : 'zh-CN',
-      }));
+        locale: pathname.startsWith('/en/') ? 'en' : 'zh-CN', releaseId: release?.id,
+      }), bypassCache ? {'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': 'no-store'} : {});
     }
     if (!path.extname(pathname)) {
       return send(404, mime['.html'], seo.notFoundDocument({ origin, pathname }), { 'x-robots-tag': 'noindex' });

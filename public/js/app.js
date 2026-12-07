@@ -3,6 +3,9 @@
 	const role = n => $(`[data-role=${n}]`), {lang, dataset: page} = doc.documentElement;
 	const {tracker} = page;
 	if (!tracker) return;
+	const beg = role('beg'), count = role('beg-count');
+	const loadedMode = beg && `mode-${page.latestId || 'none'}-${beg.dataset.mode}`;
+	const refreshPage = typeof resetPageRefresh === 'function' ? resetPageRefresh(tracker, page.status, loadedMode) : null;
 	function store(k, v) {
 		k = 'resets-' + k;
 		try { if (v == null) return localStorage[k]; localStorage[k] = v; } catch {}
@@ -44,7 +47,6 @@
 		more.ariaExpanded = open;
 		more.textContent = more.dataset[open ? 'less' : 'more'];
 	};
-	const beg = role('beg'), count = role('beg-count');
 	if (beg && count) {
 		let add = 0, busy, timer, base = +count.dataset.count;
 		function show() {
@@ -58,7 +60,7 @@
 			const n = Math.min(20, add);
 			try {
 				const s = await api('reset-requests', n ? {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({tracker,n})} : undefined);
-				if (s.mode !== beg.dataset.mode) location.reload();
+				if (s.mode !== beg.dataset.mode) refreshPage?.(`mode-${s.epoch}-${s.mode}`);
 				base = s.count;
 				beg.disabled = !s.writable;
 			} catch {}
@@ -89,7 +91,9 @@
 		if (doc.hidden) return;
 		try {
 			const {data: s} = await api('v1/status'), r = s.latest_reset, id = r?.id ?? null;
-			if (JSON.stringify([id, s.scheduled_reset, s.active_watch]) !== page.status) location.reload();
+			if (/^[0-9a-f]{64}$/.test(s.content_version)) {
+				refreshPage?.(s.content_version);
+			}
 			if (id && id !== page.latestId && alerts()) {
 				const format = trackerTimeFormat(lang, mode, Date.now());
 				const post = ResetPost.format(r, lang, m => format(m.iso, trackerMentionOptions(m)));

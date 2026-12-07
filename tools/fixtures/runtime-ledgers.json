@@ -1,0 +1,126 @@
+{
+  "ledger.json": {
+    "schema": 1,
+    "updated_at": "2026-12-06T13:35:53.863Z",
+    "timezone": "UTC",
+    "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
+    "events": [
+      {
+        "kind": "reset",
+        "at": "2026-12-02T04:46:02.000Z",
+        "announced_at": "2026-12-01T06:13:50.000Z",
+        "effective_at": null,
+        "state": "confirmed",
+        "quote": "Global reset tomorrow around 4pm PST. We're so back",
+        "source_url": "https://x.com/thsottiaux/status/2127647342405054646",
+        "evidence": "public",
+        "date": "2026-12-01",
+        "id": "r062",
+        "quote_zh": "明天下午 4 点左右（PST）将进行全球重置。我们真的回来了！",
+        "quote_en": null,
+        "mentioned_times": [
+          {
+            "raw": "tomorrow around 4pm PST",
+            "label_zh": "明天下午 4 点左右（PST）",
+            "label_en": "tomorrow around 4pm PST",
+            "iso": "2026-12-02T00:00:00.000Z",
+            "end_iso": null,
+            "precision": "hour",
+            "field": "text",
+            "span_zh": "明天下午 4 点左右（PST）",
+            "span_en": "tomorrow around 4pm PST"
+          }
+        ]
+      },
+      {
+        "kind": "reset",
+        "at": "2026-12-03T07:27:55.000Z",
+        "announced_at": "2026-12-02T04:44:12.000Z",
+        "effective_at": null,
+        "state": "confirmed",
+        "quote": "Took a while longer to propagate, but all done. Tomorrow, we reset again. Will just say that it will by by EOD and not a specific time to give a little more flexibility. https://t.",
+        "source_url": "https://x.com/thsottiaux/status/2127987172976529572",
+        "evidence": "public",
+        "date": "2026-12-02",
+        "id": "r063",
+        "quote_zh": "这次重置生效花的时间稍微久了些，但现在已全部完成。明天还会再重置一次。为了留点余地，就说当天结束前吧，不承诺具体几点。https://t.",
+        "quote_en": null,
+        "mentioned_times": []
+      }
+    ]
+  },
+  "meta.json": {
+    "schema": 1,
+    "updated_at": "2026-12-06T13:35:53.863Z",
+    "coverage": {
+      "first_event": "2026-12-02T04:46:02.000Z",
+      "last_event": "2026-12-03T07:27:55.000Z",
+      "resets": 2,
+      "banked": 0
+    },
+    "sources": [
+      {
+        "label": "Tibo 的公开帖子（X / @thsottiaux）",
+        "url": "https://x.com/thsottiaux"
+      }
+    ],
+    "notes": "本站台账由独立采集任务根据公开 X 原帖同步，网页请求只读取本地台账。"
+  },
+  "agy-ledger.json": {
+    "schema": 1,
+    "updated_at": "2026-12-06T03:17:34.998Z",
+    "source_url": "https://agyresets.com/",
+    "scheduled_reset": null,
+    "active_watch": null,
+    "resets": [
+      {
+        "id": "2129336314948681895",
+        "announced_at": "2026-12-05T22:05:13.000Z",
+        "kind": "unspecified",
+        "models": [
+          "gemini"
+        ],
+        "plans": [
+          "all"
+        ],
+        "trigger": "none",
+        "limit_change": null,
+        "note": "Reset announced to celebrate reaching 5 million weekly active users.",
+        "text": "Antigravity is growing quickly, just hit 5 million weekly active users 🚀\n\nResetting Gemini quota for everyone!\n\nOnce again, thank you all for being users and keep the feedback coming, lots more to come!",
+        "source": {
+          "type": "x_post",
+          "author": "_mohansolo",
+          "url": "https://x.com/_mohansolo/status/2129336314948681895"
+        },
+        "sources": [
+          {
+            "id": "2129336314948681895",
+            "author": "_mohansolo",
+            "url": "https://x.com/_mohansolo/status/2129336314948681895",
+            "posted_at": "2026-12-05T22:05:13Z",
+            "role": "primary"
+          },
+          {
+            "id": "2129340863381942277",
+            "author": "sundarpichai",
+            "url": "https://x.com/sundarpichai/status/2129340863381942277",
+            "posted_at": "2026-12-05T22:23:17Z",
+            "role": "echo"
+          },
+          {
+            "id": "2129367397287272945",
+            "author": "_anshulr",
+            "url": "https://x.com/_anshulr/status/2129367397287272945",
+            "posted_at": "2026-12-06T00:08:43Z",
+            "role": "echo"
+          }
+        ],
+        "text_zh": "Antigravity 发展迅速，刚达到 500 万周活跃用户 🚀\n\n为所有人重置 Gemini 使用额度！\n\n再次感谢所有用户，欢迎继续反馈，还有更多内容即将推出！",
+        "text_en": null,
+        "note_zh": "宣布重置，以庆祝周活跃用户达到 500 万。",
+        "note_en": null,
+        "mentioned_times": []
+      }
+    ]
+  }
+}

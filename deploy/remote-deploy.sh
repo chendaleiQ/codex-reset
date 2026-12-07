@@ -20,6 +20,8 @@ case "$ACTION" in
   deploy) ;;
   *) echo 'Usage: remote-deploy.sh [deploy|status|logs|rollback]' >&2; exit 2;;
 esac
+ALLOW_DEGRADED_INGEST_DEPLOY="${ALLOW_DEGRADED_INGEST_DEPLOY:-0}"
+[[ "$ALLOW_DEGRADED_INGEST_DEPLOY" == 0 || "$ALLOW_DEGRADED_INGEST_DEPLOY" == 1 ]] || exit 2
 npm run check
 npm run check:server
 npm run check:seo
@@ -30,6 +32,12 @@ RELEASE="$(node tools/package-release.js "$STAGING")"
 [[ "$RELEASE" =~ ^[0-9TZ]+-[0-9a-f]{12}$ ]] || exit 2
 "${SSH[@]}" "mkdir -p /root/codex-reset/releases; mkdir /root/codex-reset/releases/$RELEASE"
 COPYFILE_DISABLE=1 tar --format=ustar -czf - -C "$STAGING" . | "${SSH[@]}" "tar xzf - -C /root/codex-reset/releases/$RELEASE"
-"${SSH[@]}" "bash /root/codex-reset/releases/$RELEASE/deploy/activate.sh deploy $RELEASE"
+"${SSH[@]}" "ALLOW_DEGRADED_INGEST_DEPLOY=$ALLOW_DEGRADED_INGEST_DEPLOY bash /root/codex-reset/releases/$RELEASE/deploy/activate.sh deploy $RELEASE" | tee "$STAGING/activation.log"
+preflight="$(sed -n 's/^INGEST_PREFLIGHT=//p' "$STAGING/activation.log")"
+if [[ "$preflight" != passed && "$preflight:$ALLOW_DEGRADED_INGEST_DEPLOY" != degraded:1 ]]; then
+  echo 'Collection activation was not verified' >&2
+  exit 1
+fi
+unset INGEST_SINCE
 node tools/verify-deployment.js "$STAGING/RELEASE.json"
 echo "Deployed and verified $RELEASE: https://codex-reset.opentunnel.asia/"

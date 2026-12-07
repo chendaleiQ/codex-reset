@@ -10,10 +10,31 @@ const fs = require('node:fs');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const PAGE_ROUTES = ['/', '/agy', '/en/', '/en/agy'];
+const assetRoute = (route, hash) => `${route}?v=${hash.slice(0, 16)}`;
+const validVersion = version => typeof version === 'string' && /^[0-9a-f]{64}$/.test(version);
 
-async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel.asia') {
-  async function get(route) {
-    const response = await fetch(new URL(route, base), { signal: AbortSignal.timeout(20_000), cache: 'no-store', redirect: 'manual' });
+function checkPageAssets(html, pageUrl, files, versionedStyle = true) {
+  const page = new URL(pageUrl);
+  function localReferences(pattern) {
+    return Array.from(html.matchAll(pattern), ([, double, single, bare]) => new URL(double ?? single ?? bare, page))
+      .filter(url => url.origin === page.origin).map(url => url.pathname + url.search).sort();
+  }
+  const scripts = localReferences(/<script\b[^>]*\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi);
+  const expectedScripts = Object.entries(files).filter(([file]) => /^public\/js\/.+\.js$/.test(file))
+    .map(([file, hash]) => assetRoute(file.slice('public'.length), hash)).sort();
+  assert.deepEqual(scripts, expectedScripts, `${page.pathname}: versioned local scripts`);
+  const styles = localReferences(/<link\b(?=[^>]*\srel="stylesheet")[^>]*\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi);
+  const css = '/css/style.css';
+  assert.deepEqual(styles, [versionedStyle ? assetRoute(css, files['public' + css]) : css], `${page.pathname}: stylesheet reference`);
+  return [...scripts, ...styles];
+}
+
+async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel.asia', {ingestSince} = {}) {
+  const pageRelease = manifest.schema_version >= 2;
+  // The first live-ledger packages had content versions and script hashes before manifest versioning.
+  const liveLedger = pageRelease || Boolean(manifest.files['lib/data-store.js']);
+  async function get(route, headers) {
+    const response = await fetch(new URL(route, base), { signal: AbortSignal.timeout(20_000), cache: 'no-store', redirect: 'manual', headers });
     assert.equal(response.status, 200, `${route}: HTTP ${response.status}`);
     return response;
   }
@@ -23,6 +44,13 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   for (const key of ['id', 'commit', 'sha256', 'dirty']) {
     assert.equal(health.release?.[key], manifest[key], `Public release ${key} mismatch`);
   }
+  if (ingestSince !== undefined) {
+    const since = Date.parse(ingestSince);
+    assert.ok(Number.isFinite(since), 'Invalid ingest acceptance timestamp');
+    for (const tracker of ['codex', 'agy']) {
+      assert.ok(Date.parse(health.ingest?.[tracker]?.last_success_at) >= since, `${tracker}: no successful collection since ${ingestSince}`);
+    }
+  }
 
   for (const asset of ['public/css/style.css', 'public/js/app.js', 'public/fonts/baloo2.woff2',
     'public/icon-codex.svg', 'public/icon-agy.svg']) {
@@ -30,22 +58,28 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   }
   for (const [file, expected] of Object.entries(manifest.files)) {
     if (!file.startsWith('public/')) continue;
-    const route = file.slice('public'.length);
+    const asset = file.slice('public'.length);
+    const versioned = (liveLedger && asset.startsWith('/js/')) || (pageRelease && asset === '/css/style.css');
+    const route = versioned ? assetRoute(asset, expected) : asset;
     const body = Buffer.from(await (await get(route)).arrayBuffer());
     assert.equal(crypto.createHash('sha256').update(body).digest('hex'), expected, `${route}: content mismatch`);
   }
 
-  // Page URLs are rendered, so assert the crawlable surface rather than bytes.
-  for (const route of PAGE_ROUTES) {
-    const html = await (await get(route)).text();
+  async function getPage(route, tracker) {
+    const url = new URL(route, base);
+    url.searchParams.set('_verify_release', `${manifest.id}-${crypto.randomUUID()}`);
+    const html = await (await get(url, { 'cache-control': 'no-cache' })).text();
+    const root = html.match(/<html\b[^>]*>/i)?.[0] || '';
     assert.match(html, /^<!doctype html>/i, `${route}: doctype`);
     assert.match(html, /<title>[^<]{8,}<\/title>/, `${route}: title`);
-    const tracker = route.endsWith('/agy') ? 'agy' : 'codex';
-    assert.ok(html.includes(`data-tracker="${tracker}"`), `${route}: tracker`);
-    assert.ok(html.includes(`lang="${route.startsWith('/en/') ? 'en' : 'zh-CN'}"`), `${route}: locale`);
+    assert.ok(root.includes(`data-tracker="${tracker}"`), `${route}: tracker`);
+    assert.ok(root.includes(`lang="${route.startsWith('/en/') ? 'en' : 'zh-CN'}"`), `${route}: locale`);
     assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${route}: h1`);
     assert.match(html, /rel="canonical"/, `${route}: canonical`);
+    if (pageRelease) assert.ok(root.includes(`data-release="${manifest.id}"`), `${route}: stale HTML release`);
+    if (liveLedger) checkPageAssets(html, url, manifest.files, pageRelease);
     assert.ok(!html.includes('<!--seo-head-->') && !html.includes('<!--seo-body-->'), `${route}: template placeholders replaced`);
+    return root.match(/\sdata-status="([^"]*)"/)?.[1];
   }
 
   const robots = await get('/robots.txt');
@@ -61,9 +95,24 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
     const xml = await feed.text();
     assert.match(xml, /<item>/, `${tracker}: empty RSS`);
     assert.ok(xml.includes(`<title>${tracker === 'agy' ? 'AGY' : 'Codex'} Resets</title>`), `${tracker}: wrong RSS channel`);
-    const resets = (await (await get(`/api/v1/resets?tracker=${tracker}`)).json()).data;
+    const routes = PAGE_ROUTES.filter(route => route.endsWith('/agy') === (tracker === 'agy'));
+    let resets, status, versionsMatch, pagesMatch;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const [resetPayload, statusPayload, ...pageVersions] = await Promise.all([
+        ...['resets', 'status'].map(async endpoint => (await get(`/api/v1/${endpoint}?tracker=${tracker}`)).json()),
+        ...routes.map(route => getPage(route, tracker)),
+      ]);
+      resets = resetPayload.data;
+      status = statusPayload.data;
+      const version = resetPayload.meta?.content_version;
+      const statusVersion = statusPayload.meta?.content_version;
+      versionsMatch = !liveLedger || [statusVersion, status?.content_version].every(value => validVersion(value) && value === version);
+      pagesMatch = !liveLedger || pageVersions.every(value => validVersion(value) && value === version);
+      if (versionsMatch && pagesMatch) break;
+    }
+    assert.ok(versionsMatch, `${tracker}: could not read both endpoints at the same content version`);
+    assert.ok(pagesMatch, `${tracker}: HTML content version does not match the API`);
     assert.ok(Array.isArray(resets) && resets.length > minimum, `${tracker}: missing reset history`);
-    const status = (await (await get(`/api/v1/status?tracker=${tracker}`)).json()).data;
     assert.equal(status?.tracker, tracker, `${tracker}: wrong status tracker`);
     assert.equal(status?.stats?.total, resets.length, `${tracker}: total mismatch`);
     assert.ok(status.latest_reset?.id && status.latest_reset.id === resets[0].id, `${tracker}: latest reset mismatch`);
@@ -81,7 +130,7 @@ if (require.main === module) {
     // Nginx reload is graceful; a short retry covers requests reaching the old worker.
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const release = await verifyDeployment(manifest, process.env.PUBLIC_URL);
+        const release = await verifyDeployment(manifest, process.env.PUBLIC_URL, {ingestSince: process.env.INGEST_SINCE});
         console.log(`PASS: public TLS release ${release.id}; commit ${release.commit}; static assets, four pages, sitemap and both tracker feeds/APIs`);
         return;
       } catch (error) {
@@ -93,4 +142,4 @@ if (require.main === module) {
   })().catch(error => { console.error(error); process.exitCode = 1; });
 }
 
-module.exports = { verifyDeployment };
+module.exports = { checkPageAssets, verifyDeployment };

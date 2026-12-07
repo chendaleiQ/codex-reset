@@ -71,7 +71,8 @@ function checkCodexIngest() {
   assert.equal(sameIdConfirmed.needsHeartbeat, false, 'within 48h heartbeat is not triggered');
 
   const followUpConfirmed = ingest.plan(
-    ledgerWithPending,
+    {...ledgerWithPending, events: ledgerWithPending.events.map(row => row.state === 'announced'
+      ? {...row, at: '2026-12-02T00:00:00.000Z', effective_at: '2026-12-02T00:00:00.000Z'} : row)},
     [{ kind: 'reset', at: '2026-12-02T22:13:50.000Z', announced_at: '2026-12-02T22:13:50.000Z', effective_at: null, state: 'confirmed', quote: 'Reset is live.', source_url: 'https://x.com/thsottiaux/status/2128000000000000000', evidence: 'public', date: '2026-12-02' }],
     { now: Date.parse('2026-12-03T10:00:00.000Z'), heartbeatHours: 48 },
   );
@@ -80,6 +81,7 @@ function checkCodexIngest() {
   const promoted = followUpConfirmed.events.find((row) => row.id === 'r002');
   assert.equal(promoted.state, 'confirmed');
   assert.equal(promoted.announced_at, '2026-12-01T06:13:50.000Z');
+  assert.equal(promoted.effective_at, null);
   assert.equal(promoted.at, '2026-12-02T22:13:50.000Z');
   assert.equal(followUpConfirmed.needsHeartbeat, true, 'after 48h heartbeat is triggered');
 
@@ -87,6 +89,24 @@ function checkCodexIngest() {
   assert.equal(syncedMeta.coverage.resets, 2);
   assert.equal(syncedMeta.coverage.banked, 1);
   assert.ok(!/codex-reset\.com|status\.openai\.com|上游数据/.test(JSON.stringify(syncedMeta)));
+
+  const source = 'https://x.com/thsottiaux/status/303';
+  const original = 'https://x.com/thsottiaux/status/302';
+  const stored = {...promoted, source_url: source, quote_source_url: original, quote: 'Reset details'};
+  const observed_at = '2026-12-02T08:15:00.000Z';
+  const effective_at = '2026-12-02T07:45:00.000Z';
+  for (const source_url of [source, original]) {
+    const correction = {...stored, source_url, observed_at, effective_at, at: effective_at};
+    const corrected = ingest.plan({events: [stored]}, [correction]);
+    assert.equal(corrected.touched.length, 1, source_url);
+    assert.deepEqual(corrected.events, [{...stored, observed_at, effective_at, at: effective_at, date: '2026-12-01'}]);
+    assert.equal(ingest.plan({events: corrected.events}, [correction]).touched.length, 0);
+  }
+  const legacy = [{...stored, at: '2026-12-04T10:00:00.000Z', effective_at},
+    {...promoted, at: '2026-12-03T10:00:00.000Z', observed_at: '2026-12-05T10:00:00.000Z'}];
+  assert.deepEqual(ingest.buildMeta({}, {events: legacy}).coverage, {
+    first_event: effective_at, last_event: legacy[1].observed_at, resets: 2, banked: 0,
+  });
 
   assert.equal(ingest.classifyXPost({text: 'Global reset tomorrow'}).state, 'announced');
   assert.equal(ingest.normalizeXPosts([{text:'We have reset limits', at:'2026-12-01T06:00:00Z',
@@ -269,9 +289,9 @@ async function checkAiEnrichment() {
   assert.deepEqual(fresh.ledger, agy);
   assert.ok(!('text_zh' in fresh.ledger.resets[0]));
   for (const change of [{text:'Updated'}, {limit_change:'Lower limits'}, {announced_at:'2026-12-05T18:00:00Z'}]) {
-    const changed = ingest.planAgy(agy, {...upstream, resets:[{...upstream.resets[0], ...change}],
+    const changed = ingest.planAgy(agy, {...upstream, resets:[{...upstream.resets[0], ...change}, upstream.resets[1]],
       scheduled_reset:{...upstream.scheduled_reset, text:'Tomorrow'}, active_watch:{...upstream.active_watch, rule:'Changed'}}, {now});
-    for (const next of [changed.ledger.resets[0], changed.ledger.scheduled_reset, changed.ledger.active_watch]) {
+    for (const next of [changed.ledger.resets.find(row => row.id === rows[0].id), changed.ledger.scheduled_reset, changed.ledger.active_watch]) {
       for (const key of Object.keys(translations)) assert.ok(!(key in next));
     }
   }
@@ -325,6 +345,9 @@ function checkIngestCli(tmp) {
   fs.mkdirSync(dataDir);
   const cli = path.join(dir, 'tools', 'ingest.js');
   fs.copyFileSync(path.join(root, 'tools/ingest.js'), cli);
+  fs.cpSync(path.join(root, 'lib'), path.join(dir, 'lib'), {recursive: true});
+  fs.mkdirSync(path.join(dir, 'public/js'), {recursive: true});
+  fs.copyFileSync(path.join(root, 'public/js/history.js'), path.join(dir, 'public/js/history.js'));
   const timeline = Array.from({length:20}, (_, i) => ({
     type:'reset', source:'live', confirmed:true, text:'Reset confirmed',
     url:`https://x.com/thsottiaux/status/${i + 1}`, announced_at:new Date(now - i * day).toISOString(),
@@ -351,7 +374,7 @@ global.fetch = async (url, init) => {
   if (process.argv.includes('--ai-only') || !(url in endpoints)) throw new Error('unexpected upstream request');
   return Response.json(endpoints[url]);
 };`);
-  const env = {...process.env, OPENROUTER_API_KEY:'', OPENROUTER_MODEL:'', OPENROUTER_FALLBACK_MODELS:'fallback',
+  const env = {...process.env, DATA_DIR:dataDir, OPENROUTER_API_KEY:'', OPENROUTER_MODEL:'', OPENROUTER_FALLBACK_MODELS:'fallback',
     FIXTURE_TOKEN:randomUUID(), FIXTURE_DENY_TEXT:''};
   const invoke = (...args) => spawnSync(process.execPath, ['--require', mock, cli, '--timeline-url',
     'https://codex.fixture/api/timeline', '--agy-base-url','https://agy.fixture', ...args], {encoding:'utf8', env});
@@ -363,7 +386,7 @@ global.fetch = async (url, init) => {
   run();
   assert.deepEqual(fs.readdirSync(dataDir), []);
   run('--apply','--only','codex');
-  assert.deepEqual(fs.readdirSync(dataDir).sort(), ['ledger.json','meta.json']);
+  assert.deepEqual(fs.readdirSync(dataDir).sort(), ['.write.lock','ingest-codex.json','ledger.json','meta.json']);
   run('--apply','--only','agy');
   const agyFile = path.join(dataDir, 'agy-ledger.json');
   const before = fs.readFileSync(agyFile, 'utf8');
@@ -373,9 +396,12 @@ global.fetch = async (url, init) => {
   run('--apply','--force-touch');
   assert.notEqual(JSON.parse(fs.readFileSync(agyFile)).updated_at, JSON.parse(before).updated_at);
 
-  const missing = invoke('--ai-only');
-  assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /OPENROUTER_API_KEY/);
+  const readRuntimeFiles = () => Object.fromEntries(fs.readdirSync(dataDir).map(name => [name, fs.readFileSync(path.join(dataDir, name))]));
+  const beforeSkipped = readRuntimeFiles();
+  const missing = invoke('--ai-only','--apply');
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.match(missing.stdout, /未配置翻译凭据，跳过补译/);
+  assert.deepEqual(readRuntimeFiles(), beforeSkipped, 'missing translation credentials leave ledgers and health untouched');
   fs.writeFileSync(path.join(dir, '.env.local'), `# offline fixtures\n\nexport OPENROUTER_API_KEY="${env.FIXTURE_TOKEN}"\nOPENROUTER_MODEL='local-model'\n`);
   fs.writeFileSync(path.join(dir, '.env'), `OPENROUTER_API_KEY=${randomUUID()}\nOPENROUTER_MODEL=dotenv-model\nOPENROUTER_FALLBACK_MODELS=dotenv-fallback\n`);
   assert.doesNotMatch(run('--no-ai','--apply'), /mock AI/);
@@ -448,9 +474,8 @@ global.fetch = async (url, init) => {
 
 function checkTrackers(tmp) {
   // Keep fixture changes outside the real release, even with a populated AGY ledger.
-  fs.mkdirSync(path.join(tmp, 'lib'));
   fs.mkdirSync(path.join(tmp, 'data'));
-  fs.copyFileSync(path.join(root, 'lib/trackers.js'), path.join(tmp, 'lib/trackers.js'));
+  fs.cpSync(path.join(root, 'lib'), path.join(tmp, 'lib'), {recursive: true});
   fs.cpSync(path.join(root, 'public/js/history.js'), path.join(tmp, 'public/js/history.js'));
   const fixture = require(path.join(tmp, 'lib/trackers.js'));
   const write = (file, data) => fs.writeFileSync(path.join(tmp, 'data', file), JSON.stringify(data));
@@ -577,6 +602,7 @@ function checkPleas(tmp) {
 }
 
 async function main() {
+  delete process.env.DATA_DIR;
   for (const file of ['server.js', 'lib', 'seo', 'tools', 'public/js'].flatMap(filesIn).filter(f => f.endsWith('.js'))) {
     const result = spawnSync(process.execPath, ['--check', file], {encoding:'utf8'});
     assert.equal(result.status, 0, result.stderr);

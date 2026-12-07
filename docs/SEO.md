@@ -119,6 +119,8 @@
 - cloudflared 强制 `--protocol http2 --edge-ip-version 4`（systemd override）
 - Cloudflare Cache Rule：只有**无扩展名的页面路径**缓存 60 秒，静态资源仍按源站 no-cache 走回源，避免部署后拿到旧文件
 
+HTML 的 `_cv`（页面更新）和 `_verify_release`（发布验活）查询参数使用 `no-store` 响应。Cloudflare 的 HTML 缓存键需保留查询参数，或对含这两个参数的请求设置绕过缓存。页面的 canonical 继续指向原路径。
+
 改完实测（check-host 全球节点）：美国 **0.54s**、西班牙 0.78s、塞尔维亚 0.85s、俄罗斯 0.26s、印度 2.08s。源站直连仍是 0.16s，但国内访客需要跨境到 Cloudflare 边缘，这是换取 Google 可抓取的代价。
 
 ### 每日监控

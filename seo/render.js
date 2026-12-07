@@ -1,5 +1,8 @@
 'use strict';
 
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {createHash} = require('node:crypto');
 const {
   esc, jsonLd,
   voidTag = (name, attrs) => `<${name}${Object.entries(attrs).map(([k,v]) => ` ${k}="${esc(v)}"`).join('')}>`,
@@ -12,6 +15,14 @@ const calendar = require('../public/js/history');
 const postText = require('../public/js/post-text');
 
 const {trackerTimeFormat, trackerMentionOptions} = require('../public/js/time-format');
+
+function versionedAsset(url) {
+  const version = createHash('sha256').update(readFileSync(join(__dirname, '../public', url))).digest('hex').slice(0, 16);
+  return `${url}?v=${version}`;
+}
+const scripts = ['time-format', 'history', 'post-text', 'page-refresh', 'app']
+  .map(name => `<script defer src="${versionedAsset(`/js/${name}.js`)}"></script>`).join('\n');
+const stylesheet = versionedAsset('/css/style.css');
 
 const locales = ['zh-CN', 'en'];
 const trackersMeta = {
@@ -93,11 +104,8 @@ ${jsonLd({'@context':'https://schema.org', '@type':'WebSite', name:meta.name, ur
 <link rel="mask-icon" href="${assets}/safari-pinned-tab.svg" color="${meta.mask}">
 <link rel="manifest" href="${locale === 'en' ? '/en' : ''}${assets}/site.webmanifest">
 <link rel="preload" href="/fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css">
-<script defer src="/js/time-format.js"></script>
-<script defer src="/js/history.js"></script>
-<script defer src="/js/post-text.js"></script>
-<script defer src="/js/app.js"></script>`;
+<link rel="stylesheet" href="${stylesheet}">
+${scripts}`;
 }
 
 function timeFormatter(locale, now) {
@@ -161,8 +169,9 @@ function announcements(data, time, t) {
 <div class="section-head"><h2 id="log-title">${t('重置公告','Reset announcements')}</h2><p class="section-sub">${t('每一条公告，都为历史留存','Every announcement, preserved for history')}</p></div>
 <ol id="announcements" class="log-list collapsed" data-collapsible>${data.resets.map(r => {
     const tags = tagLabels(r, t), copy = localizedPost(r, time, t);
-    return `<li class="reset">${r.avatar ? `<img class="log-avatar" src="${esc(r.avatar)}" loading="lazy" width="44" height="44" alt="">` : `<span class="log-avatar letter" aria-hidden="true">${esc(r.author.replace(/^_+/, '').charAt(0).toUpperCase())}</span>`}
-<div class="bubble"><div class="stamp"><span class="when">${time(r.announced_at, true)}</span><span class="abs">${time(r.announced_at)} · ${external(r.author_url, '@' + r.author)}</span></div>
+    const postedAt = r.posted_at || r.announced_at;
+    return `<li class="reset" data-reset-at="${esc(r.reset_at || r.announced_at)}">${r.avatar ? `<img class="log-avatar" src="${esc(r.avatar)}" loading="lazy" width="44" height="44" alt="">` : `<span class="log-avatar letter" aria-hidden="true">${esc(r.author.replace(/^_+/, '').charAt(0).toUpperCase())}</span>`}
+<div class="bubble"><div class="stamp"><span class="when">${time(postedAt, true)}</span><span class="abs">${time(postedAt)} · ${external(r.author_url, '@' + r.author)}</span></div>
 <blockquote class="quote">${copy.text}</blockquote>
 ${copy.note}
 ${copy.extra}
@@ -178,7 +187,7 @@ function watchCard({scheduled_reset, active_watch}, time, t) {
   const signal = scheduled_reset || active_watch;
   if (!signal) return '';
   const kind = scheduled_reset ? 'scheduled' : signal.level === 'strong' ? 'strong' : '';
-  const at = signal.announced_at || signal.observed_at;
+  const at = signal.posted_at || signal.announced_at || signal.observed_at;
   const url = signal.url || signal.source?.url;
   const copy = localizedPost(signal, time, t);
   return `<aside class="watch-card${kind ? ' ' + kind : ''}"><h2>${scheduled_reset ? t('已预告重置','Reset announced') : t('重置观察','Reset watch')}</h2>
@@ -189,7 +198,7 @@ ${copy.original}
 <p class="links">${at ? time(at) : ''}${at && url ? ' · ' : ''}${url ? external(url, t('在 X 上查看 →','View on X →')) : ''}</p></aside>`;
 }
 
-function renderDocument({origin, tracker, locale, now = Date.now()}) {
+function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) {
   const data = getTracker(tracker, {now});
   const t = (zh, en) => locale === 'en' ? en : zh;
   const agy = tracker === 'agy', person = agy ? 'Mohan' : 'Tibo', model = agy ? 'Gemini' : 'Codex';
@@ -197,7 +206,6 @@ function renderDocument({origin, tracker, locale, now = Date.now()}) {
   const name = trackersMeta[tracker].name, title = name + t(' · 配额重置追踪与历史',' · Quota Reset Tracker and History');
   const description = t(`追踪 ${model} 最近一次配额重置，查看重置间隔、历史日历和公开公告原帖。`, `Track the latest ${model} quota reset, intervals between resets, and the original public announcements.`);
   const time = timeFormatter(locale, now), {latest_reset: last, stats} = data;
-  const signature = JSON.stringify([last?.id ?? null, data.scheduled_reset, data.active_watch]);
   const plea = pleas.get(tracker, data.epochId, data.pleaMode), thanks = plea.mode === 'thanks';
   const pleaText = thanks ? t('谢谢重置','Thanks') : t('求重置','Beg for a reset');
   const pleaLabel = thanks ? t('谢谢重置次数：{count}', 'Thanks: {count}') : t('求重置次数：{count}', 'Reset requests: {count}');
@@ -208,7 +216,7 @@ function renderDocument({origin, tracker, locale, now = Date.now()}) {
   const day = n => n == null ? '—' : n + t('天', n === 1 ? ' day' : ' days');
   const attribution = external('https://agyresets.com/', 'AGY Resets');
   return `<!doctype html>
-<html lang="${locale}" data-tracker="${tracker}" data-status="${esc(signature)}" data-latest-id="${esc(last?.id)}">
+<html lang="${locale}" data-tracker="${tracker}" data-status="${esc(data.content_version)}" data-latest-id="${esc(last?.id)}" data-release="${esc(releaseId)}">
 <head>${head({origin, id:tracker, locale, title, description})}</head>
 <body><main><header class="masthead">
 <a class="brand" href="${route(tracker, locale)}"><img class="brand-mark" src="/icon-${tracker}.svg" width="48" height="48" alt=""><h1>${name}</h1></a>
@@ -224,8 +232,8 @@ function renderDocument({origin, tracker, locale, now = Date.now()}) {
 <div class="seg" role="group" aria-label="${t('显示时区','Display time zone')}"><button type="button" data-time-mode="pt" aria-pressed="true">${pt}</button><button type="button" data-time-mode="local" aria-pressed="false">${local}</button></div>
 <button class="time-switch" type="button" data-role="time-switch" data-pt="${pt}" data-local="${local}"><span>${pt}</span>${icon('swap')}</button></div>
 <section class="hero-card" aria-labelledby="hero-label"><p class="hero-label" id="hero-label">${t(`最近一次 ${model} 配额重置`, `Latest ${model} quota reset`)}</p>
-<div class="hero-figure">${last ? time(last.announced_at,true) : '—'}</div>
-<p class="hero-sub">${last ? time(last.announced_at) : t('等待首次同步','Awaiting first sync')}</p>
+<div class="hero-figure">${last ? time(stats.last_reset_at,true) : '—'}</div>
+<p class="hero-sub">${last ? time(stats.last_reset_at) : t('等待首次同步','Awaiting first sync')}</p>
 <button class="plea" type="button" data-role="beg" data-tracker="${tracker}" data-mode="${plea.mode}" data-label="${esc(pleaLabel)}" title="${esc(pleaLabel.replace('{count}', count))}"${plea.writable ? '' : ' disabled'}>${icon(thanks ? 'heart' : 'reset')}${pleaText} <span class="plea-count" data-role="beg-count" data-count="${plea.count}">${esc(count)}</span></button></section>
 ${watchCard(data,time,t)}
 <dl class="stat-row">${[[t('重置次数','Total resets'),stats.total],[t('平均间隔','Avg interval'),day(stats.avg_interval_days)],[t('最长等待','Longest wait'),day(stats.longest_gap_days)]].map(([k,v]) => `<div class="stat"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
@@ -239,7 +247,7 @@ ${announcements(data,time,t)}
 
 function notFoundDocument({pathname}) {
   const en = pathname.startsWith('/en/');
-  return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/css/style.css"></head>
+  return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${stylesheet}"></head>
 <body><main><section class="plain"><h1>404 · ${en ? 'Page not found' : '页面不存在'}</h1><p>${en ? 'Choose a tracker to see the latest reset.' : '选择一个追踪器，查看最近一次配额重置。'}</p><nav><a href="/">Codex Resets</a> · <a href="/agy">AGY Resets</a></nav></section></main></body></html>`;
 }
 
@@ -261,6 +269,9 @@ function rssXml({origin, tracker}) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${name}</title><link>${esc(origin + route(tracker,'en'))}</link><description>Quota reset announcements for ${name}.</description><atom:link href="${esc(origin + feed(tracker))}" rel="self" type="application/rss+xml"/>
 ${data.updated_at ? `<lastBuildDate>${new Date(data.updated_at).toUTCString()}</lastBuildDate>` : ''}
-${data.resets.slice(0, 20).map(r => `<item><title>${esc(name)} · ${esc(r.announced_at.slice(0,10))}</title><link>${esc(r.url)}</link><guid>${esc(r.url)}</guid><pubDate>${new Date(r.announced_at).toUTCString()}</pubDate><description>${esc(r.text)}</description></item>`).join('\n')}</channel></rss>`;
+${data.resets.slice(0, 20).map(r => {
+    const postedAt = r.posted_at || r.announced_at;
+    return `<item><title>${esc(name)} · ${esc(postedAt.slice(0,10))}</title><link>${esc(r.url)}</link><guid>${esc(r.url)}</guid><pubDate>${new Date(postedAt).toUTCString()}</pubDate><description>${esc(r.text)}</description></item>`;
+  }).join('\n')}</channel></rss>`;
 }
 module.exports = {renderDocument, notFoundDocument, robotsTxt, sitemapXml, llmsTxt, rssXml, webManifest};

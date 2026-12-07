@@ -10,7 +10,7 @@
 node server.js --port 4173
 ```
 
-打开 <http://localhost:4173/>。可用 `PORT` 指定端口，用 `STATE_DIR` 指定计数器目录（默认 `./state`）。
+打开 <http://localhost:4173/>。可用 `PORT` 指定端口，`STATE_DIR` 指定计数器目录（默认 `./state`），`DATA_DIR` 指定持续更新的台账目录（默认 `./data`）。
 
 | 追踪对象 | 简体中文 | English | RSS |
 | --- | --- | --- | --- |
@@ -21,8 +21,8 @@ node server.js --port 4173
 
 ## 数据如何到达页面
 
-1. **采集**。独立命令 `tools/ingest.js` 获取公开数据，校验来源和时间后写入 JSON。Codex 使用 `data/ledger.json` 和 `data/meta.json`。AGY 使用 `data/agy-ledger.json`，首次采集前会显示空状态。
-2. **统计**。`lib/trackers.js` 读取本地台账。Codex 只统计已确认的重置，合并不足六小时的同一波公告，预告和备用额度单列。平均数、中位数使用相邻公告的实际间隔，最长等待还计入尚未结束的本轮等待。日期热图默认按访客设备的本地时区统计，切换到美国太平洋时间会重算每天的次数。
+1. **采集**。独立命令 `tools/ingest.js` 获取公开数据，校验来源和时间后写入 JSON。Codex 使用 `ledger.json` 和 `meta.json`，AGY 使用 `agy-ledger.json`。首次使用运行时目录时，服务会从项目的 `data/` 补入缺失的初始台账。
+2. **统计**。`lib/trackers.js` 读取本地台账。Codex 只统计已确认的重置，合并不足六小时的同一波公告，预告和备用额度单列。首页、间隔和热图使用生效或确认观察时间，公告本身保留原帖发布时间。平均数、中位数使用相邻重置的实际间隔，最长等待还计入尚未结束的本轮等待。日期热图默认按访客设备的本地时区统计，切换到美国太平洋时间会重算每天的次数。
 3. **呈现**。`server.js` 和 `seo/render.js` 直接返回包含统计、历史记录和搜索元数据的完整 HTML。两种语言共用 `public/css/style.css` 和 `public/js/app.js`。浏览器脚本负责主题、时区、列表展开、计数和通知。启用通知后，页面在前台每分钟检查一次本地 API。关闭标签页后不会推送。
 4. **持久化**。`lib/pleas.js` 将两套计数按追踪对象和最近重置分开，以临时文件和重命名更新 `$STATE_DIR/pleas.json`。新重置后的首个 24 小时，按钮显示“谢谢重置”。
 
@@ -39,7 +39,7 @@ node tools/ingest.js --only agy --apply          # 仅同步 AGY
 node tools/ingest.js --only codex --source x    # 预览 X 主页备用来源
 ```
 
-AGY 读取上游状态及所有分页的重置记录。可用 `--agy-base-url` 指定 API 所在站点，Codex 使用 `--timeline-url` 或 `--profile`。无变化时默认每 48 小时刷新采集时间，间隔由 `--heartbeat-hours` 控制，`--force-touch` 可立即刷新。没有 `--apply` 不写文件。
+Codex 和 AGY 独立采集、校验和发布。AGY 读取上游状态及所有分页的重置记录。可用 `--agy-base-url` 指定 API 所在站点，Codex 使用 `--timeline-url` 或 `--profile`。每次检查都会更新各自的采集健康记录，台账无内容变化时默认每 48 小时刷新 `updated_at`。间隔由 `--heartbeat-hours` 控制，`--force-touch` 可立即刷新。没有 `--apply` 不写文件。
 
 ### 采集时翻译公告和提取时间
 
@@ -57,9 +57,9 @@ node tools/ingest.js --ai-only --only agy --retranslate --apply  # 重新翻译�
 node tools/ingest.js --no-ai --apply                    # 只同步原文，跳过 AI
 ```
 
-已有完整结果会复用。新增或改过的原文在下次采集时处理。密钥无效或免费模型全部不可用时，普通采集仍可保存原文，缺少的结果留待下次补齐。`--ai-only --apply` 会保留成功项，有未完成项时以非零状态退出。去掉 `--apply` 可以预览结果，预览仍会调用模型。
+已有完整结果会复用。普通 `--apply` 先发布原文，再尝试补译。VPS 定时任务分别执行 `--no-ai --apply` 与 `--ai-only --apply`。缺少的译文留待下次补齐。`--ai-only --apply` 会保留成功项，有未完成项时以非零状态退出。去掉 `--apply` 可以预览结果，预览仍会调用模型。
 
-GitHub Actions 的 Ingest 工作流每两小时检查一次，经验证后提交数据变化并触发部署。`tools/ingest.sh` 是会提交和推送的维护脚本。只想更新本地台账时，请直接运行上述 Node 命令。
+VPS 每分钟采集一次并更新运行时目录。GitHub Actions 的 Ingest 每 12 小时归档一次，也可手动触发。归档更新跳过应用部署。`tools/ingest.sh` 是会提交和推送的归档脚本。只想更新本地台账时，请直接运行上述 Node 命令。
 
 ## HTTP 接口
 
@@ -67,12 +67,12 @@ GitHub Actions 的 Ingest 工作流每两小时检查一次，经验证后提交
 
 | 请求 | 返回内容 |
 | --- | --- |
-| `GET /api/v1/status?tracker=agy` | `data` 包含最新重置、统计、预告和观察状态 |
+| `GET /api/v1/status?tracker=agy` | `data` 包含最新重置、统计、预告、观察状态和 `content_version`。Codex `latest_reset.reset_at` 是重置时间，`posted_at` 是原帖时间 |
 | `GET /api/v1/resets?tracker=codex` | `data` 是从新到旧的公告数组。加 `&include_banked=1` 可列出 Codex 备用额度事件 |
 | `GET /api/reset-requests?tracker=agy` | 当前的 `tracker`、`epoch`、`mode`、`count`、`writable` |
 | `POST /api/reset-requests` | 同源 JSON，例如 `{"tracker":"agy","n":1}`。每次最多加 20，返回最新计数 |
 | `GET /api/timeline` | 兼容接口，返回原始 Codex 事件时间线 |
-| `GET /api/health`、`GET /__health` | 两套数据摘要。后者另含运行时间和发布标识 |
+| `GET /api/health`、`GET /__health` | 两套数据摘要及独立采集健康记录。后者另含运行时间和发布标识 |
 
 另提供 `/robots.txt`、`/sitemap.xml`、`/llms.txt`。未知页面返回真正的 404 并禁止索引。
 

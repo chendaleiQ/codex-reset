@@ -2,15 +2,13 @@
 /**
  * Ingest — the only part of the project that talks to the outside world.
  *
- * The site itself never calls a third party: it serves whatever is inside
- * `data/`. This script keeps both local tracker datasets current,
- * running outside the request path (on a scheduled GitHub Actions runner or
- * manually on a local machine).
+ * This script updates the runtime DATA_DIR (or the repository's data/).
+ * Collection and translation publish separately, outside the request path.
  *
  * Sources:
  *   - `--source timeline` (default): fetches public X-backed events from the
  *     configured timeline JSON endpoint (`--timeline-url`), filtering out any
- *     non-public/observed entries and validating every X status URL.
+ *     source=observed entries and validating every X status URL.
  *   - `--source x`: local/manual fallback that parses Tibo's public X profile
  *     HTML (`--profile https://x.com/thsottiaux`).
  *
@@ -23,36 +21,29 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {isDeepStrictEqual, parseEnv} = require('node:util');
+const {setTimeout: delay} = require('node:timers/promises');
+const {dataFile, healthFile, initializeDataDir, readJson, withDataLock, writeJson} = require('../lib/data-store');
+const {codexConfirmedAt, codexEventAt, codexPending, confirmedReset, pacificDate: ptDate, xPostTime} = require('../lib/post-time');
+const {validCodexLedger, validAgyLedger} = require('../lib/trackers');
 
 const ROOT = path.resolve(__dirname, '..');
-const LEDGER_PATH = path.join(ROOT, 'data', 'ledger.json');
-const META_PATH = path.join(ROOT, 'data', 'meta.json');
 const DEFAULT_TIMELINE_URL = 'https://codex-reset.com/api/timeline';
-const AGY_PATH = path.join(ROOT, 'data', 'agy-ledger.json');
 const DEFAULT_AGY_BASE = 'https://agyresets.com';
 const DEFAULT_PROFILE = 'https://x.com/thsottiaux';
 const DEFAULT_SOURCES = Object.freeze([
   { label: 'Tibo 的公开帖子（X / @thsottiaux）', url: 'https://x.com/thsottiaux' },
 ]);
-const META_NOTES = '本站台账由定时任务根据公开 X 原帖自动同步并写入仓库，站点运行时不调用任何第三方接口。';
+const META_NOTES = '本站台账由独立采集任务根据公开 X 原帖同步，网页请求只读取本地台账。';
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36';
 
 const DAY_WINDOW_18H_MS = 18 * 3_600_000;
 const PROMOTE_WINDOW_72H_MS = 72 * 3_600_000;
+const TRANSLATION_BUDGET_MS = 10 * 60_000;
 const FORBIDDEN_QUOTE = /codex-reset\.com|monitoring accounts?/i;
 const VALID_X_STATUS = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
 
 /* ------------------------------------------------------------------- utils */
-
-function ptDate(iso) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Los_Angeles',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(iso));
-}
 
 function parseIso(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -115,11 +106,7 @@ function postTime(row) {
   const published = source?.posted_at || row.source?.posted_at;
   if (published) return aiTimestamp(published);
   // A tracker can replace announced_at with the time it observed a reset. X IDs retain the actual post time.
-  const id = statusId(url);
-  if (/^\d{17,19}$/.test(id || '')) {
-    return new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString();
-  }
-  return aiTimestamp(row.announced_at || row.observed_at || row.at);
+  return xPostTime(url) || aiTimestamp(row.announced_at || row.observed_at || row.at);
 }
 
 function extractJson(rawText) {
@@ -289,13 +276,16 @@ async function requestTranslations(model, batch, apiKey, options) {
     temperature:0, response_format:{type:'json_object'}, reasoning:{enabled:false}, max_tokens:8192, messages: [
     {role: 'system', content: AI_PROMPT}, {role: 'user', content: JSON.stringify({items: input})},
   ]});
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? 90_000);
+  const signal = options.deadline ? AbortSignal.any([timeout, options.deadline]) : timeout;
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST', headers: {Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json'},
-    body, signal: AbortSignal.timeout(options.timeoutMs ?? 90_000),
+    body, signal,
   });
   const reply = res.ok ? await res.json() : null;
   const status = res.ok ? Number(reply?.error?.code) : res.status;
   if (status) {
+    if (!res.ok) await res.body?.cancel();
     const after = res.headers.get('retry-after');
     const retryAfterMs = after && (/^\d+(?:\.\d+)?$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now());
     throw Object.assign(new Error(`HTTP ${status}`), {status, retryAfterMs:Math.max(0, retryAfterMs || 0)});
@@ -339,12 +329,15 @@ async function enrichWithOpenRouter(items, options = {}) {
   if (!apiKey && items.length) throw new Error('Missing OPENROUTER_API_KEY');
   const attempts = Math.max(1, options.retries ?? 2);
   for (let i = 0; i < items.length; i += size) {
+    if (options.deadline?.aborted) break;
     const available = models.filter(model => !rateLimited.has(model));
     if (!available.length) break;
     const pending = new Map(items.slice(i, i + size).map(item => [item.id, item]));
+    const completed = new Map();
     stats.attempted += pending.size;
     modelsForBatch: for (const model of available) {
       for (let attempt = 1; attempt <= attempts; attempt++) {
+        if (options.deadline?.aborted) break modelsForBatch;
         let delayMs = (options.retryDelayMs ?? 1500) * 2 ** (attempt - 1);
         try {
           const {entries, model: actualModel} = await requestTranslations(model, [...pending.values()], apiKey, options);
@@ -353,7 +346,7 @@ async function enrichWithOpenRouter(items, options = {}) {
             if (!item) continue;
             const value = translatedItem(entry, item);
             if (!value) continue;
-            results.set(item.id, value);
+            completed.set(item.id, value);
             pending.delete(item.id);
             stats.model = actualModel;
             stats.modelCounts[actualModel] = (stats.modelCounts[actualModel] || 0) + 1;
@@ -361,6 +354,7 @@ async function enrichWithOpenRouter(items, options = {}) {
           if (!pending.size) break modelsForBatch;
           console.warn(`AI batch ${1 + i / size}: ${pending.size} incomplete item(s) from ${model}`);
         } catch (err) {
+          if (options.deadline?.aborted) break modelsForBatch;
           const reason = err.status ? `HTTP ${err.status}` : err.name;
           console.warn(`AI batch ${1 + i / size}: ${model} returned ${reason}`);
           if (err.status === 401) { stats.authFailed = true; break modelsForBatch; }
@@ -370,32 +364,57 @@ async function enrichWithOpenRouter(items, options = {}) {
           }
           if (err.status && err.status !== 429 && err.status < 500) break;
         }
-        if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, delayMs));
+        if (attempt < attempts) {
+          try { await delay(delayMs, undefined, {signal: options.deadline}); }
+          catch (error) { if (!options.deadline?.aborted) throw error; }
+        }
       }
+    }
+    if (completed.size) {
+      await options.onBatch?.(completed);
+      for (const [id, value] of completed) results.set(id, value);
     }
     if (pending.size) stats.failedBatches++;
     if (stats.authFailed) break;
   }
   stats.enriched = results.size;
   stats.failed = items.length - results.size;
+  if (stats.failed && options.deadline?.aborted) stats.budgetExhausted = true;
   if (rateLimited.size) stats.rateLimitedModels = [...rateLimited];
   return {results, stats};
 }
 
 /* ---------------------------------------------------------- timeline source */
 
+async function fetchPublic(url, label, {html = false, deadline} = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const timeout = AbortSignal.timeout(7_000);
+    const signal = deadline ? AbortSignal.any([timeout, deadline]) : timeout;
+    try {
+      const response = await fetch(url, {
+        headers: {'user-agent': USER_AGENT, 'cache-control': 'no-cache',
+          accept: html ? 'text/html,application/xhtml+xml' : 'application/json',
+          ...(html ? {'accept-language': 'en-US,en;q=0.9'} : {})},
+        signal,
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw Object.assign(new Error(`${label} fetch failed: HTTP ${response.status}`), {status: response.status});
+      }
+      return html ? await response.text() : await response.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) throw new Error(`${label} returned invalid JSON`);
+      if (error.status && error.status < 500) throw error;
+      if (attempt || deadline?.aborted) {
+        throw error.status ? error : new Error(`${label} fetch failed: ${signal.aborted ? 'timeout' : 'network error'}`);
+      }
+      await delay(350);
+    }
+  }
+}
+
 async function fetchTimeline(url) {
-  const response = await fetch(url, {
-    headers: {
-      'user-agent': USER_AGENT,
-      accept: 'application/json',
-      'cache-control': 'no-cache',
-    },
-    signal: AbortSignal.timeout(15_000),
-    redirect: 'follow',
-  });
-  if (!response.ok) throw new Error(`timeline fetch failed: HTTP ${response.status}`);
-  const payload = await response.json();
+  const payload = await fetchPublic(url, 'Codex timeline');
   if (!payload || !Array.isArray(payload.events) || payload.events.length < 20) {
     throw new Error(`timeline payload unexpected (events: ${Array.isArray(payload?.events) ? payload.events.length : 'missing'})`);
   }
@@ -416,11 +435,15 @@ function normalizeTimelineEvents(payload) {
     const isReset = row.type === 'reset';
     if (!isBanked && !isReset) continue;
 
-    const announcedAt = parseIso(row.announced_at) || parseIso(row.effective_at) || parseIso(row.observed_at);
+    const confirmed = row.confirmed === true;
+    const reportedAt = parseIso(row.announced_at);
+    const effectiveAt = parseIso(row.effective_at);
+    const observedAt = confirmed ? parseIso(row.observed_at) : null;
+    const postedAt = xPostTime(sourceUrl);
+    const announcedAt = (observedAt ? postedAt : null) || reportedAt || postedAt || effectiveAt || observedAt;
     if (!announcedAt) continue;
 
-    const effectiveAt = parseIso(row.effective_at);
-    const at = effectiveAt || announcedAt;
+    const at = codexConfirmedAt({effective_at: effectiveAt, observed_at: observedAt, at: reportedAt, announced_at: announcedAt});
 
     const quote = sanitizeQuote(row.text || row.summary || '');
     if (quote === null) continue;
@@ -430,7 +453,8 @@ function normalizeTimelineEvents(payload) {
       at,
       announced_at: announcedAt,
       effective_at: effectiveAt,
-      state: row.confirmed === true ? 'confirmed' : 'announced',
+      ...(observedAt ? {observed_at: observedAt} : {}),
+      state: confirmed ? 'confirmed' : 'announced',
       quote,
       source_url: sourceUrl,
       evidence: 'public',
@@ -443,18 +467,7 @@ function normalizeTimelineEvents(payload) {
 /* --------------------------------------------------------- fallback X source */
 
 async function fetchProfile(url) {
-  const response = await fetch(url, {
-    headers: {
-      'user-agent': USER_AGENT,
-      accept: 'text/html,application/xhtml+xml',
-      'accept-language': 'en-US,en;q=0.9',
-      'cache-control': 'no-cache',
-    },
-    signal: AbortSignal.timeout(15_000),
-    redirect: 'follow',
-  });
-  if (!response.ok) throw new Error(`profile fetch failed: HTTP ${response.status}`);
-  const html = await response.text();
+  const html = await fetchPublic(url, 'X profile', {html: true});
   if (html.length < 10_000) throw new Error(`profile fetch returned only ${html.length} bytes`);
   return html;
 }
@@ -579,15 +592,21 @@ function updateSource(target, url) {
   if (target.quote_source_url === url) delete target.quote_source_url;
 }
 
+function syncEventTime(target, candidate) {
+  const before = [target.effective_at, target.observed_at, target.at, target.date];
+  if (candidate.effective_at) target.effective_at = candidate.effective_at;
+  if (candidate.observed_at) target.observed_at = candidate.observed_at;
+  target.at = codexConfirmedAt({...target, at: candidate.at || target.at});
+  target.date = ptDate(target.at);
+  return !isDeepStrictEqual(before, [target.effective_at, target.observed_at, target.at, target.date]);
+}
+
 function promoteRow(target, candidate) {
   target.state = 'confirmed';
   if (!target.announced_at) target.announced_at = candidate.announced_at || candidate.at;
-  const nextAt = candidate.effective_at || candidate.at || target.at;
-  if (candidate.effective_at !== null && candidate.effective_at !== undefined) {
-    target.effective_at = candidate.effective_at;
-  }
-  target.at = nextAt;
-  target.date = ptDate(nextAt);
+  target.effective_at = null;
+  delete target.observed_at;
+  syncEventTime(target, candidate);
   updateSource(target, candidate.source_url);
   updateQuote(target, candidate);
 }
@@ -628,25 +647,24 @@ function plan(ledger, rawCandidates, { now = Date.now(), heartbeatHours = 48, fo
       : null;
     const byQuote = candidateStatus && pool.find(row => statusId(row.quote_source_url) === candidateStatus);
     if (byQuote && updateQuote(byQuote, candidate)) markTouched(byQuote, 'quoted post updated');
-    if (byStatus) {
-      if (byStatus.state === 'announced' && candidate.state === 'confirmed') {
+    const matched = byStatus || byQuote;
+    if (matched) {
+      if (byStatus && codexPending(byStatus) && candidate.state === 'confirmed') {
         promoteRow(byStatus, candidate);
         markUpgraded(byStatus, 'same-status confirmed');
-      } else if (byStatus.effective_at === null && candidate.effective_at != null) {
-        byStatus.effective_at = candidate.effective_at;
-        byStatus.at = candidate.effective_at;
-        byStatus.date = ptDate(candidate.effective_at);
-        markTouched(byStatus, 'effective_at backfilled');
+      } else if ((matched.state === 'confirmed' ? candidate.state === 'confirmed' : candidate.effective_at || candidate.observed_at) &&
+          syncEventTime(matched, {...candidate, at: matched.at})) {
+        // Preserve the stored fallback when the matched post supplies no explicit correction.
+        markTouched(matched, 'confirmed time updated');
       }
-      if (!byStatus.quote_source_url && updateQuote(byStatus, candidate)) markTouched(byStatus, 'quoted post updated');
+      if (byStatus && !byStatus.quote_source_url && updateQuote(byStatus, candidate)) markTouched(byStatus, 'quoted post updated');
       continue;
     }
-    if (byQuote) continue;
 
     // 2. Pending promotion match (announced -> confirmed within 72h)
     if (candidate.state === 'confirmed') {
       const pendingMatch = pool.find((row) => {
-        if (row.kind !== candidate.kind || row.state !== 'announced') return false;
+        if (row.kind !== candidate.kind || !codexPending(row)) return false;
         const rowMs = Date.parse(row.at);
         return Number.isFinite(rowMs) && candidateMs >= rowMs && candidateMs - rowMs <= PROMOTE_WINDOW_72H_MS;
       });
@@ -664,7 +682,8 @@ function plan(ledger, rawCandidates, { now = Date.now(), heartbeatHours = 48, fo
       return Number.isFinite(rowMs) && Math.abs(candidateMs - rowMs) <= DAY_WINDOW_18H_MS;
     });
     if (waveMatch) {
-      if (waveMatch.state === 'announced' && candidate.state === 'confirmed') {
+      if (waveMatch.state === 'confirmed' && codexPending(candidate)) continue;
+      if (codexPending(waveMatch) && candidate.state === 'confirmed') {
         promoteRow(waveMatch, candidate);
         markUpgraded(waveMatch, 'promoted within 18h wave');
       } else if (!persistedSet.has(waveMatch)) {
@@ -677,12 +696,9 @@ function plan(ledger, rawCandidates, { now = Date.now(), heartbeatHours = 48, fo
         }
         const prevAtMs = Date.parse(waveMatch.at);
         if (!Number.isFinite(prevAtMs) || candidateMs >= prevAtMs) {
-          waveMatch.at = candidate.at;
-          waveMatch.date = ptDate(candidate.at);
-          if (candidate.effective_at) waveMatch.effective_at = candidate.effective_at;
+          syncEventTime(waveMatch, candidate);
           updateSource(waveMatch, candidate.source_url);
         }
-        if (candidate.state === 'confirmed') waveMatch.state = 'confirmed';
         if ((candidate.quote || '').length > (waveMatch.quote || '').length) {
           updateQuote(waveMatch, candidate);
         }
@@ -723,18 +739,18 @@ function plan(ledger, rawCandidates, { now = Date.now(), heartbeatHours = 48, fo
 }
 
 function buildMeta(prevMeta, nextLedger) {
-  const events = Array.isArray(nextLedger?.events) ? nextLedger.events : [];
-  const confirmedResets = events.filter((event) => event.kind === 'reset' && event.state === 'confirmed');
+  const events = (Array.isArray(nextLedger?.events) ? nextLedger.events.slice() : [])
+    .sort((a, b) => Date.parse(codexEventAt(a)) - Date.parse(codexEventAt(b)));
+  const confirmedResets = events.filter(confirmedReset);
   const banked = events.filter((event) => event.kind === 'banked');
-  const lastConfirmed = confirmedResets[confirmedResets.length - 1] ?? null;
-  const lastAny = events[events.length - 1] ?? null;
+  const last = confirmedResets.at(-1) || events.at(-1);
 
   return {
     schema: Number.isFinite(prevMeta?.schema) ? prevMeta.schema : 1,
     updated_at: nextLedger.updated_at,
     coverage: {
-      first_event: events[0]?.at ?? null,
-      last_event: (lastConfirmed || lastAny)?.at ?? null,
+      first_event: events.length ? codexEventAt(events[0]) : null,
+      last_event: last ? codexEventAt(last) : null,
       resets: confirmedResets.length,
       banked: banked.length,
     },
@@ -754,7 +770,7 @@ function agyTimestamp(raw) {
 
 function normalizeAgyStatus(payload) {
   const data = payload?.data;
-  if (!data || !('scheduled_reset' in data) || !('active_watch' in data)) {
+  if (!data || typeof data !== 'object' || !('scheduled_reset' in data) || !('active_watch' in data)) {
     throw new Error('AGY status payload missing watch or schedule');
   }
   function notice(raw) {
@@ -798,13 +814,8 @@ function normalizeAgyResets(rows) {
 }
 
 async function fetchAgy(baseUrl = DEFAULT_AGY_BASE) {
-  async function json(url) {
-    const res = await fetch(url, {
-      headers: {'user-agent': USER_AGENT, accept: 'application/json'}, signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`AGY fetch failed: HTTP ${res.status}`);
-    return res.json();
-  }
+  const deadline = AbortSignal.timeout(45_000);
+  const json = url => fetchPublic(url, 'AGY', {deadline});
   const status = await json(new URL('/api/v1/status', baseUrl));
   const watch = normalizeAgyStatus(status);
   const url = new URL('/api/v1/resets?limit=100', baseUrl);
@@ -822,13 +833,21 @@ async function fetchAgy(baseUrl = DEFAULT_AGY_BASE) {
     url.searchParams.set('cursor', cursor);
   }
   const resets = normalizeAgyResets(rows);
-  if (!resets.length || (Number.isInteger(status.data.stats?.total) && resets.length !== status.data.stats.total)) {
+  const total = status.data.stats?.total;
+  if (!resets.length || (total != null && resets.length !== total)) {
     throw new Error('incomplete AGY history');
   }
   return {...watch, resets};
 }
 
-const agyNote = row => row.note || row.limit_change || '';
+function agyTranslationSource(row) {
+  return {text: row.text || row.rule, note: row.note || row.limit_change || '',
+    anchor_iso: postTime(row), event_at: row.at || row.announced_at};
+}
+
+function sameAgyTranslationSource(a, b) {
+  return isDeepStrictEqual(agyTranslationSource(a), agyTranslationSource(b));
+}
 
 function carryAgyTranslations(next, previous) {
   if (!next) return next;
@@ -840,23 +859,41 @@ function carryAgyTranslations(next, previous) {
   return row;
 }
 
-function planAgy(previous, {scheduled_reset, active_watch, resets}, {now = Date.now(), heartbeatHours = 48, forceTouch = false} = {}) {
+function planAgy(previous, {scheduled_reset, active_watch, resets}, {
+  now = Date.now(), heartbeatHours = 48, forceTouch = false, allowAgyShrink = false,
+} = {}) {
   const oldResets = previous?.resets || [];
+  const nextResets = normalizeAgyResets(resets);
+  const nextPostIds = new Set(nextResets.map(r => statusId(r.source.url)));
+  const nextLocalIds = new Set(nextResets.map(r => r.id));
+  const missing = oldResets.filter(row => {
+    const postId = statusId(row.source?.url);
+    return postId ? !nextPostIds.has(postId) : !nextLocalIds.has(String(row.id));
+  });
+  if (missing.length && !allowAgyShrink) {
+    throw new Error(`AGY history regression: upstream omitted ${missing.length} known post(s) ` +
+      `(${oldResets.length} local, ${nextResets.length} upstream); retained local history and translations`);
+  }
+  const withdrawn = new Set((previous?.withdrawn_reset_ids || []).filter(id => !nextPostIds.has(id)));
+  for (const row of missing) {
+    const postId = statusId(row.source?.url);
+    if (postId) withdrawn.add(postId);
+  }
   const byStatus = new Map(oldResets.map(r => [statusId(r.source?.url), r]));
-  const byId = new Map(oldResets.map(r => [r.id, r]));
+  const byId = new Map(oldResets.filter(r => !statusId(r.source?.url)).map(r => [String(r.id), r]));
   function notice(next, prev) {
-    const same = next && prev && postTime(next) === postTime(prev) && ['text', 'rule', 'note', 'limit_change', 'url', 'announced_at', 'observed_at']
+    const same = next && prev && sameAgyTranslationSource(prev, next) && ['url', 'announced_at', 'observed_at']
       .every(key => prev[key] === next[key]);
     return carryAgyTranslations(next, same ? prev : null);
   }
   const ledger = {
     schema: 1, updated_at: previous?.updated_at || null, source_url: DEFAULT_AGY_BASE + '/',
+    ...(withdrawn.size || previous?.withdrawn_reset_ids ? {withdrawn_reset_ids: [...withdrawn].sort()} : {}),
     scheduled_reset: notice(scheduled_reset, previous?.scheduled_reset),
     active_watch: notice(active_watch, previous?.active_watch),
-    resets: normalizeAgyResets(resets).map(next => {
+    resets: nextResets.map(next => {
       const prev = byStatus.get(statusId(next.source.url)) || byId.get(next.id);
-      const same = prev && prev.text === next.text && agyNote(prev) === agyNote(next)
-        && postTime(prev) === postTime(next) && prev.announced_at === next.announced_at;
+      const same = prev && sameAgyTranslationSource(prev, next) && prev.announced_at === next.announced_at;
       return carryAgyTranslations(next, same ? prev : null);
     }),
   };
@@ -885,141 +922,171 @@ function loadEnvFile(rootDir = ROOT) {
   }
 }
 
-function loadJson(filePath, fallback) {
-  if (!fs.existsSync(filePath)) return fallback;
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+const ledgerFile = tracker => tracker === 'codex' ? 'ledger.json' : 'agy-ledger.json';
+const emptyCodex = {schema: 1, updated_at: null, timezone: 'UTC', events: []};
+const readLedger = tracker => readJson(dataFile(ledgerFile(tracker)), tracker === 'codex' ? emptyCodex : null);
+
+function translationRows(tracker, ledger) {
+  if (tracker === 'codex') return ledger.events.map((row, index) => [row.id, ledger.events, index]);
+  return [
+    ...ledger.resets.map((row, index) => ['reset:' + (statusId(row.source?.url) || row.id), ledger.resets, index]),
+    ...['scheduled_reset', 'active_watch'].filter(key => ledger[key]).map(key => [key, ledger, key]),
+  ];
 }
 
-async function enrichLedger(tracker, ledger, {noAi, retranslate, authFailed, rateLimited}) {
+async function enrichLedger(tracker, ledger, {retranslate, authFailed, rateLimited, deadline, publish}) {
   const stats = {attempted: 0, enriched: 0, repaired: 0, failedBatches: 0, model: null};
-  if (noAi) return {...stats, pending: 0};
   const codex = tracker === 'codex';
   const translationKey = codex ? 'quote_zh' : 'text_zh';
   const englishKey = codex ? 'quote_en' : 'text_en';
-  const pending = [], targets = new Map();
+  const pending = [], targets = new Map(), repairs = new Map();
   function queue(row, id) {
-    const text = codex ? row.quote : row.text || row.rule;
-    const note = codex ? null : agyNote(row);
+    const {text, note, anchor_iso, event_at} = codex
+      ? {text: row.quote, note: null, anchor_iso: postTime(row), event_at: row.state === 'confirmed' ? codexConfirmedAt(row) : row.at || row.announced_at}
+      : agyTranslationSource(row);
     if (typeof text !== 'string' || !text.trim()) return;
     const hasTranslation = key => typeof row[key] === 'string' && row[key].trim();
     const hasNote = typeof note === 'string' && note.trim();
     const hasEnglish = key => row[key] === null || hasTranslation(key);
-    const item = {id, text, note: hasNote ? note : null, anchor_iso: postTime(row), event_at: row.at || row.announced_at};
+    const item = {id, text, note: hasNote ? note : null, anchor_iso, event_at};
     if (!retranslate && hasTranslation(translationKey) && hasEnglish(englishKey) && Array.isArray(row.mentioned_times)
       && (!hasNote || (hasTranslation('note_zh') && hasEnglish('note_en')))) {
       const verified = validateMentionedTimes(row.mentioned_times, {...item, text_zh:row[translationKey],
         text_en:row[englishKey], note_zh:row.note_zh, note_en:row.note_en});
       if (verified) {
-        if (!isDeepStrictEqual(verified, row.mentioned_times)) { row.mentioned_times = verified; stats.repaired++; }
+        if (!isDeepStrictEqual(verified, row.mentioned_times)) repairs.set(id, {before: row, after: {...row, mentioned_times: verified}});
         return;
       }
-      delete row.mentioned_times;
-      stats.repaired++;
+      const after = {...row};
+      delete after.mentioned_times;
+      repairs.set(id, {before: row, after});
+      row = after;
     }
     pending.push(item);
     targets.set(id, row);
   }
-  if (codex) {
-    for (const row of ledger.events) queue(row, row.id);
-  } else {
-    for (const row of ledger.resets) queue(row, 'reset:' + (statusId(row.source?.url) || row.id));
-    for (const key of ['scheduled_reset', 'active_watch']) if (ledger[key]) queue(ledger[key], key);
-  }
+  for (const [id, collection, key] of translationRows(tracker, ledger)) queue(collection[key], id);
+  stats.repaired = repairs.size;
+  if (repairs.size) await publish?.(repairs);
   if (!pending.length) return {...stats, pending: 0};
   if (authFailed) return {...stats, pending: pending.length, failed: pending.length, authFailed:true};
-  if (!process.env.OPENROUTER_API_KEY) {
-    console.warn(`${tracker}: skipping AI enrichment of ${pending.length} items (OPENROUTER_API_KEY is unset)`);
-    return {...stats, pending: pending.length, failed: pending.length};
-  }
-  const enriched = await enrichWithOpenRouter(pending, {rateLimited});
-  for (const [id, value] of enriched.results) {
-    const row = targets.get(id);
-    row[translationKey] = value.text_zh;
-    row[englishKey] = value.text_en;
-    if (!codex) { row.note_zh = value.note_zh; row.note_en = value.note_en; }
-    row.mentioned_times = value.mentioned_times;
-  }
+  const enriched = await enrichWithOpenRouter(pending, {rateLimited, deadline, onBatch: publish && (batch => {
+    const changes = new Map();
+    for (const [id, value] of batch) {
+      const before = targets.get(id);
+      const after = {...before, [translationKey]: value.text_zh, [englishKey]: value.text_en,
+        ...(!codex ? {note_zh: value.note_zh, note_en: value.note_en} : {}), mentioned_times: value.mentioned_times};
+      if (!isDeepStrictEqual(before, after)) changes.set(id, {before, after});
+    }
+    if (changes.size) return publish(changes);
+  })});
   return {...enriched.stats, repaired:stats.repaired, pending: pending.length};
 }
 
-async function ingestCodex({source, timelineUrl, profile, limit, now, heartbeatHours, forceTouch, apply, aiOnly, noAi, retranslate, rateLimited}) {
-  let candidates = [];
-  let sourceMeta = {};
-  if (aiOnly) {
-    sourceMeta = {source: 'ledger'};
-  } else if (source === 'x') {
-    const html = await fetchProfile(profile);
-    const tweets = extractTweets(html, limit);
+function assertValidLedger(tracker, ledger) {
+  const valid = tracker === 'codex' ? validCodexLedger : validAgyLedger;
+  if (!valid(ledger)) throw new Error('invalid ledger schema');
+}
+
+function saveLedger(tracker, ledger, {writeLedger = true} = {}) {
+  assertValidLedger(tracker, ledger);
+  if (writeLedger) writeJson(ledgerFile(tracker), ledger);
+  if (tracker === 'codex') {
+    let meta;
+    try { meta = readJson(dataFile('meta.json'), {}); }
+    catch (error) { if (!(error instanceof SyntaxError)) throw error; meta = {}; }
+    const next = buildMeta(meta, ledger);
+    if (!isDeepStrictEqual(meta, next)) writeJson('meta.json', next);
+  }
+}
+
+async function codexCandidates({source, timelineUrl, profile, limit}) {
+  let candidates;
+  if (source === 'x') {
+    const tweets = extractTweets(await fetchProfile(profile), limit);
     if (!tweets.length) throw new Error('no tweets parsed — X page shape may have changed');
     candidates = normalizeXPosts(tweets);
-    sourceMeta = { source: 'x', profile, parsed: tweets.length, candidates: candidates.length };
   } else if (source === 'timeline') {
-    const payload = await fetchTimeline(timelineUrl);
-    candidates = normalizeTimelineEvents(payload);
-    if (!candidates.length) throw new Error('no public X-backed events found in timeline payload');
-    sourceMeta = {
-      source: 'timeline',
-      timeline_updated_at: payload.updated_at ?? null,
-      raw_events: payload.events.length,
-      candidates: candidates.length,
-    };
+    candidates = normalizeTimelineEvents(await fetchTimeline(timelineUrl));
   } else {
     throw new Error(`unknown --source: ${source}`);
   }
+  if (!candidates.length) throw new Error('no public X-backed events found');
+  return candidates;
+}
 
-  const ledger = loadJson(LEDGER_PATH, { schema: 1, updated_at: null, timezone: 'UTC', events: [] });
-  const prevMeta = loadJson(META_PATH, {});
-  const result = plan(ledger, candidates, { now, heartbeatHours, forceTouch });
+function recordCheck(tracker, error = null) {
+  const file = healthFile(tracker);
+  let previous;
+  try { previous = readJson(dataFile(file), {}) || {}; }
+  catch (readError) { if (!(readError instanceof SyntaxError)) throw readError; previous = {}; }
+  const checked = new Date().toISOString();
+  writeJson(file, {
+    last_checked_at: checked,
+    last_success_at: error ? previous.last_success_at || null : checked,
+    last_error: error ? error.message.slice(0, 250) : null,
+    consecutive_failures: error ? (previous.consecutive_failures || 0) + 1 : 0,
+  });
+}
 
-  const ai = await enrichLedger('codex', result, {noAi, retranslate, rateLimited});
-  const hasEventChanges = result.additions.length > 0 || result.upgraded.length > 0 || result.touched.length > 0 || ai.enriched > 0 || ai.repaired > 0;
-  const needsHeartbeat = !aiOnly && result.needsHeartbeat;
-  const nextUpdatedAt = (hasEventChanges || needsHeartbeat)
-    ? new Date(now).toISOString()
-    : ledger.updated_at;
-  const nextLedger = {
-    ...ledger,
-    updated_at: nextUpdatedAt,
-    events: result.events,
-  };
-  const nextMeta = buildMeta(prevMeta, nextLedger);
-  const metaChanged = (!aiOnly || hasEventChanges) && !isDeepStrictEqual(prevMeta, nextMeta);
-  const shouldWrite = hasEventChanges || needsHeartbeat || metaChanged;
+async function collectTracker(tracker, options) {
+  const {apply, agyBaseUrl} = options;
+  const codex = tracker === 'codex';
+  try {
+    const feed = codex ? await codexCandidates(options) : await fetchAgy(agyBaseUrl);
+    const publish = () => {
+      const now = Date.now();
+      const previous = readLedger(tracker);
+      const timing = {now, heartbeatHours: options.heartbeatHours, forceTouch: options.forceTouch,
+        allowAgyShrink: options.allowAgyShrink};
+      const result = codex ? plan(previous, feed, timing) : planAgy(previous, feed, timing);
+      const {needsHeartbeat} = result;
+      const changed = codex ? Boolean(result.additions.length || result.upgraded.length || result.touched.length) : result.changed;
+      const ledger = codex ? {...previous, events: result.events,
+        updated_at: changed || needsHeartbeat ? new Date(now).toISOString() : previous.updated_at} : result.ledger;
+      if (apply) {
+        saveLedger(tracker, ledger, {writeLedger: changed || needsHeartbeat});
+        recordCheck(tracker);
+      } else {
+        assertValidLedger(tracker, ledger);
+      }
+      const counts = codex ? {additions: result.additions.length, upgraded: result.upgraded.length, touched: result.touched.length}
+        : {resets: ledger.resets.length};
+      console.log(JSON.stringify({tracker, phase: 'fetch', ...counts, changed, heartbeat: !changed && needsHeartbeat, apply}, null, 2));
+      return ledger;
+    };
+    return apply ? await withDataLock(tracker, publish) : publish();
+  } catch (error) {
+    if (apply) {
+      try { await withDataLock(tracker, () => recordCheck(tracker, error)); }
+      catch (healthError) { console.error(`${tracker}: cannot persist collection health: ${healthError.message}`); }
+    }
+    throw error;
+  }
+}
 
-  const summary = {
-    ...sourceMeta,
-    additions: result.additions.length,
-    upgraded: result.upgraded.length,
-    touched: result.touched.length,
-    heartbeat: !hasEventChanges && needsHeartbeat,
-    ai,
-    meta_changed: metaChanged,
-    apply,
-  };
-  process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-  for (const addition of result.additions) {
-    process.stdout.write(`+ ${addition.id} ${addition.kind} ${addition.at} ${addition.state} ${addition.quote.slice(0, 90)}\n`);
-  }
-  for (const upgrade of result.upgraded) {
-    process.stdout.write(`^ ${upgrade.id} ${upgrade.kind} ${upgrade.at} confirmed (${upgrade.reason})\n`);
-  }
-  for (const touch of result.touched) {
-    process.stdout.write(`~ ${touch.id} ${touch.kind} ${touch.at} (${touch.reason})\n`);
-  }
-
-  if (!apply) {
-    process.stdout.write('dry run: pass --apply to write data/ledger.json and data/meta.json\n');
-    return ai;
-  }
-  if (!shouldWrite) {
-    process.stdout.write('ledger and meta already current; nothing written\n');
-    return ai;
-  }
-
-  fs.writeFileSync(LEDGER_PATH, `${JSON.stringify(nextLedger, null, 1)}\n`);
-  fs.writeFileSync(META_PATH, `${JSON.stringify(nextMeta, null, 1)}\n`);
-  process.stdout.write(`wrote ${LEDGER_PATH} (${nextLedger.events.length} events) and ${META_PATH}\n`);
-  return ai;
+async function translateTracker(tracker, snapshot, options) {
+  if (!snapshot) return {};
+  const publish = changes => withDataLock(tracker, () => {
+    const current = readLedger(tracker);
+    if (!current) return;
+    let changed = false;
+    for (const [id, rows, key] of translationRows(tracker, current)) {
+      const update = changes.get(id);
+      // A collector may have changed the post while the model was working.
+      if (update && isDeepStrictEqual(rows[key], update.before)) {
+        rows[key] = update.after;
+        changed = true;
+      }
+    }
+    if (changed) {
+      current.updated_at = new Date().toISOString();
+      saveLedger(tracker, current);
+    }
+  });
+  const stats = await enrichLedger(tracker, snapshot, {...options, publish: options.apply ? publish : undefined});
+  console.log(JSON.stringify({tracker, phase: 'translate', ai: stats, apply: options.apply}, null, 2));
+  return stats;
 }
 
 async function main() {
@@ -1044,33 +1111,40 @@ async function main() {
   const only = readArg('--only', null);
   if (has('--only') && !['agy', 'codex'].includes(only)) throw new Error('expected --only codex or --only agy');
   if (!Number.isFinite(heartbeatHours) || heartbeatHours < 0) throw new Error('invalid --heartbeat-hours');
-  const now = Date.now();
-  // Fetch both inputs before writing either dataset if a source is temporarily unavailable.
-  const agy = only === 'codex' || aiOnly ? null : await fetchAgy(readArg('--agy-base-url', DEFAULT_AGY_BASE));
-  const aiStats = [];
-  const rateLimited = new Set();
-  if (only !== 'agy') {
-    aiStats.push(await ingestCodex({source, timelineUrl, profile, limit, now, heartbeatHours, forceTouch, apply, aiOnly, noAi, retranslate, rateLimited}));
+  const translate = !noAi && Boolean(process.env.OPENROUTER_API_KEY?.trim());
+  if (!noAi && !translate) {
+    console.log('未配置翻译凭据，跳过补译（OPENROUTER_API_KEY）');
+    if (aiOnly) return;
   }
-  if (only !== 'codex') {
-    const previous = loadJson(AGY_PATH, null);
-    const result = aiOnly ? {ledger: previous, changed: false, needsHeartbeat: false}
-      : planAgy(previous, agy, {now, heartbeatHours, forceTouch});
-    if (result.ledger) {
-      const {ledger, needsHeartbeat} = result;
-      const ai = await enrichLedger('agy', ledger, {noAi, retranslate, rateLimited, authFailed: aiStats.some(s => s.authFailed)});
-      aiStats.push(ai);
-      const changed = result.changed || ai.enriched > 0 || ai.repaired > 0;
-      if (ai.enriched || ai.repaired) ledger.updated_at = new Date(now).toISOString();
-      console.log(JSON.stringify({tracker: 'agy', resets: ledger.resets.length, changed, heartbeat: !changed && needsHeartbeat, ai, apply}, null, 2));
-      if (apply && (changed || needsHeartbeat)) fs.writeFileSync(AGY_PATH, JSON.stringify(ledger, null, 1) + '\n');
+  if (apply) initializeDataDir();
+  const ids = only ? [only] : ['codex', 'agy'];
+  const options = {source, timelineUrl, profile, limit, heartbeatHours, forceTouch, apply,
+    allowAgyShrink: has('--allow-agy-shrink'),
+    agyBaseUrl: readArg('--agy-base-url', process.env.INGEST_AGY_BASE_URL || DEFAULT_AGY_BASE)};
+  const collected = aiOnly ? [] : await Promise.allSettled(ids.map(id => collectTracker(id, options)));
+  const failures = collected.flatMap((result, index) => result.status === 'rejected'
+    ? [`${ids[index]}: ${result.reason.message}`] : []);
+  const aiStats = [], rateLimited = new Set();
+  if (translate) {
+    const deadline = AbortSignal.timeout(TRANSLATION_BUDGET_MS);
+    for (const [index, tracker] of ids.entries()) {
+      if (collected[index]?.status === 'rejected') continue;
+      try {
+        const snapshot = apply || aiOnly ? readLedger(tracker) : collected[index].value;
+        aiStats.push(await translateTracker(tracker, snapshot,
+          {apply, retranslate, deadline, rateLimited, authFailed: aiStats.some(s => s.authFailed)}));
+      } catch (error) {
+        failures.push(`${tracker} translation: ${error.message}`);
+      }
     }
   }
   const failed = aiStats.reduce((total, s) => total + (s.failed || 0), 0);
   if (aiOnly && failed) {
-    const reason = !process.env.OPENROUTER_API_KEY ? ' (missing OPENROUTER_API_KEY)' : aiStats.some(s => s.authFailed) ? ' (HTTP 401)' : rateLimited.size ? ' (HTTP 429)' : '';
-    throw new Error(`AI enrichment incomplete: ${failed} item(s) still pending${reason}`);
+    const reason = aiStats.some(s => s.authFailed) ? ' (HTTP 401)'
+      : aiStats.some(s => s.budgetExhausted) ? ' (translation time budget exhausted)' : rateLimited.size ? ' (HTTP 429)' : '';
+    failures.push(`AI enrichment incomplete: ${failed} item(s) still pending${reason}`);
   }
+  if (failures.length) throw new Error(failures.join('; '));
 }
 
 if (require.main === module) {
@@ -1096,5 +1170,6 @@ module.exports = {
   normalizeAgyStatus,
   normalizeAgyResets,
   planAgy,
+  sameAgyTranslationSource,
   fetchAgy,
 };

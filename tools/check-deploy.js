@@ -5,15 +5,20 @@ const http = require('node:http');
 const { verifyDeployment } = require('./verify-deployment');
 
 const assets = {
-  '/js/app.js': '/* fixture */', '/css/style.css': 'body{}', '/fonts/baloo2.woff2': 'fixture font',
+  '/js/app.js': '/* fixture */', '/js/history.js': '/* fixture history */',
+  '/css/style.css': 'body{}', '/fonts/baloo2.woff2': 'fixture font',
   '/icon-codex.svg': '<svg><title>Codex</title></svg>', '/icon-agy.svg': '<svg><title>AGY</title></svg>',
 };
 const manifest = {
-  id: '20261019T100000Z-123456789abc', commit: 'a'.repeat(40), sha256: 'b'.repeat(64), dirty: false,
-  files: Object.fromEntries(Object.entries(assets).map(([url, body]) =>
-    ['public' + url, crypto.createHash('sha256').update(body).digest('hex')])),
+  schema_version: 2, id: '20261019T100000Z-123456789abc', commit: 'a'.repeat(40), sha256: 'b'.repeat(64), dirty: false,
+  files: {'lib/data-store.js': 'c'.repeat(64), ...Object.fromEntries(Object.entries(assets).map(([url, body]) =>
+    ['public' + url, crypto.createHash('sha256').update(body).digest('hex')]))},
 };
-let fault;
+const contentVersion = tracker => (tracker === 'agy' ? 'd' : 'e').repeat(64);
+const startedAt = '2026-12-01T12:00:00.000Z';
+const checkedAt = '2026-12-01T12:01:00.000Z';
+const pageNonces = new Set();
+let fault, codexStatusReads = 0;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const { pathname } = url;
@@ -22,8 +27,11 @@ const server = http.createServer((req, res) => {
     if (fault === 'old-commit') release.commit = 'c'.repeat(40);
     if (fault === 'dirty') release.dirty = true;
     if (fault === 'wrong-release') release.id = 'previous-release';
-    return res.end(JSON.stringify({ ok: true, release }));
+    return res.end(JSON.stringify({ ok: true, release, ingest: {
+      codex: {last_success_at: checkedAt}, agy: {last_success_at: fault === 'stale-ingest' ? '2026-12-01T11:59:00Z' : checkedAt},
+    }}));
   }
+  if (fault === 'script-error' && pathname === '/js/history.js') { res.writeHead(404); return res.end(); }
   if (Object.hasOwn(assets, pathname)) return res.end(fault === 'stale-asset' ? 'outdated' : assets[pathname]);
   if (pathname === '/robots.txt') {
     res.setHeader('content-type', 'text/plain');
@@ -42,15 +50,33 @@ const server = http.createServer((req, res) => {
     const tracker = url.searchParams.get('tracker');
     const total = tracker === 'agy' ? 18 : 63;
     const rows = Array.from({ length: total }, (_, i) => ({ id: tracker + i }));
-    const data = pathname === '/api/v1/status'
+    const isStatus = pathname === '/api/v1/status';
+    const data = isStatus
       ? { tracker: fault === 'wrong-tracker' ? 'codex' : tracker, stats: { total }, latest_reset: fault === 'wrong-latest' ? null : rows[0] }
       : fault === 'empty-' + tracker ? [] : rows;
-    return res.end(JSON.stringify({ data }));
+    let content_version = contentVersion(tracker);
+    if (fault === 'changing-ledger' && tracker === 'codex' && isStatus && ++codexStatusReads === 1) content_version = '1'.repeat(64);
+    if (fault === 'missing-versions' || fault === 'legacy') content_version = undefined;
+    if (fault === 'malformed-versions') content_version = 'G'.repeat(64);
+    if (isStatus) data.content_version = fault === 'stale-status-data' ? '0'.repeat(64)
+      : fault === 'missing-status-data' ? undefined : content_version;
+    return res.end(JSON.stringify({ data, meta: {content_version} }));
   }
   if (['/', '/agy', '/en/', '/en/agy'].includes(pathname)) {
     if (pathname === '/en/agy' && fault === 'http-error') { res.writeHead(502); return res.end(); }
     const tracker = pathname.endsWith('/agy') ? 'agy' : 'codex';
-    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}"><head><title>Reset Tracker</title><link rel="canonical" href="${pathname}"></head><body><h1>Reset Tracker</h1></body></html>`);
+    const nonce = url.searchParams.get('_verify_release');
+    const fresh = nonce?.startsWith(manifest.id + '-') && !pageNonces.has(nonce) && req.headers['cache-control'] === 'no-cache';
+    if (fresh) pageNonces.add(nonce);
+    const release = fresh && fault !== 'stale-release' ? manifest.id : 'previous-release';
+    const version = fault === 'stale-page-version' ? '1'.repeat(64) : contentVersion(tracker);
+    const scripts = ['/js/app.js', '/js/history.js'].map(asset => {
+      const hash = fault === 'stale-script' && asset.endsWith('/history.js') ? '1'.repeat(16) : manifest.files['public' + asset].slice(0, 16);
+      return `<script src="${asset}${fault === 'legacy' ? '' : '?v=' + hash}"></script>`;
+    }).join('');
+    const css = fault === 'legacy' || fault === 'pre-schema' || fault === 'unversioned-css' ? '' : '?v=' + manifest.files['public/css/style.css'].slice(0, 16);
+    const markers = fault === 'legacy' ? '' : `data-release="${release}" data-status="${version}"`;
+    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}</head><body><h1>Reset Tracker</h1></body></html>`);
   }
   res.writeHead(404);
   res.end();
@@ -59,7 +85,21 @@ const server = http.createServer((req, res) => {
 server.listen(0, '127.0.0.1', async () => {
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
+    assert.equal((await verifyDeployment(manifest, base, {ingestSince:startedAt})).id, manifest.id);
+    assert.equal(pageNonces.size, 4, 'all localized pages bypass the simulated edge cache');
+    fault = 'stale-ingest';
+    await assert.rejects(verifyDeployment(manifest, base, {ingestSince:startedAt}), /agy: no successful collection since/);
+    fault = 'changing-ledger';
     assert.equal((await verifyDeployment(manifest, base)).id, manifest.id);
+    assert.equal(codexStatusReads, 2, 'a collection between API requests is retried');
+    const {schema_version, ...priorManifest} = manifest;
+    fault = 'pre-schema';
+    assert.equal((await verifyDeployment(priorManifest, base)).id, manifest.id);
+    const legacy = {...priorManifest, files:{...priorManifest.files}};
+    delete legacy.files['lib/data-store.js'];
+    fault = 'legacy';
+    assert.equal((await verifyDeployment(legacy, base)).id, manifest.id);
+    fault = null;
     for (const tracker of ['codex', 'agy']) {
       const files = {...manifest.files};
       delete files['public/icon-' + tracker + '.svg'];
@@ -68,13 +108,17 @@ server.listen(0, '127.0.0.1', async () => {
     for (const [scenario, message] of [
       ['old-commit', /commit mismatch/], ['dirty', /dirty mismatch/], ['wrong-release', /id mismatch/],
       ['stale-asset', /content mismatch/], ['empty-agy', /agy: missing reset history/],
+      ['stale-release', /stale HTML release/], ['stale-page-version', /HTML content version does not match/],
+      ['stale-script', /versioned local scripts/], ['script-error', /history\.js.*HTTP 404/], ['unversioned-css', /stylesheet reference/],
+      ['missing-versions', /both endpoints at the same content version/], ['malformed-versions', /both endpoints at the same content version/],
+      ['stale-status-data', /both endpoints at the same content version/], ['missing-status-data', /both endpoints at the same content version/],
       ['empty-codex', /codex: missing reset history/], ['empty-rss', /empty RSS/],
       ['wrong-tracker', /wrong status tracker/], ['wrong-latest', /latest reset mismatch/], ['http-error', /HTTP 502/],
     ]) {
       fault = scenario;
       await assert.rejects(verifyDeployment(manifest, base), message, scenario);
     }
-    console.log('PASS: release verifier checks both trackers and rejects missing icons and ten broken releases');
+    console.log('PASS: release verifier handles cache bypass, concurrent data updates and older manifests, and rejects stale or invalid release content');
   } catch (error) {
     console.error(error);
     process.exitCode = 1;

@@ -15,7 +15,7 @@ function copy(relative) {
   const source = path.join(root, relative);
   const stat = fs.lstatSync(source);
   if (stat.isSymbolicLink()) throw new Error(`Unexpected symlink: ${relative}`);
-  if (relative === 'deploy/.env.local') return;
+  if (path.basename(relative).startsWith('.env') && relative !== 'deploy/.env.local.example') return;
   if (stat.isDirectory()) {
     for (const name of fs.readdirSync(source).sort()) copy(`${relative}/${name}`);
   } else {
@@ -26,7 +26,9 @@ function copy(relative) {
     files[relative] = digest(data);
   }
 }
-for (const file of ['server.js', 'package.json', 'lib', 'data', 'seo', 'public', 'deploy']) copy(file);
+for (const file of ['server.js', 'package.json', 'lib', 'seo', 'public', 'deploy', 'tools/ingest.js',
+  'data/ledger.json', 'data/meta.json']) copy(file);
+if (fs.existsSync(path.join(root, 'data/agy-ledger.json'))) copy('data/agy-ledger.json');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const sha256 = digest(JSON.stringify(files));
 const createdAt = new Date().toISOString();
@@ -37,6 +39,6 @@ if (process.env.GITHUB_ACTIONS === 'true' && (dirty || commit !== process.env.GI
 }
 const id = `${createdAt.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}-${sha256.slice(0, 12)}`;
 fs.writeFileSync(path.join(target, 'RELEASE.json'), JSON.stringify({
-  id, createdAt, commit, dirty, sha256, files,
+  schema_version: 2, id, createdAt, commit, dirty, sha256, files,
 }, null, 2) + '\n');
 process.stdout.write(id + '\n');

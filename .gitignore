@@ -9,3 +9,7 @@ node_modules/
 # 本地部署地址（含服务器 IP），不要提交
 deploy/.env.local
 state/
+data/ingest-*.json
+data/.write-*.lock/
+data/.write.lock
+data/*.tmp

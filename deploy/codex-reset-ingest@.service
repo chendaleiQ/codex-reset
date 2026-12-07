@@ -1,0 +1,17 @@
+[Unit]
+Description=Codex Reset independent ingestion (%i)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/codex-reset/ingest.env
+ExecStart=/usr/bin/flock -n -E 75 /run/lock/codex-reset-ingest-%i.lock /bin/bash /root/codex-reset/run-ingest.sh %i
+ExecStopPost=-/usr/bin/flock -n -E 75 /run/lock/codex-reset-ingest-%i.lock /bin/bash /root/codex-reset/run-ingest.sh %i cleanup
+SuccessExitStatus=75
+TimeoutStartSec=15min
+TimeoutStopSec=15s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=codex-reset-ingest-%i

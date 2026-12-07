@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect Codex and AGY announcements every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=true
+Unit=codex-reset-ingest@fetch.service
+
+[Install]
+WantedBy=timers.target

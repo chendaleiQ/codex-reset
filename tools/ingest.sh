@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Local/manual ingest fallback wrapper.
 #
-# Scheduled cloud ingest now runs via `.github/workflows/ingest.yml` every 2 hours
-# using `tools/ingest.js` (zero local dependency). Keep this script only as a
-# manual local fallback (e.g. `bash tools/ingest.sh --only codex --source x` with a local proxy).
+# Manual Git archive fallback (e.g. `bash tools/ingest.sh --only codex --source x`).
+# VPS collection is handled by systemd independently of this repository.
 set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
@@ -22,7 +21,7 @@ cd "$REPO"
 LOG_PREFIX="[codex-reset ingest $(date -u +%Y-%m-%dT%H:%MZ)]"
 
 notify_failure() {
-  /usr/bin/osascript -e "display notification \"$1\" with title \"Codex Reset 数据采集失败\"" >/dev/null 2>&1 || true
+  osascript -e "display notification \"$1\" with title \"Codex Reset 数据采集失败\"" >/dev/null 2>&1 || true
 }
 
 # Local proxy, if one is listening (used by `--source x`).
@@ -51,37 +50,39 @@ fi
 
 git pull --rebase --quiet
 
-if ! "$NODE_BIN" tools/ingest.js --apply "$@"; then
-  echo "$LOG_PREFIX ingest failed; ledger left untouched"
-  notify_failure "抓取失败，站点保持上一次数据"
-  exit 1
-fi
+ingest_status=0
+DATA_DIR="$REPO/data" "$NODE_BIN" tools/ingest.js --apply "$@" || ingest_status=$?
 
 files=(data/ledger.json data/meta.json)
 if [ -f data/agy-ledger.json ]; then files+=(data/agy-ledger.json); fi
 if git diff --quiet -- "${files[@]}" && [ -z "$(git ls-files --others --exclude-standard -- "${files[@]}")" ]; then
   echo "$LOG_PREFIX ledger and meta already current"
-  exit 0
+else
+  if ! "$NODE_BIN" tools/check.js; then
+    echo "$LOG_PREFIX checks failed after ingest; reverting data files"
+    for file in "${files[@]}"; do
+      if git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
+        git checkout -- "$file"
+      else
+        rm -f -- "$file"
+      fi
+    done
+    notify_failure "台账校验失败，已回滚本次写入"
+    exit 1
+  fi
+
+  git add -- "${files[@]}"
+  git commit -m "data: 更新公开重置台账归档 ($(date -u +%Y-%m-%dT%H:%MZ))"
+  if ! git push; then
+    echo "$LOG_PREFIX push failed"
+    notify_failure "台账归档推送失败"
+    exit 1
+  fi
+  echo "$LOG_PREFIX archive pushed"
 fi
 
-if ! "$NODE_BIN" tools/check.js; then
-  echo "$LOG_PREFIX checks failed after ingest; reverting data files"
-  for file in "${files[@]}"; do
-    if git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
-      git checkout -- "$file"
-    else
-      rm -f -- "$file"
-    fi
-  done
-  notify_failure "台账校验失败，已回滚本次写入"
-  exit 1
+if [ "$ingest_status" -ne 0 ]; then
+  echo "$LOG_PREFIX ingest reported a failure; check the source logs"
+  notify_failure "采集失败，请检查数据归档与采集日志"
 fi
-
-git add -- "${files[@]}"
-git commit -m "data: sync public reset ledger ($(date -u +%Y-%m-%dT%H:%MZ))"
-if ! git push; then
-  echo "$LOG_PREFIX push failed"
-  notify_failure "提交推送失败，数据未上线"
-  exit 1
-fi
-echo "$LOG_PREFIX pushed; deploy workflow will pick it up"
+exit "$ingest_status"

@@ -5,12 +5,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-async function withServer(check) {
+async function withServer(check, env = {}) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-http-'));
   const server = spawn(process.execPath, ['server.js', '--port', '0'], {
     cwd: path.resolve(__dirname, '..'),
     stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, HOST: '127.0.0.1', STATE_DIR: stateDir },
+    env: { ...process.env, HOST: '127.0.0.1', DATA_DIR: '', STATE_DIR: stateDir, ...env },
   });
   const exited = new Promise(resolve => server.once('close', resolve));
   let timeout;
@@ -124,5 +124,41 @@ async function checkHttp(base, stateDir) {
   console.log('PASS: dual-tracker pages, APIs, RSS, write isolation, redirects, assets and invalid requests');
 }
 
+async function checkFutureLedger() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-future-ledger-'));
+  try {
+    fs.cpSync(path.join(__dirname, '..', 'data'), dir, {
+      recursive: true, filter: file => file === path.join(__dirname, '..', 'data') ||
+        ['ledger.json', 'agy-ledger.json', 'meta.json'].includes(path.basename(file)),
+    });
+    const ledgerFile = path.join(dir, 'ledger.json');
+    const ledger = JSON.parse(fs.readFileSync(ledgerFile, 'utf8'));
+    const latest = Math.max(...ledger.events.flatMap(row =>
+      [row.at, row.effective_at, row.observed_at, row.announced_at].map(Date.parse).filter(Number.isFinite)));
+    const at = new Date(latest + 86_400_000).toISOString().slice(0, 10) + 'T12:00:00.000Z';
+    const id = 'r' + String(1 + Math.max(...ledger.events.filter(row => /^r\d+$/.test(row.id))
+      .map(row => Number(row.id.slice(1))))).padStart(3, '0');
+    ledger.events.push({id, kind: 'reset', state: 'confirmed', date: at.slice(0, 10),
+      at, announced_at: at, effective_at: at, evidence: 'public', quote: 'Fixture: the quota reset is live.',
+      source_url: 'https://x.com/thsottiaux/status/1'});
+    ledger.updated_at = at;
+    fs.writeFileSync(ledgerFile, JSON.stringify(ledger));
+    const {buildMeta} = require('./ingest');
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(buildMeta({}, ledger)));
+    await withServer(async (base, stateDir) => {
+      await checkHttp(base, stateDir);
+      const {data} = await (await fetch(base + '/api/v1/status')).json();
+      assert.equal(data.latest_reset.id, id);
+      assert.equal(data.stats.last_reset_at, at);
+      const timeline = await (await fetch(base + '/api/timeline')).json();
+      assert.equal(timeline.events.find(row => row.id === id).at, at);
+    }, {DATA_DIR: dir});
+    console.log(`PASS: mutable-ledger HTTP contract after appending ${id} in a temporary copy`);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+}
+
 module.exports = { withServer };
-if (require.main === module) withServer(checkHttp).catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) withServer(checkHttp).then(checkFutureLedger)
+  .catch(error => { console.error(error); process.exitCode = 1; });

@@ -2,10 +2,14 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const {createHash} = require('node:crypto');
 const { withServer } = require('./check-server');
+const { checkPageAssets } = require('./verify-deployment');
 const { esc } = require('../seo/html');
 
 const routes = ['/', '/agy', '/en/', '/en/agy'];
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 function tags(html, name) {
   return Array.from(html.matchAll(new RegExp('<' + name + '\\b[^>]*>', 'gi')), match =>
     Object.fromEntries(Array.from(match[0].matchAll(/([\w:-]+)="([^"]*)"/g), ([, key, value]) => [key, value])));
@@ -27,7 +31,7 @@ function checkEnglish(html, route) {
 }
 
 function checkPosts(html, items, en, route) {
-  const cards = [...html.matchAll(/<(?:aside class="watch-card[^"]*"|li class="reset")>([\s\S]*?)<\/(?:aside|li)>/g)];
+  const cards = [...html.matchAll(/<(?:aside class="watch-card[^"]*"|li class="reset")[^>]*>([\s\S]*?)<\/(?:aside|li)>/g)];
   assert.equal(cards.length, items.length, route + ' notices and resets');
   return cards.map((card, i) => {
     const body = card[1], item = items[i], name = route + ' ' + (item.id || 'notice');
@@ -85,7 +89,7 @@ function checkPosts(html, items, en, route) {
 
 function checkTranslationFixtures(dir, origin) {
   // Render against isolated ledgers, including when the live archive has no enriched records.
-  for (const folder of ['lib', 'seo', 'public/js']) {
+  for (const folder of ['lib', 'seo', 'public/js', 'public/css']) {
     fs.cpSync(path.resolve(__dirname, '..', folder), path.join(dir, folder), {recursive:true});
   }
   fs.mkdirSync(path.join(dir, 'data'));
@@ -148,6 +152,44 @@ function checkTranslationFixtures(dir, origin) {
   }
 }
 
+function checkLegacyHistory() {
+  const caption = {dataset:{pt:'Pacific time', local:'Local time'}, textContent:'Pacific time'};
+  const months = {}, cells = {innerHTML:'server-rendered heatmap'};
+  const history = {dataset:{zone:'America/Los_Angeles', today:'2026-12-06'},
+    querySelector: selector => ({'.caption':caption, '.heat-months':months, '.heat':cells})[selector]};
+  const posted = {dateTime:'2026-12-06T03:00:00Z'};
+  const list = {querySelectorAll: selector => {
+    assert.equal(selector, '.reset');
+    return [{dataset:{}, querySelector: selector => selector === '.when time' ? posted : null}];
+  }};
+  const context = vm.createContext({document:{documentElement:{lang:'en'},
+    querySelector: selector => ({'.history':history, '.log-list':list})[selector]}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/history.js'), 'utf8'), context);
+  vm.runInContext('ResetHistory.refresh("UTC", Date.parse("2026-12-06T12:00:00Z"))', context);
+  assert.match(cells.innerHTML, /December 6, 2026 · 1 reset/);
+  vm.runInContext('ResetHistory.refresh("America/Los_Angeles", Date.parse("2026-12-06T12:00:00Z"))', context);
+  assert.match(cells.innerHTML, /December 5, 2026 · 1 reset/);
+  assert.equal((cells.innerHTML.match(/class="d r"/g) || []).length, 1);
+}
+
+function checkBlockedRefreshStorage() {
+  const updates = [], original = 'https://example.com/en/?locale=en#log';
+  const location = {href:original, replace: href => updates.push(href)};
+  const history = {state:null, replaceState(state, _title, url) { this.state = state; location.href = url.href; }};
+  const context = vm.createContext({URL, location, history,
+    sessionStorage:{getItem() { throw new Error('blocked'); }}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/page-refresh.js'), 'utf8'), context);
+  const target = 'd'.repeat(16);
+  vm.runInContext(`resetPageRefresh('codex')('${target}')`, context);
+  assert.equal(updates.length, 1);
+  location.href = updates[0];
+  vm.runInContext(`resetPageRefresh('codex')('${target}')`, context);
+  assert.equal(location.href, original);
+  assert.equal(updates.length, 1, 'a stale page can clean its address and keep the refresh guard with blocked storage');
+  vm.runInContext(`resetPageRefresh('codex')('${target}')`, context);
+  assert.equal(updates.length, 1, 'the cleaned history entry retains the guard');
+}
+
 async function checkSeo(base, stateDir) {
   async function read(route, type, status = 200) {
     const res = await fetch(base + route, { redirect: 'manual' });
@@ -155,6 +197,10 @@ async function checkSeo(base, stateDir) {
     assert.match(res.headers.get('content-type'), type, route);
     return res.text();
   }
+  const publicDir = path.join(__dirname, '../public');
+  const files = Object.fromEntries(['css/style.css', ...fs.readdirSync(path.join(publicDir, 'js'))
+    .filter(name => name.endsWith('.js')).map(name => 'js/' + name)].map(file =>
+    ['public/' + file, digest(fs.readFileSync(path.join(publicDir, file)))]));
   const titles = new Set();
   for (const route of routes) {
     const html = await read(route, /text\/html/);
@@ -165,10 +211,18 @@ async function checkSeo(base, stateDir) {
     assert.equal(root.lang, lang);
     assert.equal(root['data-tracker'], tracker);
     const { data } = await fetch(base + '/api/v1/status?tracker=' + tracker).then(res => res.json());
-    const signature = root['data-status'].replaceAll('&quot;', '"').replaceAll('&#39;', "'")
-      .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-    assert.deepEqual(JSON.parse(signature), [data.latest_reset?.id ?? null, data.scheduled_reset, data.active_watch]);
+    assert.match(data.content_version, /^[a-f0-9]{64}$/);
+    assert.equal(root['data-status'], data.content_version);
     assert.equal(root['data-latest-id'], data.latest_reset?.id || '');
+    for (const query of ['?_cv=' + data.content_version.slice(0, 16), '?_verify_release=fixture']) {
+      const bypass = await fetch(base + route + query, {redirect:'manual'});
+      assert.equal(bypass.status, 200);
+      assert.equal(bypass.headers.get('cache-control'), 'private, no-store');
+      assert.equal(bypass.headers.get('cloudflare-cdn-cache-control'), 'no-store');
+      const fresh = await bypass.text();
+      assert.equal(tags(fresh, 'html')[0]['data-status'], data.content_version);
+      assert.equal(tags(fresh, 'link').find(link => link.rel === 'canonical')?.href, base + route);
+    }
     assert.equal(tags(html, 'h1').length, 1, route);
     assert.match(html, new RegExp('<h1[^>]*>' + (agy ? 'AGY' : 'Codex') + ' Resets</h1>'));
     const nav = html.match(/<nav\b[^>]*class="tracker-switch"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
@@ -221,8 +275,12 @@ async function checkSeo(base, stateDir) {
     assert.ok(feed);
     assert.equal(new URL(feed.href, base).href, base + (agy ? '/agy' : '') + '/feed.xml');
     assert.ok(links.some(link => link.rel === 'preload' && link.href === '/fonts/baloo2.woff2'));
-    assert.ok(links.some(link => link.rel === 'stylesheet' && link.href === '/css/style.css'));
-    assert.ok(tags(html, 'script').some(script => script.src === '/js/app.js'));
+    for (const asset of checkPageAssets(html, base + route, files)) {
+      const res = await fetch(base + asset);
+      assert.equal(res.status, 200, asset);
+      assert.match(res.headers.get('content-type'), asset.startsWith('/css/') ? /text\/css/ : /javascript/);
+      assert.equal(digest(Buffer.from(await res.arrayBuffer())), files['public' + asset.split('?')[0]], asset);
+    }
     const structured = Array.from(head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
       match => JSON.parse(match[1]));
     assert.ok(structured.some(data => [data, ...(data['@graph'] || [])].some(node => node['@type'] === 'WebSite')));
@@ -236,6 +294,8 @@ async function checkSeo(base, stateDir) {
     checkPosts(html, [data.scheduled_reset || data.active_watch, ...resets].filter(Boolean), en, route);
   }
   checkTranslationFixtures(stateDir, base);
+  checkLegacyHistory();
+  checkBlockedRefreshStorage();
 
   assert.ok((await read('/robots.txt', /text\/plain/)).includes('Sitemap: ' + base + '/sitemap.xml'));
   const sitemap = await read('/sitemap.xml', /xml/);
@@ -261,7 +321,8 @@ async function checkSeo(base, stateDir) {
     assert.equal(res.status, 301, from);
     assert.equal(res.headers.get('location'), to, from);
   }
-  console.log('PASS: four localized SSR documents, tracker metadata, translations, mentioned times, RSS discovery, sitemap, robots, 404 and redirects');
+  console.log('PASS: four localized SSR documents, assets, cache bypass, legacy calendar, translations, RSS discovery, sitemap, robots, 404 and redirects');
 }
 
+delete process.env.DATA_DIR;
 withServer(checkSeo).catch(error => { console.error(error); process.exitCode = 1; });

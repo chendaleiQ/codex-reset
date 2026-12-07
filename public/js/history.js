@@ -22,7 +22,7 @@ const ResetHistory = (() => {
     let start = todayIndex - 29 * 7 * dayMs;
     const counts = new Map();
     for (const row of resets) {
-      const key = dateKey(row.announced_at, timeZone);
+      const key = dateKey(row.reset_at || row.announced_at, timeZone);
       counts.set(key, (counts.get(key) || 0) + 1);
       start = Math.min(start, Date.parse(key));
     }
@@ -66,13 +66,17 @@ const ResetHistory = (() => {
 
   function refresh(timeZone, now) {
     const history = document.querySelector('.history');
-    if (!history) return;
+    const list = document.querySelector('.log-list');
+    if (!history || !list) return;
     const zone = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
     const caption = history.querySelector('.caption');
     const label = timeZone ? caption.dataset.pt : caption.dataset.local;
     if (caption.textContent !== label) caption.textContent = label;
     if (history.dataset.zone === zone && history.dataset.today === dateKey(now, zone)) return;
-    const rows = Array.from(document.querySelectorAll('.log-list .when time'), el => ({announced_at:el.dateTime}));
+    const rows = Array.from(list.querySelectorAll('.reset'), el => ({
+      reset_at: el.dataset.resetAt || el.querySelector('.when time')?.dateTime,
+    }));
+    if (rows.some(row => !Number.isFinite(Date.parse(row.reset_at)))) return;
     const view = markup(rows, document.documentElement.lang, now, zone);
     history.querySelector('.heat-months').innerHTML = view.months;
     history.querySelector('.heat').innerHTML = view.cells;
