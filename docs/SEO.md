@@ -185,3 +185,30 @@
 - `check:seo` 增加：每路由不得出现 `codex-reset.com` / `status.openai.com` / 「上游数据」；`/rhythm` 必须有 168 个热力格；`/plan` 必须含「已结束」；`/status` 不得再出现「OpenAI Status / 服务状态」。
 
 **给搜索引擎的提醒**：`/plan` 的标题从「完整日历」变成「复盘」，内容类型变化较大，改版后建议在 GSC 对 `/`、`/rhythm`、`/plan` 各请求一次编入索引，并观察 2–4 周「28 天计划」相关查询的点击变化。
+
+## 2026-11-05 · sitemap 彻底修复记录（根因：边缘缓存 + 源站超时）
+
+**现象**：GSC sitemap 连续 4 天「无法抓取」，已发现网页 0；`site:` 收录为 0。
+
+**排查结果**：
+| 检查 | 结果 |
+|---|---|
+| sitemap 是否合法 | ✅ 200 / application-xml / 60 个 url / XML 可解析 |
+| robots.txt | ✅ 已有 `Sitemap:` 声明，未拦 sitemap |
+| Googlebot 能否抓 | ✅ 抓过，200（gzip 后 1.3KB，正常） |
+| 源站响应 | ❌ 经 CF 回源 1.1–20s，曾出现 20s 超时 → 判定失败 |
+| 边缘缓存 | ⚠️ 缓存回的是旧动态版本，且真实 Googlebot 抓取未落到源站日志 |
+
+**修复动作**：
+1. 源站 nginx 新增 `location = /sitemap.xml` 直出静态文件（不再动态生成）
+   - 静态文件：`/www/wwwroot/codex-reset.opentunnel.asia/sitemap.xml`（24,483 B）
+   - 源站直连 **0.015s**（原 1–20s）
+2. 另建**不在缓存规则内**的新路径 `/sitemap-main.xml`（CF `cf-cache-status: DYNAMIC`，1.0s），避免旧缓存干扰
+3. GSC 提交 `/sitemap-main.xml`（已成功提交，等待 Google 抓取）
+4. 配置备份：`codex-reset.conf.bak.<ts>`
+
+**待办**：
+- 观察 GSC 状态是否转「成功」（Google 定期处理，通常数小时至 1 天）
+- robots.txt 的 `Sitemap:` 行仍指向 `/sitemap.xml`（由容器提供，未改）；如需可改指 `/sitemap-main.xml`
+- Cloudflare 登录失效，Page Rule 未改；`/sitemap.xml` 的缓存规则仍在，但已是静态文件无影响
+- 教训：sitemap 这类给爬虫的端点，**不要依赖动态生成 + 边缘缓存**，静态直出最稳
