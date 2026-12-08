@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-06T13:35:53.863Z",
+ "updated_at": "2026-12-08T02:14:42.525Z",
  "timezone": "UTC",
  "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
  "events": [
@@ -1204,7 +1204,8 @@
      "span_zh": "明天上午 10 点（PST）前",
      "span_en": "tomorrow before 10am PST"
     }
-   ]
+   ],
+   "observed_at": "2026-10-23T17:40:51.000Z"
   },
   {
    "date": "2026-10-24",
@@ -1231,7 +1232,8 @@
      "span_zh": "最迟到太平洋标准时间（PST）午夜",
      "span_en": "By midnight PST"
     }
-   ]
+   ],
+   "observed_at": "2026-10-25T06:10:01.000Z"
   },
   {
    "date": "2026-10-25",
@@ -1246,7 +1248,8 @@
    "kind": "reset",
    "quote_zh": "第21天/ 好奇剩下的七天会发生什么。但今天是重置日。",
    "quote_en": null,
-   "mentioned_times": []
+   "mentioned_times": [],
+   "observed_at": "2026-10-26T06:08:46.000Z"
   },
   {
    "date": "2026-10-27",
@@ -1349,7 +1352,8 @@
      "span_zh": "明天下午 4 点左右（PST）",
      "span_en": "tomorrow around 4pm PST"
     }
-   ]
+   ],
+   "observed_at": "2026-12-02T04:46:02.000Z"
   },
   {
    "kind": "reset",
@@ -1364,7 +1368,8 @@
    "id": "r063",
    "quote_zh": "这次重置生效花的时间稍微久了些，但现在已全部完成。明天还会再重置一次。为了留点余地，就说当天结束前吧，不承诺具体几点。https://t.",
    "quote_en": null,
-   "mentioned_times": []
+   "mentioned_times": [],
+   "observed_at": "2026-12-03T07:27:55.000Z"
   }
  ]
 }
