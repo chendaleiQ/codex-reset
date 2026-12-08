@@ -118,6 +118,16 @@ async function checkHttp(base, stateDir) {
   }
   assert.ok((await (await request('/js/app.js', 200)).arrayBuffer()).byteLength < 5000, 'client fits the 5 KB budget');
   assert.equal(await (await request('/missing.png', 404)).text(), 'Not found');
+  for (const route of ['/__verify_missing_page', '/en/__verify_missing_page', '/missing.png']) {
+    const ordinary = await request(route, 404);
+    assert.equal(ordinary.headers.get('cache-control'), 'no-cache', route);
+    assert.equal(ordinary.headers.get('cloudflare-cdn-cache-control'), null, route);
+    await ordinary.text();
+    const probe = await request(route + '?_verify_release=fixture', 404);
+    assert.equal(probe.headers.get('cache-control'), 'private, no-store', route);
+    assert.equal(probe.headers.get('cloudflare-cdn-cache-control'), 'no-store', route);
+    await probe.text();
+  }
   await request('/%', 400);
   await request('/%E0%A4%A', 400);
   await request('/__health', 200);

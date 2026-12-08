@@ -57,7 +57,7 @@ function checkPosts(html, items, en, route) {
     const noteCount = mentions.length ? 1 : 0;
     assert.equal(rows.length, noteCount, name + ' separate time paragraph');
     const spans = tags(body, 'span');
-    for (const part of ['time-icon', 'time-values', 'time-caption']) {
+    for (const part of ['time-icon', 'time-values']) {
       assert.equal(spans.filter(span => span.class === part).length, noteCount, name + ' ' + part);
     }
     const clocks = tags(body, 'svg').filter(svg => svg.class?.split(/\s+/).includes('ico-clock'));
@@ -72,15 +72,14 @@ function checkPosts(html, items, en, route) {
       assert.ok(body.slice(lastCopy.index + lastCopy[0].length).trimStart().startsWith(rows[0][0]), name + ' placement after the copy');
       assert.equal(tags(rows[0][0], 'p')[0].role, 'note', name + ' semantic conversion note');
       const icon = timeHtml.match(/<span class="time-icon">\s*(<svg\b[\s\S]*?<\/svg>)\s*<\/span>/);
-      const values = timeHtml.match(/<span class="time-values">\s*<span class="time-caption">([^<]*)<\/span>([\s\S]*?)<\/span>/);
-      assert.ok(icon && values && icon.index < values.index, name + ' clock followed by caption and time values');
+      const values = timeHtml.match(/<span class="time-values">([\s\S]*?)<\/span>/);
+      assert.ok(icon && values && icon.index < values.index, name + ' clock followed by time values');
       const graphics = tags(icon[1], 'svg');
       assert.equal(graphics.length, 1, name + ' one clock');
       assert.ok(graphics[0].class?.split(/\s+/).includes('ico-clock'), name + ' clock icon');
       assert.equal(graphics[0]['aria-hidden'], 'true', name + ' decorative icon hidden from assistive technology');
-      assert.equal(values[1], en ? 'Time conversion' : '时间换算', name + ' localized caption');
       assert.equal(timeHtml.replace(icon[0], '').replace(values[0], '').trim(), '', name + ' no extra content outside the values');
-      const nonTime = values[2].replace(/<time\b[^>]*>[^<]*<\/time>/g, '').trim();
+      const nonTime = values[1].replace(/<time\b[^>]*>[^<]*<\/time>/g, '').trim();
       assert.match(nonTime, /^[·\s]*$/, name + ' time values without source phrases or secondary labels');
     }
     return timeHtml;
@@ -190,6 +189,158 @@ function checkBlockedRefreshStorage() {
   assert.equal(updates.length, 1, 'the cleaned history entry retains the guard');
 }
 
+function checkFluidAvailability() {
+  const source = fs.readFileSync(path.join(__dirname, '../public/js/fluid-cursor.js'), 'utf8');
+  for (const [fine, reduced, attempts] of [[false, false, []], [true, true, []], [true, false, ['webgl2', 'webgl']]]) {
+    const requested = [];
+    vm.runInNewContext(source, {
+      document: {
+        documentElement: {dataset: {tracker: 'codex'}}, hidden: false,
+        createElement: () => ({getContext: type => { requested.push(type); return null; }}),
+        addEventListener() {},
+      },
+      window: {addEventListener() {}},
+      matchMedia: query => ({matches: query === '(pointer: fine)' ? fine : reduced, addEventListener() {}}),
+      requestAnimationFrame() { assert.fail('Fluid animation should stay off'); },
+    });
+    assert.deepEqual(requested, attempts);
+  }
+}
+
+function checkFluidFailures() {
+  const source = fs.readFileSync(path.join(__dirname, '../public/js/fluid-cursor.js'), 'utf8');
+  for (const fault of ['webgl2-size', 'null-framebuffer', 'null-texture', 'lost-on-resize']) {
+    const requests = [], windowEvents = new Map(), frames = new Map();
+    let nextFrame = 0, loseOnResize = false;
+    const move = () => windowEvents.get('pointermove')({
+      pointerType: 'mouse', clientX: 20, clientY: 20, timeStamp: 100,
+    });
+    const tick = () => {
+      assert.equal(frames.size, 1, fault);
+      const [[id, callback]] = frames;
+      frames.delete(id);
+      callback(116);
+    };
+    function createCanvas() {
+      const listeners = new Map();
+      const canvas = {
+        listeners, clientWidth: 800, clientHeight: 600,
+        setAttribute() {},
+        addEventListener: (type, fn) => listeners.set(type, fn),
+        removeEventListener: type => listeners.delete(type),
+        remove() { this.attached = false; },
+        getContext(type) {
+          this.type = type;
+          requests.push(this);
+          return gl;
+        },
+      };
+      const textures = new Set(), framebuffers = new Set();
+      let framebuffer, width, sizedTargets = 0;
+      const gl = {
+        canvas, textures, framebuffers, draws: 0, defaultBinds: 0, lost: false, FRAMEBUFFER_COMPLETE: 1,
+        isContextLost: () => gl.lost,
+        getExtension: name => name === 'WEBGL_lose_context'
+          ? {loseContext() { gl.released = true; }} : {HALF_FLOAT_OES: 1},
+        getParameter: () => 4096,
+        getShaderPrecisionFormat: () => ({precision: 1}),
+        getShaderParameter: () => true,
+        ACTIVE_UNIFORMS: 'ACTIVE_UNIFORMS',
+        getProgramParameter: (_program, key) => key === gl.ACTIVE_UNIFORMS ? 0 : true,
+        createShader: () => ({}),
+        createProgram: () => ({}),
+        createBuffer: () => ({}),
+        createTexture() {
+          if (fault === 'null-texture') return null;
+          const texture = {};
+          textures.add(texture);
+          return texture;
+        },
+        deleteTexture: texture => textures.delete(texture),
+        createFramebuffer() {
+          if (fault === 'null-framebuffer') return null;
+          const target = {};
+          framebuffers.add(target);
+          return target;
+        },
+        deleteFramebuffer: target => framebuffers.delete(target),
+        bindFramebuffer(_kind, target) {
+          framebuffer = target;
+          if (target === null) gl.defaultBinds++;
+        },
+        texImage2D(_kind, _level, _internalFormat, w) { width = w; },
+        checkFramebufferStatus() {
+          assert.ok(framebuffers.has(framebuffer), 'checks only an allocated framebuffer');
+          if (width > 4) {
+            assert.ok(canvas.attached, 'real-sized targets use a laid-out canvas');
+            if (loseOnResize) {
+              gl.lost = true;
+              return 0;
+            }
+            if (++sizedTargets === 2 && fault === 'webgl2-size' && canvas.type === 'webgl2') return 0;
+          }
+          return gl.FRAMEBUFFER_COMPLETE;
+        },
+        drawArrays() { gl.draws++; },
+      };
+      for (const method of ['activeTexture', 'attachShader', 'bindAttribLocation', 'bindBuffer', 'bindTexture',
+        'bufferData', 'clear', 'clearColor', 'compileShader', 'deleteBuffer', 'deleteProgram', 'deleteShader',
+        'enableVertexAttribArray', 'framebufferTexture2D', 'linkProgram', 'shaderSource', 'texParameteri',
+        'uniform1f', 'uniform1i', 'uniform2f', 'uniform4f', 'useProgram', 'vertexAttribPointer', 'viewport']) {
+        gl[method] = () => {};
+      }
+      canvas.gl = gl;
+      return canvas;
+    }
+    vm.runInNewContext(source, {
+      document: {
+        documentElement: {dataset: {tracker: 'codex'}}, hidden: false,
+        createElement: createCanvas, addEventListener() {},
+        body: {prepend(canvas) { canvas.attached = true; }},
+      },
+      window: {addEventListener: (type, fn) => windowEvents.set(type, fn)},
+      matchMedia: query => ({matches: query === '(pointer: fine)', addEventListener() {}}),
+      performance: {now: () => 100},
+      requestAnimationFrame(callback) { frames.set(++nextFrame, callback); return nextFrame; },
+      cancelAnimationFrame: id => frames.delete(id),
+    });
+    assert.deepEqual(requests.map(canvas => canvas.type), fault === 'lost-on-resize' ? ['webgl2'] : ['webgl2', 'webgl'], fault);
+    if (fault !== 'lost-on-resize') {
+      const failed = fault === 'webgl2-size' ? requests.slice(0, 1) : requests;
+      for (const canvas of failed) {
+        assert.equal(canvas.gl.draws, 0, fault);
+        assert.equal(canvas.gl.defaultBinds, 0, fault);
+        assert.equal(canvas.gl.textures.size, 0, fault);
+        assert.equal(canvas.gl.framebuffers.size, 0, fault);
+        assert.ok(canvas.gl.released && !canvas.attached, fault);
+      }
+    }
+    move();
+    if (fault.startsWith('null-')) {
+      assert.equal(frames.size, 0, fault);
+      continue;
+    }
+    const canvas = requests.at(-1);
+    if (fault === 'lost-on-resize') {
+      loseOnResize = true;
+      canvas.clientWidth = 1000;
+      tick();
+      assert.equal(canvas.gl.draws, 0);
+      assert.equal(frames.size, 0);
+      assert.ok(canvas.attached);
+      let prevented = false;
+      canvas.listeners.get('webglcontextlost')({preventDefault() { prevented = true; }});
+      assert.ok(prevented);
+      loseOnResize = canvas.gl.lost = false;
+      canvas.listeners.get('webglcontextrestored')();
+      assert.equal(canvas.hidden, false);
+    }
+    if (fault === 'lost-on-resize') move();
+    tick();
+    assert.ok(canvas.gl.draws > 0, fault);
+  }
+}
+
 async function checkSeo(base, stateDir) {
   async function read(route, type, status = 200) {
     const res = await fetch(base + route, { redirect: 'manual' });
@@ -296,6 +447,8 @@ async function checkSeo(base, stateDir) {
   checkTranslationFixtures(stateDir, base);
   checkLegacyHistory();
   checkBlockedRefreshStorage();
+  checkFluidAvailability();
+  checkFluidFailures();
 
   assert.ok((await read('/robots.txt', /text\/plain/)).includes('Sitemap: ' + base + '/sitemap.xml'));
   const sitemap = await read('/sitemap.xml', /xml/);
@@ -309,7 +462,11 @@ async function checkSeo(base, stateDir) {
     const res = await fetch(base + route);
     assert.equal(res.status, 404);
     assert.equal(res.headers.get('x-robots-tag'), 'noindex');
-    const meta = tags(await res.text(), 'meta');
+    const html = await res.text();
+    const cursor = '/js/fluid-cursor.js';
+    assert.deepEqual(tags(html, 'script').map(tag => tag.src).filter(Boolean),
+      [`${cursor}?v=${files['public' + cursor].slice(0, 16)}`], route + ' versioned cursor effect');
+    const meta = tags(html, 'meta');
     assert.ok(meta.some(tag => tag.name === 'robots' && tag.content === 'noindex'));
     checkTheme(meta, false);
   }

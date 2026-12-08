@@ -126,15 +126,16 @@ const server = http.createServer(async (req, res) => {
     } else if (pathname !== clean && pathname !== '/en/') redirect = url.pathname.replace(/\/+$/, '');
     if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect });
 
+    const noStore = { 'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': 'no-store' };
+    const verifyHeaders = url.searchParams.has('_verify_release') ? noStore : {};
     if (['/', '/agy', '/en/', '/en/agy'].includes(pathname)) {
-      const bypassCache = url.searchParams.has('_cv') || url.searchParams.has('_verify_release');
       return send(200, mime['.html'], seo.renderDocument({
         origin, tracker: pathname.endsWith('/agy') ? 'agy' : 'codex',
         locale: pathname.startsWith('/en/') ? 'en' : 'zh-CN', releaseId: release?.id,
-      }), bypassCache ? {'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': 'no-store'} : {});
+      }), url.searchParams.has('_cv') ? noStore : verifyHeaders);
     }
     if (!path.extname(pathname)) {
-      return send(404, mime['.html'], seo.notFoundDocument({ origin, pathname }), { 'x-robots-tag': 'noindex' });
+      return send(404, mime['.html'], seo.notFoundDocument({ origin, pathname }), { 'x-robots-tag': 'noindex', ...verifyHeaders });
     }
     const file = path.resolve(publicDir, '.' + pathname);
     if (file.startsWith(publicDir + path.sep)) {
@@ -146,7 +147,7 @@ const server = http.createServer(async (req, res) => {
         if (!['ENOENT', 'ENOTDIR', 'EISDIR'].includes(err.code)) throw err;
       }
     }
-    return send(404, mime['.txt'], 'Not found');
+    return send(404, mime['.txt'], 'Not found', verifyHeaders);
   } catch (err) {
     if (!err.status) console.error(err);
     return json(err.status || 500, { error: err.status ? err.code || err.message : 'internal_error' });

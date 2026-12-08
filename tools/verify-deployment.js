@@ -10,6 +10,8 @@ const fs = require('node:fs');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const PAGE_ROUTES = ['/', '/agy', '/en/', '/en/agy'];
+const FLUID_CURSOR_FILE = 'public/js/fluid-cursor.js';
+const NOT_FOUND_ROUTES = ['/__verify_missing_page', '/en/__verify_missing_page'];
 const assetRoute = (route, hash) => `${route}?v=${hash.slice(0, 16)}`;
 const validVersion = version => typeof version === 'string' && /^[0-9a-f]{64}$/.test(version);
 
@@ -33,9 +35,9 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   const pageRelease = manifest.schema_version >= 2;
   // The first live-ledger packages had content versions and script hashes before manifest versioning.
   const liveLedger = pageRelease || Boolean(manifest.files['lib/data-store.js']);
-  async function get(route, headers) {
+  async function get(route, headers, status = 200) {
     const response = await fetch(new URL(route, base), { signal: AbortSignal.timeout(20_000), cache: 'no-store', redirect: 'manual', headers });
-    assert.equal(response.status, 200, `${route}: HTTP ${response.status}`);
+    assert.equal(response.status, status, `${route}: HTTP ${response.status}`);
     return response;
   }
 
@@ -88,6 +90,20 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   const sitemap = await get('/sitemap.xml');
   assert.match(sitemap.headers.get('content-type') || '', /xml/);
   assert.match(await sitemap.text(), /<urlset/);
+
+  if (manifest.files[FLUID_CURSOR_FILE]) {
+    const files = {
+      [FLUID_CURSOR_FILE]: manifest.files[FLUID_CURSOR_FILE],
+      'public/css/style.css': manifest.files['public/css/style.css'],
+    };
+    for (const route of NOT_FOUND_ROUTES) {
+      const url = new URL(route, base);
+      url.searchParams.set('_verify_release', `${manifest.id}-${crypto.randomUUID()}`);
+      const response = await get(url, { 'cache-control': 'no-cache' }, 404);
+      assert.match(response.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i, `${route}: missing no-store cache directive`);
+      checkPageAssets(await response.text(), url, files);
+    }
+  }
 
   for (const [tracker, minimum] of [['codex', 50], ['agy', 10]]) {
     const feed = await get(tracker === 'agy' ? '/agy/feed.xml' : '/feed.xml');

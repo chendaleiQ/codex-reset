@@ -66,6 +66,11 @@
 }
 * {box-sizing:border-box}
 body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
+.fluid-cursor {position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:multiply}
+:root[data-theme=dark] .fluid-cursor {mix-blend-mode:normal;opacity:.72}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme=light]) .fluid-cursor {mix-blend-mode:normal;opacity:.72}
+}
 ::selection {color:var(--on-tile);background:var(--sun)}
 main {max-width:880px;margin:0 auto;padding:0 24px 72px}
 a {color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.3em}
@@ -188,15 +193,14 @@ h2 {font-size:24px}
 .orig-toggle summary:hover {color:var(--accent)}
 .orig-text {margin-top:6px;padding:8px 11px;border-left:3px solid var(--accent);background:var(--paper);border-radius:6px;white-space:pre-line;font-size:13.5px;color:var(--ink-2)}
 .time-mentions {
-  display:grid;grid-template-columns:42px minmax(0,1fr);width:fit-content;max-width:100%;
+  display:flex;align-items:center;width:fit-content;max-width:100%;
   margin:14px 0 12px;border:var(--border);border-radius:10px;overflow:hidden;
   background:var(--paper);background:color-mix(in srgb,var(--accent) 9%,var(--card));
   color:var(--ink);box-shadow:2px 2px 0 var(--shadow-ink)
 }
-.time-icon {display:grid;place-items:center;background:var(--accent);color:var(--on-accent);border-right:var(--border)}
+.time-icon {display:grid;place-items:center;align-self:stretch;flex:0 0 42px;background:var(--accent);color:var(--on-accent);border-right:var(--border)}
 .time-icon svg {width:24px;height:24px;stroke-width:2}
-.time-values {display:grid;gap:3px;min-width:0;padding:8px 14px}
-.time-caption {color:var(--accent);font:700 12px/1.25 var(--font-body)}
+.time-values {display:flex;flex-direction:column;gap:3px;min-width:0;padding:7px 14px}
 .time-values time {font:700 17px/1.4 var(--font-body);font-variant-numeric:tabular-nums}
 .time-values time+time {margin-top:2px;padding-top:5px;border-top:1px dashed var(--ink-3)}
 .watch-card .orig-text {background:var(--card);color:var(--ink)}
@@ -244,9 +248,9 @@ footer p+p {margin-top:7px}
   .reset {gap:10px}
   .log-avatar {width:32px;height:32px}
   .bubble {padding:12px}
-  .time-mentions {grid-template-columns:34px minmax(0,1fr)}
+  .time-icon {flex-basis:34px}
   .time-icon svg {width:21px;height:21px}
-  .time-values {padding:7px 10px}
+  .time-values {padding:6px 10px}
   .time-values time {font-size:16px}
 }
 @media (max-width:420px) {

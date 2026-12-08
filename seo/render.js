@@ -20,8 +20,9 @@ function versionedAsset(url) {
   const version = createHash('sha256').update(readFileSync(join(__dirname, '../public', url))).digest('hex').slice(0, 16);
   return `${url}?v=${version}`;
 }
+const cursorScript = `<script defer src="${versionedAsset('/js/fluid-cursor.js')}"></script>`;
 const scripts = ['time-format', 'history', 'post-text', 'page-refresh', 'app']
-  .map(name => `<script defer src="${versionedAsset(`/js/${name}.js`)}"></script>`).join('\n');
+  .map(name => `<script defer src="${versionedAsset(`/js/${name}.js`)}"></script>`).concat(cursorScript).join('\n');
 const stylesheet = versionedAsset('/css/style.css');
 
 const locales = ['zh-CN', 'en'];
@@ -157,7 +158,7 @@ function localizedPost(item, time, t) {
     + (post.originalNote ? `<p class="orig-text"><b>${t('备注原文','Original note')}</b> ${esc(post.originalNote)}</p>` : '');
   return {
     text:esc(post.text), note:post.note ? `<p class="note-line">${esc(post.note)}</p>` : '',
-    extra:post.extra.length ? `<p class="time-mentions" role="note"><span class="time-icon">${icon('clock')}</span><span class="time-values"><span class="time-caption">${t('时间换算','Time conversion')}</span> ${post.extra.join('\n')}</span></p>` : '',
+    extra:post.extra.length ? `<p class="time-mentions" role="note"><span class="time-icon">${icon('clock')}</span><span class="time-values">${post.extra.join('\n')}</span></p>` : '',
     original:originals ? `<details class="orig-toggle"><summary>${t('查看原文','Show original')}</summary>${originals}</details>` : '',
   };
 }
@@ -247,7 +248,7 @@ ${announcements(data,time,t)}
 
 function notFoundDocument({pathname}) {
   const en = pathname.startsWith('/en/');
-  return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${stylesheet}"></head>
+  return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${stylesheet}">${cursorScript}</head>
 <body><main><section class="plain"><h1>404 · ${en ? 'Page not found' : '页面不存在'}</h1><p>${en ? 'Choose a tracker to see the latest reset.' : '选择一个追踪器，查看最近一次配额重置。'}</p><nav><a href="/">Codex Resets</a> · <a href="/agy">AGY Resets</a></nav></section></main></body></html>`;
 }
 

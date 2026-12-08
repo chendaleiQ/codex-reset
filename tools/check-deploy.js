@@ -4,8 +4,9 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 const { verifyDeployment } = require('./verify-deployment');
 
+const cursorScript = '/js/fluid-cursor.js';
 const assets = {
-  '/js/app.js': '/* fixture */', '/js/history.js': '/* fixture history */',
+  '/js/app.js': '/* fixture */', '/js/history.js': '/* fixture history */', [cursorScript]: '/* fixture fluid cursor */',
   '/css/style.css': 'body{}', '/fonts/baloo2.woff2': 'fixture font',
   '/icon-codex.svg': '<svg><title>Codex</title></svg>', '/icon-agy.svg': '<svg><title>AGY</title></svg>',
 };
@@ -17,7 +18,7 @@ const manifest = {
 const contentVersion = tracker => (tracker === 'agy' ? 'd' : 'e').repeat(64);
 const startedAt = '2026-12-01T12:00:00.000Z';
 const checkedAt = '2026-12-01T12:01:00.000Z';
-const pageNonces = new Set();
+const pageNonces = new Set(), missingPageNonces = new Set();
 let fault, codexStatusReads = 0;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -31,7 +32,7 @@ const server = http.createServer((req, res) => {
       codex: {last_success_at: checkedAt}, agy: {last_success_at: fault === 'stale-ingest' ? '2026-12-01T11:59:00Z' : checkedAt},
     }}));
   }
-  if (fault === 'script-error' && pathname === '/js/history.js') { res.writeHead(404); return res.end(); }
+  if (fault === 'script-error' && pathname === cursorScript) { res.writeHead(404); return res.end(); }
   if (Object.hasOwn(assets, pathname)) return res.end(fault === 'stale-asset' ? 'outdated' : assets[pathname]);
   if (pathname === '/robots.txt') {
     res.setHeader('content-type', 'text/plain');
@@ -62,6 +63,20 @@ const server = http.createServer((req, res) => {
       : fault === 'missing-status-data' ? undefined : content_version;
     return res.end(JSON.stringify({ data, meta: {content_version} }));
   }
+  if (['/__verify_missing_page', '/en/__verify_missing_page'].includes(pathname)) {
+    const hash = fault === 'stale-404-script' && pathname.startsWith('/en/') ? '1'.repeat(16) : manifest.files['public' + cursorScript].slice(0, 16);
+    const css = manifest.files['public/css/style.css'].slice(0, 16);
+    const nonce = url.searchParams.get('_verify_release');
+    if (nonce?.startsWith(manifest.id + '-') && !missingPageNonces.has(nonce) && req.headers['cache-control'] === 'no-cache') {
+      missingPageNonces.add(nonce);
+      if (fault !== 'cacheable-404' || !pathname.startsWith('/en/')) {
+        res.setHeader('cache-control', 'private, no-store');
+        res.setHeader('cloudflare-cdn-cache-control', 'no-store');
+      }
+    }
+    res.writeHead(404);
+    return res.end(`<link rel="stylesheet" href="/css/style.css?v=${css}"><script src="${cursorScript}?v=${hash}"></script>`);
+  }
   if (['/', '/agy', '/en/', '/en/agy'].includes(pathname)) {
     if (pathname === '/en/agy' && fault === 'http-error') { res.writeHead(502); return res.end(); }
     const tracker = pathname.endsWith('/agy') ? 'agy' : 'codex';
@@ -70,8 +85,10 @@ const server = http.createServer((req, res) => {
     if (fresh) pageNonces.add(nonce);
     const release = fresh && fault !== 'stale-release' ? manifest.id : 'previous-release';
     const version = fault === 'stale-page-version' ? '1'.repeat(64) : contentVersion(tracker);
-    const scripts = ['/js/app.js', '/js/history.js'].map(asset => {
-      const hash = fault === 'stale-script' && asset.endsWith('/history.js') ? '1'.repeat(16) : manifest.files['public' + asset].slice(0, 16);
+    const scriptPaths = ['/js/app.js', '/js/history.js'];
+    if (fault !== 'legacy' && fault !== 'pre-schema') scriptPaths.push(cursorScript);
+    const scripts = scriptPaths.map(asset => {
+      const hash = fault === 'stale-script' && asset === cursorScript ? '1'.repeat(16) : manifest.files['public' + asset].slice(0, 16);
       return `<script src="${asset}${fault === 'legacy' ? '' : '?v=' + hash}"></script>`;
     }).join('');
     const css = fault === 'legacy' || fault === 'pre-schema' || fault === 'unversioned-css' ? '' : '?v=' + manifest.files['public/css/style.css'].slice(0, 16);
@@ -87,12 +104,14 @@ server.listen(0, '127.0.0.1', async () => {
     const base = `http://127.0.0.1:${server.address().port}`;
     assert.equal((await verifyDeployment(manifest, base, {ingestSince:startedAt})).id, manifest.id);
     assert.equal(pageNonces.size, 4, 'all localized pages bypass the simulated edge cache');
+    assert.equal(missingPageNonces.size, 2, 'both missing-page probes bypass the simulated edge cache');
     fault = 'stale-ingest';
     await assert.rejects(verifyDeployment(manifest, base, {ingestSince:startedAt}), /agy: no successful collection since/);
     fault = 'changing-ledger';
     assert.equal((await verifyDeployment(manifest, base)).id, manifest.id);
     assert.equal(codexStatusReads, 2, 'a collection between API requests is retried');
-    const {schema_version, ...priorManifest} = manifest;
+    const {schema_version, ...priorManifest} = {...manifest, files:{...manifest.files}};
+    delete priorManifest.files['public' + cursorScript];
     fault = 'pre-schema';
     assert.equal((await verifyDeployment(priorManifest, base)).id, manifest.id);
     const legacy = {...priorManifest, files:{...priorManifest.files}};
@@ -109,7 +128,9 @@ server.listen(0, '127.0.0.1', async () => {
       ['old-commit', /commit mismatch/], ['dirty', /dirty mismatch/], ['wrong-release', /id mismatch/],
       ['stale-asset', /content mismatch/], ['empty-agy', /agy: missing reset history/],
       ['stale-release', /stale HTML release/], ['stale-page-version', /HTML content version does not match/],
-      ['stale-script', /versioned local scripts/], ['script-error', /history\.js.*HTTP 404/], ['unversioned-css', /stylesheet reference/],
+      ['stale-script', /versioned local scripts/], ['script-error', /fluid-cursor\.js.*HTTP 404/], ['unversioned-css', /stylesheet reference/],
+      ['stale-404-script', /\/en\/__verify_missing_page: versioned local scripts/],
+      ['cacheable-404', /\/en\/__verify_missing_page: missing no-store cache directive/],
       ['missing-versions', /both endpoints at the same content version/], ['malformed-versions', /both endpoints at the same content version/],
       ['stale-status-data', /both endpoints at the same content version/], ['missing-status-data', /both endpoints at the same content version/],
       ['empty-codex', /codex: missing reset history/], ['empty-rss', /empty RSS/],
