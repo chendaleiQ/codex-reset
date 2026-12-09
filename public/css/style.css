@@ -112,7 +112,7 @@ h2 {font-size:24px}
 .lang-menu summary {list-style:none}
 .lang-menu summary::-webkit-details-marker {display:none}
 .lang-pop {position:absolute;top:calc(100% + 8px);right:0;z-index:4;min-width:122px;background:var(--card);border:var(--border);border-radius:12px;box-shadow:var(--shadow);padding:4px}
-.lang-pop a {display:block;padding:7px 10px;border-radius:7px;text-decoration:none;font-size:14px}
+.lang-pop a {display:block;padding:7px 10px;border-radius:7px;text-align:start;text-decoration:none;font-size:14px;white-space:nowrap}
 .lang-pop a[aria-current=page],.lang-pop a:hover {background:var(--sun);color:var(--on-tile)}
 .explainer {max-width:58ch;margin:14px 0 16px;color:var(--ink-2);font-size:17px}
 .toolbar {align-items:flex-start;justify-content:space-between;gap:10px 20px;margin-bottom:28px;flex-wrap:wrap}

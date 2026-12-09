@@ -26,8 +26,32 @@ function checkTheme(meta, agy) {
 function checkEnglish(html, route) {
   // Source text can be in any language, including on records awaiting translation.
   const chrome = html.replace(/<([a-z]+)\b[^>]*class="(?:quote|note-line|orig-text)"[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<a\b[^>]*\blang="zh-CN"[^>]*>简体中文<\/a>/g, '')
     .replace(/ data-status="[^"]*"/g, '');
   assert.doesNotMatch(chrome, /\p{Script=Han}/u, 'Chinese text on ' + route);
+}
+
+function checkLanguages(html, route) {
+  const menu = html.match(/<details class="lang-menu">([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(menu, route + ' language menu');
+  assert.equal(tags(menu, 'summary')[0]?.['aria-label'], route.startsWith('/en/') ? 'Choose language' : '选择语言');
+  const trackerPage = routes.includes(route);
+  const trackerPath = trackerPage ? route.split('/').at(-1) : '';
+  for (const name of trackerPage ? ['lang-pop', 'footer-langs'] : ['lang-pop']) {
+    const markup = name === 'lang-pop' ? menu : html;
+    const nav = markup.match(new RegExp(`<nav class="${name}"[^>]*>([\\s\\S]*?)</nav>`))?.[1];
+    const label = `${route} ${name}`;
+    assert.ok(nav, label);
+    const links = [...nav.matchAll(/<a\b[^>]*>([^<]*)<\/a>/g)].map(([anchor, text]) => ({
+      ...tags(anchor, 'a')[0], text,
+    }));
+    assert.deepEqual(links.map(({href, hreflang, lang, text}) => [href, hreflang, lang, text]), [
+      ['/' + trackerPath, 'zh-CN', 'zh-CN', '简体中文'],
+      ['/en/' + trackerPath, 'en', 'en', 'English'],
+    ], label);
+    assert.deepEqual(links.filter(link => link['aria-current'] === 'page').map(link => link.href),
+      trackerPage ? [route] : [], label);
+  }
 }
 
 function checkPosts(html, items, en, route) {
@@ -376,6 +400,7 @@ async function checkSeo(base, stateDir) {
     }
     assert.equal(tags(html, 'h1').length, 1, route);
     assert.match(html, new RegExp('<h1[^>]*>' + (agy ? 'AGY' : 'Codex') + ' Resets</h1>'));
+    checkLanguages(html, route);
     const nav = html.match(/<nav\b[^>]*class="tracker-switch"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(nav, route + ' tracker switch');
     assert.equal(tags(html, 'img').find(img => img.class === 'brand-mark')?.src, '/icon-' + tracker + '.svg');
@@ -463,6 +488,7 @@ async function checkSeo(base, stateDir) {
     assert.equal(res.status, 404);
     assert.equal(res.headers.get('x-robots-tag'), 'noindex');
     const html = await res.text();
+    checkLanguages(html, route);
     const cursor = '/js/fluid-cursor.js';
     assert.deepEqual(tags(html, 'script').map(tag => tag.src).filter(Boolean),
       [`${cursor}?v=${files['public' + cursor].slice(0, 16)}`], route + ' versioned cursor effect');

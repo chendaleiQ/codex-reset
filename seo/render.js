@@ -25,7 +25,8 @@ const scripts = ['time-format', 'history', 'post-text', 'page-refresh', 'app']
   .map(name => `<script defer src="${versionedAsset(`/js/${name}.js`)}"></script>`).concat(cursorScript).join('\n');
 const stylesheet = versionedAsset('/css/style.css');
 
-const locales = ['zh-CN', 'en'];
+const languageNames = {'zh-CN': '简体中文', en: 'English'};
+const locales = Object.keys(languageNames);
 const trackersMeta = {
   codex: {name: 'Codex Resets', light: '#eef0ff', dark: '#161626', mask: '#5152ce'},
   agy: {name: 'AGY Resets', light: '#fff8e9', dark: '#211f19', mask: '#137454'},
@@ -56,8 +57,11 @@ function icon(name) {
 }
 
 function languages(id, locale, separator) {
-  const chinese = locale === 'en' ? 'Simplified Chinese' : '简体中文';
-  return locales.map(lang => `<a href="${route(id, lang)}" hreflang="${lang}" lang="${lang === 'en' ? 'en' : locale}"${current(locale === lang)}>${lang === 'en' ? 'English' : chinese}</a>`).join(separator);
+  return locales.map(lang => `<a href="${route(id, lang)}" hreflang="${lang}" lang="${lang}"${current(locale === lang)}>${languageNames[lang]}</a>`).join(separator);
+}
+
+function languageMenu(id, t, locale) {
+  return `<details class="lang-menu"><summary class="icon-btn" aria-label="${t('选择语言','Choose language')}">${icon('globe')}</summary><nav class="lang-pop" aria-label="${t('语言','Language')}">${languages(id,locale,'')}</nav></details>`;
 }
 
 function webManifest(id, locale) {
@@ -222,7 +226,7 @@ function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) 
 <body><main><header class="masthead">
 <a class="brand" href="${route(tracker, locale)}"><img class="brand-mark" src="/icon-${tracker}.svg" width="48" height="48" alt=""><h1>${name}</h1></a>
 <div class="masthead-side"><nav class="tracker-switch" aria-label="${t('选择追踪器','Select tracker')}">${TRACKER_IDS.map(id => `<a href="${route(id,locale)}"${current(id === tracker)}><img class="sw-ico" src="/icon-${id}.svg" width="16" height="16" alt=""><span>${id === 'codex' ? 'Codex' : 'AGY'}</span></a>`).join('')}</nav>
-<div class="masthead-icons"><details class="lang-menu"><summary class="icon-btn" aria-label="${t('选择语言','Choose language')}">${icon('globe')}</summary><nav class="lang-pop" aria-label="${t('语言','Language')}">${languages(tracker,locale,'')}</nav></details>
+<div class="masthead-icons">${languageMenu(tracker,t,locale)}
 <a class="icon-btn" href="${profile}" target="_blank" rel="noopener" aria-label="${t('在 X 上关注','Follow on X')} @${author}">${icon('x')}</a>
 <button class="icon-btn" type="button" data-role="theme" aria-label="${t('切换主题','Toggle theme')}">${icon('moon')}${icon('sun')}</button></div></div></header>
 <p class="explainer">${t(`我们替你盯着 ${authorLink}${agy ? ' 和 Antigravity 团队' : ''} 的 ${model} 配额重置公告。`, `We watch ${authorLink}${agy ? ' and the Antigravity team' : ''} for ${model} quota reset announcements.`)}</p>
@@ -248,8 +252,10 @@ ${announcements(data,time,t)}
 
 function notFoundDocument({pathname}) {
   const en = pathname.startsWith('/en/');
+  const t = (zh, english) => en ? english : zh;
   return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${stylesheet}">${cursorScript}</head>
-<body><main><section class="plain"><h1>404 · ${en ? 'Page not found' : '页面不存在'}</h1><p>${en ? 'Choose a tracker to see the latest reset.' : '选择一个追踪器，查看最近一次配额重置。'}</p><nav><a href="/">Codex Resets</a> · <a href="/agy">AGY Resets</a></nav></section></main></body></html>`;
+<body><main><header class="masthead"><div class="masthead-side"><div class="masthead-icons">${languageMenu('codex',t)}</div></div></header>
+<section class="plain"><h1>404 · ${en ? 'Page not found' : '页面不存在'}</h1><p>${en ? 'Choose a tracker to see the latest reset.' : '选择一个追踪器，查看最近一次配额重置。'}</p><nav><a href="/">Codex Resets</a> · <a href="/agy">AGY Resets</a></nav></section></main></body></html>`;
 }
 
 const robotsTxt = origin => `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`;
