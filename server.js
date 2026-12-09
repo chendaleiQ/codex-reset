@@ -6,8 +6,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const trackers = require('./lib/trackers');
-const {initializeDataDir} = require('./lib/data-store');
+const {initializeDataDir, dataFile} = require('./lib/data-store');
 const pleas = require('./lib/pleas');
+const {topics, timeline, guide} = require('./seo/topics');
 const seo = require('./seo/render');
 
 const publicDir = path.join(__dirname, 'public');
@@ -54,6 +55,29 @@ async function readObject(req) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw Error();
     return obj;
   } catch { throw bad(400, 'invalid_json'); }
+}
+
+// Ingestion replaces ledger files atomically. Unchanged ledgers only need a stat.
+const sitemapDates = new Map();
+async function sitemapDate(id) {
+  const file = dataFile(id === 'codex' ? 'ledger.json' : id + '-ledger.json');
+  const cached = sitemapDates.get(id);
+  try {
+    const stat = await fs.promises.stat(file, {bigint:true});
+    const key = [stat.ino, stat.mtimeNs, stat.size].join('/');
+    if (cached?.key === key) return cached.date;
+    const ledger = JSON.parse(await fs.promises.readFile(file, 'utf8'));
+    const modified = ledger.content_modified_at ?? ledger.updated_at;
+    const day = typeof modified === 'string' && modified.match(/^(\d{4}-\d{2}-\d{2})(?:T|$)/)?.[1];
+    if (day && new Date(day).toISOString().slice(0, 10) === day) {
+      const date = new Date(modified).toISOString().split('T')[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        sitemapDates.set(id, {key, date});
+        return date;
+      }
+    }
+  } catch { /* Missing or malformed ledgers keep their last valid date. */ }
+  return cached?.date;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -104,33 +128,46 @@ const server = http.createServer(async (req, res) => {
       return json(200, trackers.resetsPayload(id, { includeBanked: url.searchParams.get('include_banked') === '1' }));
     }
 
-    const manifest = pathname.match(/^\/(en\/)?(agy\/)?site\.webmanifest$/);
+    const manifest = pathname.match(/^\/(en\/)?(?:(agy|claude)\/)?site\.webmanifest$/);
     if (manifest) {
-      const data = seo.webManifest(manifest[2] ? 'agy' : 'codex', manifest[1] ? 'en' : 'zh-CN');
+      const data = seo.webManifest(manifest[2] || 'codex', manifest[1] ? 'en' : 'zh-CN');
       return send(200, mime['.webmanifest'], JSON.stringify(data));
     }
-    if (pathname === '/feed.xml' || pathname === '/agy/feed.xml') {
-      const tracker = pathname === '/feed.xml' ? 'codex' : 'agy';
+    const rss = pathname.match(/^\/(?:(agy|claude)\/)?feed\.xml$/);
+    if (rss) {
+      const tracker = rss[1] || 'codex';
       return send(200, 'application/rss+xml; charset=utf-8', seo.rssXml({ origin, tracker }));
     }
     if (pathname === '/robots.txt') return send(200, mime['.txt'], seo.robotsTxt(origin));
     if (pathname === '/llms.txt') return send(200, mime['.txt'], seo.llmsTxt(origin));
-    if (pathname === '/sitemap.xml') return send(200, 'application/xml; charset=utf-8', seo.sitemapXml(origin));
+    if (pathname === '/sitemap.xml' || pathname === '/sitemap-main.xml') {
+      const dates = await Promise.all(trackers.TRACKER_IDS.map(async id => [id, await sitemapDate(id)]));
+      return send(200, 'application/xml; charset=utf-8', seo.sitemapXml(origin, Object.fromEntries(dates)), {'cache-control':'public, max-age=300'});
+    }
 
     let redirect;
     const clean = pathname.replace(/\/+$/, '') || '/';
-    if (['/index.html', '/codex'].includes(clean)) redirect = '/';
+    const english = clean.startsWith('/en/');
+    const slug = clean.replace(/^\/(?:en\/)?/, '');
+    const prefix = english ? '/en/' : '/';
+    if (slug === 'archive' || slug.startsWith('archive/')) redirect = prefix + timeline;
+    else if ((slug === 'guide' || slug.startsWith('guide/')) && !topics.includes(slug)) redirect = prefix + guide;
+    else if (['/index.html', '/codex'].includes(clean)) redirect = '/';
     else if (['/en', '/en/codex'].includes(clean) && pathname !== '/en/') redirect = '/en/';
-    else if (/^\/(en\/)?(rhythm|timeline|status|vigil|plan|about|archive(?:\/.*)?|guide(?:\/.*)?)$/.test(clean)) {
+    else if (/^\/(en\/)?(rhythm|status|vigil|plan|about)$/.test(clean)) {
       redirect = clean.startsWith('/en/') ? '/en/' : '/';
     } else if (pathname !== clean && pathname !== '/en/') redirect = url.pathname.replace(/\/+$/, '');
     if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect });
 
     const noStore = { 'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': 'no-store' };
     const verifyHeaders = url.searchParams.has('_verify_release') ? noStore : {};
-    if (['/', '/agy', '/en/', '/en/agy'].includes(pathname)) {
+    if (topics.includes(slug)) return send(200, mime['.html'], seo.renderTopic({
+      origin, page:slug, locale:english ? 'en' : 'zh-CN', releaseId:release?.id,
+    }), verifyHeaders);
+    const page = pathname.match(/^\/(?:en\/)?(agy|claude)?$/);
+    if (page) {
       return send(200, mime['.html'], seo.renderDocument({
-        origin, tracker: pathname.endsWith('/agy') ? 'agy' : 'codex',
+        origin, tracker: page[1] || 'codex',
         locale: pathname.startsWith('/en/') ? 'en' : 'zh-CN', releaseId: release?.id,
       }), url.searchParams.has('_cv') ? noStore : verifyHeaders);
     }

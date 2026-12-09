@@ -42,7 +42,7 @@ fi
 trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 
 # Require a clean index so the automatic commit cannot include unrelated changes.
-if ! git diff --quiet || ! git diff --cached --quiet || [ -n "$(git ls-files --others --exclude-standard -- data/agy-ledger.json)" ]; then
+if ! git diff --quiet || ! git diff --cached --quiet || [ -n "$(git ls-files --others --exclude-standard -- data/agy-ledger.json data/claude-ledger.json)" ]; then
   echo "$LOG_PREFIX working tree is dirty; refusing to commit data automatically"
   notify_failure "工作区有未提交修改，跳过自动同步"
   exit 1
@@ -53,7 +53,7 @@ git pull --rebase --quiet
 ingest_status=0
 DATA_DIR="$REPO/data" "$NODE_BIN" tools/ingest.js --apply "$@" || ingest_status=$?
 
-files=(data/ledger.json data/meta.json)
+files=(data/ledger.json data/meta.json data/claude-ledger.json)
 if [ -f data/agy-ledger.json ]; then files+=(data/agy-ledger.json); fi
 if git diff --quiet -- "${files[@]}" && [ -z "$(git ls-files --others --exclude-standard -- "${files[@]}")" ]; then
   echo "$LOG_PREFIX ledger and meta already current"

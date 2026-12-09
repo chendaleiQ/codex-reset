@@ -1,0 +1,251 @@
+{
+ "schema": 1,
+ "updated_at": "2026-12-09T10:00:17.245Z",
+ "source_url": "https://claude-resets.com/api/resets",
+ "scheduled_reset": null,
+ "active_watch": null,
+ "resets": [
+  {
+   "id": "2120275296637321476",
+   "announced_at": "2026-11-10T21:59:58.000Z",
+   "text": "One free full reset for all Pro, Max, Ultra and Team users, across all models and limits, usable until December 10 at 2:00 PM PT. Anthropic offered it to make up for recent issues that used more limits than intended, including Fable resets that did little for users who had already hit their weekly limits across all models.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2120275296637321476"
+   },
+   "plans": [
+    "Pro, Max, Ultra + Team"
+   ],
+   "kind": "banked",
+   "usable_until": "2026-12-10T22:00:00Z",
+   "sources": [],
+   "text_zh": "所有 Pro、Max、Ultra 和 Team 用户均可免费完整重置一次，涵盖所有模型和额度，有效期至太平洋时间 12 月 10 日下午 2 点。Anthropic 此举旨在补偿近期额度消耗超出预期的问题，包括此前的 Fable 重置对已耗尽所有模型每周额度的用户帮助有限。"
+  },
+  {
+   "id": "2119873095129550880",
+   "announced_at": "2026-11-09T19:21:45.000Z",
+   "text": "Eligible paid accounts get a Fable 5.2 reset grant: Max/Ultra and premium Team/legacy seat-based Enterprise receive 1–3 by paid tenure (under 6 months: 1; 6–12 months: 2; over 12 months: 3); Pro and standard Team receive one. Each restores only Fable usage on the weekly meter; other weekly usage stays spent. It also refills the 5-hour window if the account has one.",
+   "source": {
+    "author": "bcherny",
+    "url": "https://x.com/bcherny/status/2119873095129550880"
+   },
+   "plans": [
+    "paid plans"
+   ],
+   "kind": "banked",
+   "sources": [],
+   "text_zh": "符合条件的付费账户可获得 Fable 5.2 备用重置。Max、Ultra、高级 Team 席位及旧版按席位计费的 Enterprise 用户按付费时长获得 1 至 3 次：不足 6 个月 1 次，6 至 12 个月 2 次，超过 12 个月 3 次。Pro 和标准 Team 用户获得 1 次。每次只恢复每周额度中的 Fable 用量，其他已用的每周额度保持原状。账户如有 5 小时额度，也会一并补满。"
+  },
+  {
+   "id": "2102438800836489554",
+   "announced_at": "2026-09-22T16:44:06.000Z",
+   "text": "Launched Opus 5.5 with 20% higher 5-hour session limits, and gave Pro, Max and Team users a banked reset to apply any time until October 22.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2102438800836489554"
+   },
+   "plans": [
+    "Pro, Max + Team"
+   ],
+   "kind": "banked",
+   "usable_until": "2026-10-22T23:59:59Z",
+   "sources": [],
+   "text_zh": "发布 Opus 5.5，5 小时会话额度上调 20%。Pro、Max 和 Team 用户获得一次备用重置，可在 10 月 22 日前自行使用。"
+  },
+  {
+   "id": "2095967323412930677",
+   "announced_at": "2026-09-04T20:08:45.000Z",
+   "text": "Reset weekly limits for everyone on a Claude Max plan after Fable 5.1 launched, so people could keep building over the long weekend.",
+   "source": {
+    "author": "lydiahallie",
+    "url": "https://x.com/lydiahallie/status/2095967323412930677"
+   },
+   "plans": [
+    "Max"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "Fable 5.1 发布后，已为所有 Claude Max 用户重置每周额度，方便大家在长周末继续开发。"
+  },
+  {
+   "id": "2094856679250919746",
+   "announced_at": "2026-09-01T18:35:27.000Z",
+   "text": "Shipped Fable 5.1 and reset 5-hour and weekly limits for all users.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2094856679250919746"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "发布 Fable 5.1，并为所有用户重置了 5 小时和每周额度。"
+  },
+  {
+   "id": "2077603834453770467",
+   "announced_at": "2026-07-16T03:58:48.000Z",
+   "text": "Reset 5-hour and weekly rate limits for all users.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2077603834453770467"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "已为所有用户重置 5 小时和每周额度。"
+  },
+  {
+   "id": "2075279141352706215",
+   "announced_at": "2026-07-09T18:01:18.000Z",
+   "text": "Reset 5-hour and weekly rate limits for all users.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2075279141352706215"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "已为所有用户重置 5 小时和每周额度。"
+  },
+  {
+   "id": "2072429181565288665",
+   "announced_at": "2026-07-01T21:16:35.000Z",
+   "text": "Reset everyone's 5-hour and weekly rate limits once Fable 5 was ready to build with again.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2072429181565288665"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "Fable 5 恢复可用后，重置了所有用户的 5 小时和每周额度。"
+  },
+  {
+   "id": "2068122937308426676",
+   "announced_at": "2026-06-20T00:05:06.000Z",
+   "text": "Followed up the incorrect-weekly-limit bug by resetting 5-hour and weekly usage limits for everyone, across all plans.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2068122937308426676"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "针对每周额度显示错误的问题，已为所有套餐的所有用户重置 5 小时和每周额度。"
+  },
+  {
+   "id": "2067802163498352929",
+   "announced_at": "2026-06-19T02:50:28.000Z",
+   "text": "About 3% of Max and Pro users hit a bug showing an incorrect weekly limit, in some cases blocking messages; limits reset for everyone affected.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2067802163498352929"
+   },
+   "plans": [
+    "affected users"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "约 3% 的 Max 和 Pro 用户遇到了每周额度显示错误的问题，部分用户因此无法发送消息。所有受影响用户的额度均已重置。"
+  },
+  {
+   "id": "2065621176735646006",
+   "announced_at": "2026-06-13T02:24:00.000Z",
+   "text": "Reset 5-hour and weekly rate limits for all users.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2065621176735646006"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "已为所有用户重置 5 小时和每周额度。"
+  },
+  {
+   "id": "2064464557951852643",
+   "announced_at": "2026-06-09T21:48:01.000Z",
+   "text": "Reset 5-hour and weekly rate limits for all users.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2064464557951852643"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "已为所有用户重置 5 小时和每周额度。"
+  },
+  {
+   "id": "2061501787769893055",
+   "announced_at": "2026-06-01T17:35:01.000Z",
+   "text": "Fixed an issue where some Claude Code sessions spawned excessive parallel subagents and burned usage faster than expected, then reset limits.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2061501787769893055"
+   },
+   "plans": [
+    "Pro + Max"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "修复了部分 Claude Code 会话并行启动过多子代理、消耗额度快于预期的问题，随后重置了额度。"
+  },
+  {
+   "id": "2055347539923308703",
+   "announced_at": "2026-05-15T18:00:14.000Z",
+   "text": "A Friday reset of everyone's 5-hour and weekly rate limits, with no incident attached.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2055347539923308703"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "周五重置了所有用户的 5 小时和每周额度，此次重置与故障无关。"
+  },
+  {
+   "id": "2047371123185287223",
+   "announced_at": "2026-04-23T17:44:48.000Z",
+   "text": "Published a post-mortem on three Claude Code quality regressions, fixed in v2.1.116+, and reset usage limits for all subscribers.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2047371123185287223"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "发布了三项 Claude Code 质量问题的复盘。这些问题已在 v2.1.116 及后续版本中修复，所有订阅用户的额度都已重置。"
+  },
+  {
+   "id": "2044868953206612154",
+   "announced_at": "2026-04-16T20:02:04.000Z",
+   "text": "Fixed a bug where subscription rate limits weren't adjusted for long-context requests on Opus 4.7, then reset 5-hour and weekly limits.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2044868953206612154"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "修复了 Opus 4.7 长上下文请求未正确调整订阅额度的问题，随后重置了 5 小时和每周额度。"
+  }
+ ]
+}

@@ -8,17 +8,18 @@ const cursorScript = '/js/fluid-cursor.js';
 const assets = {
   '/js/app.js': '/* fixture */', '/js/history.js': '/* fixture history */', [cursorScript]: '/* fixture fluid cursor */',
   '/css/style.css': 'body{}', '/fonts/baloo2.woff2': 'fixture font',
+  '/icon-claude.svg': '<svg><title>Claude</title></svg>',
   '/icon-codex.svg': '<svg><title>Codex</title></svg>', '/icon-agy.svg': '<svg><title>AGY</title></svg>',
 };
 const manifest = {
   schema_version: 2, id: '20261019T100000Z-123456789abc', commit: 'a'.repeat(40), sha256: 'b'.repeat(64), dirty: false,
-  files: {'lib/data-store.js': 'c'.repeat(64), ...Object.fromEntries(Object.entries(assets).map(([url, body]) =>
+  files: {'deploy/refresh-sitemap.sh':'1'.repeat(64), 'seo/topics.js':'2'.repeat(64), 'data/claude-ledger.json': 'f'.repeat(64), 'lib/data-store.js': 'c'.repeat(64), ...Object.fromEntries(Object.entries(assets).map(([url, body]) =>
     ['public' + url, crypto.createHash('sha256').update(body).digest('hex')]))},
 };
 const contentVersion = tracker => (tracker === 'agy' ? 'd' : 'e').repeat(64);
 const startedAt = '2026-12-01T12:00:00.000Z';
 const checkedAt = '2026-12-01T12:01:00.000Z';
-const pageNonces = new Set(), missingPageNonces = new Set();
+const pageNonces = new Set(), missingPageNonces = new Set(), sitemapNonces = new Set();
 let fault, codexStatusReads = 0;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -29,7 +30,7 @@ const server = http.createServer((req, res) => {
     if (fault === 'dirty') release.dirty = true;
     if (fault === 'wrong-release') release.id = 'previous-release';
     return res.end(JSON.stringify({ ok: true, release, ingest: {
-      codex: {last_success_at: checkedAt}, agy: {last_success_at: fault === 'stale-ingest' ? '2026-12-01T11:59:00Z' : checkedAt},
+      claude: {last_success_at: checkedAt}, codex: {last_success_at: checkedAt}, agy: {last_success_at: fault === 'stale-ingest' ? '2026-12-01T11:59:00Z' : checkedAt},
     }}));
   }
   if (fault === 'script-error' && pathname === cursorScript) { res.writeHead(404); return res.end(); }
@@ -38,13 +39,23 @@ const server = http.createServer((req, res) => {
     res.setHeader('content-type', 'text/plain');
     return res.end('User-agent: *\nSitemap: http://localhost/sitemap.xml');
   }
-  if (pathname === '/sitemap.xml') {
-    res.setHeader('content-type', 'application/xml');
-    return res.end('<urlset/>');
+  const pages = ['/', '/agy', '/claude', '/timeline', '/guide/codex-5-hour-limit'].flatMap(route => [route, '/en' + route]);
+  const topic = /\/(timeline|codex-5-hour-limit)$/.test(pathname);
+  if (pathname.endsWith('/archive/2026-01') || pathname.endsWith('/guide/codex-reset')) {
+    res.writeHead(301, {location:(pathname.startsWith('/en/') ? '/en' : '') + (pathname.includes('archive') ? '/timeline' : '/guide/codex-5-hour-limit')});
+    return res.end();
   }
-  if (pathname === '/feed.xml' || pathname === '/agy/feed.xml') {
+  if (pathname === '/sitemap.xml' || pathname === '/sitemap-main.xml') {
+    res.setHeader('content-type', 'application/xml');
+    const nonce = url.searchParams.get('_verify_release');
+    const fresh = nonce?.startsWith(manifest.id + '-') && !sitemapNonces.has(nonce) && req.headers['cache-control'] === 'no-cache';
+    if (fresh) sitemapNonces.add(nonce);
+    const visiblePages = fresh ? pages : pages.slice(0, 4);
+    return res.end('<urlset>' + visiblePages.map(route => `<url><loc>http://${req.headers.host}${route}</loc><lastmod>2026-12-09</lastmod></url>`).join('') + '</urlset>');
+  }
+  if (pathname === '/feed.xml' || pathname === '/agy/feed.xml' || pathname === '/claude/feed.xml') {
     res.setHeader('content-type', 'application/rss+xml');
-    const title = pathname.startsWith('/agy/') ? 'AGY Resets' : 'Codex Resets';
+    const title = pathname.startsWith('/claude/') ? 'Claude Resets' : pathname.startsWith('/agy/') ? 'AGY Resets' : 'Codex Resets';
     return res.end(fault === 'empty-rss' ? '<rss/>' : `<rss><channel><title>${title}</title><item></item></channel></rss>`);
   }
   if (pathname.startsWith('/api/v1/')) {
@@ -77,15 +88,15 @@ const server = http.createServer((req, res) => {
     res.writeHead(404);
     return res.end(`<link rel="stylesheet" href="/css/style.css?v=${css}"><script src="${cursorScript}?v=${hash}"></script>`);
   }
-  if (['/', '/agy', '/en/', '/en/agy'].includes(pathname)) {
+  if (pages.includes(pathname)) {
     if (pathname === '/en/agy' && fault === 'http-error') { res.writeHead(502); return res.end(); }
-    const tracker = pathname.endsWith('/agy') ? 'agy' : 'codex';
+    const tracker = topic ? 'codex' : pathname.split('/').at(-1) || 'codex';
     const nonce = url.searchParams.get('_verify_release');
     const fresh = nonce?.startsWith(manifest.id + '-') && !pageNonces.has(nonce) && req.headers['cache-control'] === 'no-cache';
     if (fresh) pageNonces.add(nonce);
     const release = fresh && fault !== 'stale-release' ? manifest.id : 'previous-release';
     const version = fault === 'stale-page-version' ? '1'.repeat(64) : contentVersion(tracker);
-    const scriptPaths = ['/js/app.js', '/js/history.js'];
+    const scriptPaths = topic ? [] : ['/js/app.js', '/js/history.js'];
     if (fault !== 'legacy' && fault !== 'pre-schema') scriptPaths.push(cursorScript);
     const scripts = scriptPaths.map(asset => {
       const hash = fault === 'stale-script' && asset === cursorScript ? '1'.repeat(16) : manifest.files['public' + asset].slice(0, 16);
@@ -93,7 +104,7 @@ const server = http.createServer((req, res) => {
     }).join('');
     const css = fault === 'legacy' || fault === 'pre-schema' || fault === 'unversioned-css' ? '' : '?v=' + manifest.files['public/css/style.css'].slice(0, 16);
     const markers = fault === 'legacy' ? '' : `data-release="${release}" data-status="${version}"`;
-    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}</head><body><h1>Reset Tracker</h1></body></html>`);
+    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="http://${req.headers.host}${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}${topic ? '<script type="application/ld+json">[{"@type":"BreadcrumbList"},{"@type":"Dataset"},{"@type":"FAQPage"}]</script>' : ''}</head><body><h1>Reset Tracker</h1></body></html>`);
   }
   res.writeHead(404);
   res.end();
@@ -103,14 +114,18 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
     assert.equal((await verifyDeployment(manifest, base, {ingestSince:startedAt})).id, manifest.id);
-    assert.equal(pageNonces.size, 4, 'all localized pages bypass the simulated edge cache');
+    assert.equal(pageNonces.size, 10, 'all localized pages bypass the simulated edge cache');
     assert.equal(missingPageNonces.size, 2, 'both missing-page probes bypass the simulated edge cache');
+    assert.equal(sitemapNonces.size, 2, 'both sitemaps bypass the simulated edge cache');
     fault = 'stale-ingest';
     await assert.rejects(verifyDeployment(manifest, base, {ingestSince:startedAt}), /agy: no successful collection since/);
     fault = 'changing-ledger';
     assert.equal((await verifyDeployment(manifest, base)).id, manifest.id);
     assert.equal(codexStatusReads, 2, 'a collection between API requests is retried');
     const {schema_version, ...priorManifest} = {...manifest, files:{...manifest.files}};
+    delete priorManifest.files['seo/topics.js'];
+    delete priorManifest.files['deploy/refresh-sitemap.sh'];
+    delete priorManifest.files['data/claude-ledger.json'];
     delete priorManifest.files['public' + cursorScript];
     fault = 'pre-schema';
     assert.equal((await verifyDeployment(priorManifest, base)).id, manifest.id);
@@ -119,14 +134,14 @@ server.listen(0, '127.0.0.1', async () => {
     fault = 'legacy';
     assert.equal((await verifyDeployment(legacy, base)).id, manifest.id);
     fault = null;
-    for (const tracker of ['codex', 'agy']) {
+    for (const tracker of ['codex', 'agy', 'claude']) {
       const files = {...manifest.files};
       delete files['public/icon-' + tracker + '.svg'];
       await assert.rejects(verifyDeployment({...manifest, files}, base), /Missing release asset/);
     }
     for (const [scenario, message] of [
       ['old-commit', /commit mismatch/], ['dirty', /dirty mismatch/], ['wrong-release', /id mismatch/],
-      ['stale-asset', /content mismatch/], ['empty-agy', /agy: missing reset history/],
+      ['stale-asset', /content mismatch/], ['empty-claude', /claude: missing reset history/], ['empty-agy', /agy: missing reset history/],
       ['stale-release', /stale HTML release/], ['stale-page-version', /HTML content version does not match/],
       ['stale-script', /versioned local scripts/], ['script-error', /fluid-cursor\.js.*HTTP 404/], ['unversioned-css', /stylesheet reference/],
       ['stale-404-script', /\/en\/__verify_missing_page: versioned local scripts/],

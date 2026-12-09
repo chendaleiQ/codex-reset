@@ -9,7 +9,6 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const { setTimeout: delay } = require('node:timers/promises');
 
-const PAGE_ROUTES = ['/', '/agy', '/en/', '/en/agy'];
 const FLUID_CURSOR_FILE = 'public/js/fluid-cursor.js';
 const NOT_FOUND_ROUTES = ['/__verify_missing_page', '/en/__verify_missing_page'];
 const assetRoute = (route, hash) => `${route}?v=${hash.slice(0, 16)}`;
@@ -32,6 +31,12 @@ function checkPageAssets(html, pageUrl, files, versionedStyle = true) {
 }
 
 async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel.asia', {ingestSince} = {}) {
+  const providers = [['codex', 'Codex', 50], ['agy', 'AGY', 10]];
+  if (manifest.files['data/claude-ledger.json']) providers.push(['claude', 'Claude', 10]);
+  const synchronizedMaps = Boolean(manifest.files['deploy/refresh-sitemap.sh']);
+  const topicPages = manifest.files['seo/topics.js'] ? ['/timeline','/guide/codex-5-hour-limit'] : [];
+  const pageRoutes = [...providers.map(([id]) => id === 'codex' ? '/' : '/' + id), ...topicPages]
+    .flatMap(route => [route, '/en' + route]);
   const pageRelease = manifest.schema_version >= 2;
   // The first live-ledger packages had content versions and script hashes before manifest versioning.
   const liveLedger = pageRelease || Boolean(manifest.files['lib/data-store.js']);
@@ -39,6 +44,12 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
     const response = await fetch(new URL(route, base), { signal: AbortSignal.timeout(20_000), cache: 'no-store', redirect: 'manual', headers });
     assert.equal(response.status, status, `${route}: HTTP ${response.status}`);
     return response;
+  }
+  const freshHeaders = { 'cache-control': 'no-cache' };
+  function releaseUrl(route) {
+    const url = new URL(route, base);
+    url.searchParams.set('_verify_release', `${manifest.id}-${crypto.randomUUID()}`);
+    return url;
   }
 
   const health = await (await get('/__health')).json();
@@ -49,13 +60,13 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   if (ingestSince !== undefined) {
     const since = Date.parse(ingestSince);
     assert.ok(Number.isFinite(since), 'Invalid ingest acceptance timestamp');
-    for (const tracker of ['codex', 'agy']) {
+    for (const [tracker] of providers) {
       assert.ok(Date.parse(health.ingest?.[tracker]?.last_success_at) >= since, `${tracker}: no successful collection since ${ingestSince}`);
     }
   }
 
   for (const asset of ['public/css/style.css', 'public/js/app.js', 'public/fonts/baloo2.woff2',
-    'public/icon-codex.svg', 'public/icon-agy.svg']) {
+    ...providers.map(([id]) => 'public/icon-' + id + '.svg')]) {
     assert.ok(manifest.files[asset], `Missing release asset: ${asset}`);
   }
   for (const [file, expected] of Object.entries(manifest.files)) {
@@ -68,9 +79,8 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   }
 
   async function getPage(route, tracker) {
-    const url = new URL(route, base);
-    url.searchParams.set('_verify_release', `${manifest.id}-${crypto.randomUUID()}`);
-    const html = await (await get(url, { 'cache-control': 'no-cache' })).text();
+    const url = releaseUrl(route);
+    const html = await (await get(url, freshHeaders)).text();
     const root = html.match(/<html\b[^>]*>/i)?.[0] || '';
     assert.match(html, /^<!doctype html>/i, `${route}: doctype`);
     assert.match(html, /<title>[^<]{8,}<\/title>/, `${route}: title`);
@@ -78,8 +88,19 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
     assert.ok(root.includes(`lang="${route.startsWith('/en/') ? 'en' : 'zh-CN'}"`), `${route}: locale`);
     assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${route}: h1`);
     assert.match(html, /rel="canonical"/, `${route}: canonical`);
+    if (synchronizedMaps) {
+      assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1], new URL(route, base).href);
+    }
     if (pageRelease) assert.ok(root.includes(`data-release="${manifest.id}"`), `${route}: stale HTML release`);
-    if (liveLedger) checkPageAssets(html, url, manifest.files, pageRelease);
+    const topic = topicPages.some(path => route === path || route === '/en' + path);
+    if (topic) {
+      for (const type of ['BreadcrumbList', route.endsWith('/timeline') ? 'Dataset' : 'FAQPage']) {
+        assert.ok(html.includes('"@type":"' + type + '"'), route + ': ' + type);
+      }
+    }
+    if (liveLedger) checkPageAssets(html, url, topic ? {
+      [FLUID_CURSOR_FILE]:manifest.files[FLUID_CURSOR_FILE], 'public/css/style.css':manifest.files['public/css/style.css'],
+    } : manifest.files, pageRelease);
     assert.ok(!html.includes('<!--seo-head-->') && !html.includes('<!--seo-body-->'), `${route}: template placeholders replaced`);
     return root.match(/\sdata-status="([^"]*)"/)?.[1];
   }
@@ -87,9 +108,28 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   const robots = await get('/robots.txt');
   assert.match(robots.headers.get('content-type') || '', /text\/plain/);
   assert.match(await robots.text(), /Sitemap: https?:\/\/[^/\s]+\/sitemap\.xml/);
-  const sitemap = await get('/sitemap.xml');
+  const sitemap = await (synchronizedMaps ? get(releaseUrl('/sitemap.xml'), freshHeaders) : get('/sitemap.xml'));
   assert.match(sitemap.headers.get('content-type') || '', /xml/);
-  assert.match(await sitemap.text(), /<urlset/);
+  const xml = await sitemap.text();
+  assert.match(xml, /<urlset/);
+  if (synchronizedMaps) {
+    const second = await get(releaseUrl('/sitemap-main.xml'), freshHeaders);
+    assert.match(second.headers.get('content-type') || '', /xml/);
+    assert.equal(await second.text(), xml, 'sitemap aliases disagree');
+    const entries = [...xml.matchAll(/<url><loc>([^<]+)<\/loc><lastmod>([\d-]+)<\/lastmod><\/url>/g)];
+    assert.equal((xml.match(/<url>/g) || []).length, pageRoutes.length);
+    assert.deepEqual(entries.map(entry => entry[1]).sort(), pageRoutes.map(route => new URL(route, base).href).sort());
+    for (const [, , date] of entries) assert.equal(new Date(date).toISOString().slice(0, 10), date);
+  }
+
+  if (topicPages.length) {
+    for (const prefix of ['', '/en']) {
+      for (const topic of topicPages) await getPage(prefix + topic, 'codex');
+      for (const [old, target] of [['/archive/2026-01', topicPages[0]], ['/guide/codex-reset', topicPages[1]]]) {
+        assert.equal((await get(prefix + old, {}, 301)).headers.get('location'), prefix + target);
+      }
+    }
+  }
 
   if (manifest.files[FLUID_CURSOR_FILE]) {
     const files = {
@@ -97,21 +137,21 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
       'public/css/style.css': manifest.files['public/css/style.css'],
     };
     for (const route of NOT_FOUND_ROUTES) {
-      const url = new URL(route, base);
-      url.searchParams.set('_verify_release', `${manifest.id}-${crypto.randomUUID()}`);
-      const response = await get(url, { 'cache-control': 'no-cache' }, 404);
+      const url = releaseUrl(route);
+      const response = await get(url, freshHeaders, 404);
       assert.match(response.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i, `${route}: missing no-store cache directive`);
       checkPageAssets(await response.text(), url, files);
     }
   }
 
-  for (const [tracker, minimum] of [['codex', 50], ['agy', 10]]) {
-    const feed = await get(tracker === 'agy' ? '/agy/feed.xml' : '/feed.xml');
+  for (const [tracker, name, minimum] of providers) {
+    const prefix = tracker === 'codex' ? '' : '/' + tracker;
+    const feed = await get(prefix + '/feed.xml');
     assert.match(feed.headers.get('content-type') || '', /application\/rss\+xml/);
     const xml = await feed.text();
     assert.match(xml, /<item>/, `${tracker}: empty RSS`);
-    assert.ok(xml.includes(`<title>${tracker === 'agy' ? 'AGY' : 'Codex'} Resets</title>`), `${tracker}: wrong RSS channel`);
-    const routes = PAGE_ROUTES.filter(route => route.endsWith('/agy') === (tracker === 'agy'));
+    assert.ok(xml.includes(`<title>${name} Resets</title>`), `${tracker}: wrong RSS channel`);
+    const routes = [prefix || '/', '/en' + (prefix || '/')];
     let resets, status, versionsMatch, pagesMatch;
     for (let attempt = 0; attempt < 3; attempt++) {
       const [resetPayload, statusPayload, ...pageVersions] = await Promise.all([
@@ -147,7 +187,7 @@ if (require.main === module) {
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const release = await verifyDeployment(manifest, process.env.PUBLIC_URL, {ingestSince: process.env.INGEST_SINCE});
-        console.log(`PASS: public TLS release ${release.id}; commit ${release.commit}; static assets, four pages, sitemap and both tracker feeds/APIs`);
+        console.log(`PASS: public TLS release ${release.id}; commit ${release.commit}; static assets, localized pages, sitemap and tracker feeds/APIs`);
         return;
       } catch (error) {
         if (attempt === 3) throw error;

@@ -353,6 +353,10 @@ function checkIngestCli(tmp) {
     url:`https://x.com/thsottiaux/status/${i + 1}`, announced_at:new Date(now - i * day).toISOString(),
   }));
   const endpoints = {
+    'https://claude-resets.com/api/resets': {providers:{claude:{account:'ClaudeDevs', events:[
+      {kind:'policy'}, {kind:'reset', verification:'curated', id:'101', url:'https://x.com/ClaudeDevs/status/101',
+        scope:'all', note:'Banked reset', date:anchor, resetType:'banked'},
+    ]}}},
     'https://codex.fixture/api/timeline': {events:timeline},
     'https://agy.fixture/api/v1/status': {data:{scheduled_reset:{text:'Soon', announced_at:anchor},
       active_watch:{rule:'Watch next hour', observed_at:anchor}, stats:{total:3}}},
@@ -393,6 +397,7 @@ global.fetch = async (url, init) => {
   assert.equal(JSON.parse(before).resets.length, 3);
   run('--apply');
   assert.equal(fs.readFileSync(agyFile, 'utf8'), before);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'claude-ledger.json'))).resets[0].kind, 'banked');
   run('--apply','--force-touch');
   assert.notEqual(JSON.parse(fs.readFileSync(agyFile)).updated_at, JSON.parse(before).updated_at);
 
@@ -412,15 +417,15 @@ global.fetch = async (url, init) => {
   env.OPENROUTER_API_KEY = 'invalid-fixture-token';
   const unauthorized = invoke('--ai-only','--apply');
   assert.equal(unauthorized.status, 1);
-  assert.equal(unauthorized.stderr.match(/mock AI/g).length, 1, 'stop both trackers on HTTP 401');
-  assert.match(unauthorized.stderr, /25 item\(s\) still pending \(HTTP 401\)/);
+  assert.equal(unauthorized.stderr.match(/mock AI/g).length, 1, 'stop all trackers on HTTP 401');
+  assert.match(unauthorized.stderr, /26 item\(s\) still pending \(HTTP 401\)/);
   env.OPENROUTER_API_KEY = '';
   env.FIXTURE_THROTTLE = '1';
   env.OPENROUTER_FALLBACK_MODELS = '';
   const throttled = invoke('--ai-only','--apply');
   assert.equal(throttled.status, 1);
   assert.equal(throttled.stderr.match(/mock AI/g).length, 1, 'respect long Retry-After, including next tracker');
-  assert.match(throttled.stderr, /25 item\(s\) still pending \(HTTP 429\)/);
+  assert.match(throttled.stderr, /26 item\(s\) still pending \(HTTP 429\)/);
   env.FIXTURE_THROTTLE = '';
   env.OPENROUTER_FALLBACK_MODELS = 'fallback';
   env.FIXTURE_DENY_TEXT = 'Reset confirmed';
@@ -479,7 +484,7 @@ function checkTrackers(tmp) {
   fs.cpSync(path.join(root, 'public/js/history.js'), path.join(tmp, 'public/js/history.js'));
   const fixture = require(path.join(tmp, 'lib/trackers.js'));
   const write = (file, data) => fs.writeFileSync(path.join(tmp, 'data', file), JSON.stringify(data));
-  assert.deepEqual(fixture.TRACKER_IDS, ['codex', 'agy']);
+  assert.deepEqual(fixture.TRACKER_IDS, ['codex', 'agy', 'claude']);
   assert.equal(fixture.normalizeTrackerId(''), null);
   assert.equal(fixture.normalizeTrackerId(null), 'codex');
   const empty = fixture.getTracker('agy', {now});
@@ -554,7 +559,7 @@ function checkTrackers(tmp) {
   assert.ok(map.months.includes("Jan '26"));
   assert.match(map.months[0], /'25/);
   assert.equal(map.cells.reduce((n,c) => n + c.count, 0), 3);
-  assert.deepEqual(Object.keys(fixture.datasetsSummary({now})), ['codex','agy']);
+  assert.deepEqual(Object.keys(fixture.datasetsSummary({now})), ['codex','agy','claude']);
   assert.ok(trackers.statusPayload('codex').data.stats.total > 50);
   assert.equal(trackers.resetsPayload('agy').data.length, trackers.statusPayload('agy').data.stats.total);
 }
@@ -612,6 +617,19 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-check-'));
   try {
     checkCodexIngest();
+    const event = {id:'123', kind:'reset', date:'2026-11-01T12:00:00Z', verification:'curated',
+      scope:'all', note:'Banked reset', resetType:'banked', usableUntil:'2026-12-01T12:00:00Z',
+      url:'https://x.com/ClaudeDevs/status/123'};
+    const catalog = events => ingest.normalizeClaude({providers:{claude:{account:'ClaudeDevs', events}}});
+    const claude = catalog([event, {kind:'policy'}, {...event, id:'124', url:'https://x.com/example/status/124',
+      account:'example', verification:'provisional'}]);
+    assert.equal(claude.resets.length, 1);
+    assert.equal(claude.resets[0].usable_until, event.usableUntil);
+    assert.equal(claude.active_watch.source.author, 'example');
+    for (const bad of [{date:'bad'}, {url:'https://example.com/'}, {id:'wrong'}, {verification:'unknown'}]) {
+      assert.throws(() => catalog([{...event, ...bad}]), /invalid Claude reset/);
+    }
+    assert.throws(() => catalog([event, event]), /invalid Claude reset/);
     await checkAgyIngest();
     await checkAiEnrichment();
     checkIngestCli(tmp);

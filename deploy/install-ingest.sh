@@ -22,7 +22,7 @@ case "${1:-}" in
       /usr/bin/docker run --name "$NAME" --pull never --init \
       --read-only --cap-drop ALL --security-opt no-new-privileges --memory 256m --cpus 0.5 \
       -e DATA_DIR=/app/live-data -v "$ROOT/data:/app/live-data:ro" \
-      -e INGEST_TIMELINE_URL -e INGEST_AGY_BASE_URL \
+      -e INGEST_TIMELINE_URL -e INGEST_AGY_BASE_URL -e INGEST_CLAUDE_URL \
       "codex-reset:$RELEASE" node tools/ingest.js --no-ai;;
   '') ;;
   *) echo 'Usage: install-ingest.sh [--check-config | --preflight RELEASE]' >&2; exit 2;;

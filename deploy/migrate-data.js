@@ -5,11 +5,11 @@ const path = require('node:path');
 const {isDeepStrictEqual} = require('node:util');
 const {dataFile, withDataLock, writeJson} = require('../lib/data-store');
 const {codexConfirmedAt} = require('../lib/post-time');
-const {validCodexLedger, validAgyLedger} = require('../lib/trackers');
+const {validCodexLedger, validAgyLedger, validClaudeLedger} = require('../lib/trackers');
 const {buildMeta, sameAgyTranslationSource, statusId} = require('../tools/ingest');
 
 const time = value => Date.parse(value) || 0;
-const files = ['ledger.json', 'agy-ledger.json', 'meta.json'];
+const files = ['ledger.json', 'agy-ledger.json', 'meta.json', 'claude-ledger.json'];
 const configs = [
   {tracker: 'codex', file: files[0], rows: 'events', valid: validCodexLedger,
     key: row => row.id, published: row => row.state === 'confirmed' || row.kind === 'banked',
@@ -19,10 +19,10 @@ const configs = [
       return a.quote === b.quote && a.note === b.note && this.link(a) === this.link(b);
     },
     translations: ['quote_zh', 'quote_en', 'mentioned_times']},
-  {tracker: 'agy', file: files[1], rows: 'resets', valid: validAgyLedger,
+  ...[['agy', files[1], validAgyLedger], ['claude', files[3], validClaudeLedger]].map(([tracker, file, valid]) => ({tracker, file, rows: 'resets', valid,
     key: row => statusId(row.source.url || '') || row.id, published: () => true, reset: () => true,
     date: row => row.announced_at, sameTranslationSource: sameAgyTranslationSource,
-    translations: ['text_zh', 'text_en', 'note_zh', 'note_en', 'mentioned_times']},
+    translations: ['text_zh', 'text_en', 'note_zh', 'note_en', 'mentioned_times']})),
 ];
 
 function readFiles(dir) {

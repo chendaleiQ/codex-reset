@@ -114,6 +114,9 @@ async function main() {
   const fixture = http.createServer(async (req, res) => {
     const json = value => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/claude') return json({providers:{claude:{account:'ClaudeDevs', events:[
+      {id:'123', kind:'reset', verification:'curated', date:'2026-01-01T00:00:00Z', note:'Reset.', scope:'all', url:'https://x.com/ClaudeDevs/status/123'},
+    ]}}});
     if (url.pathname === '/codex') {
       codexRequests++;
       if (codexMode === 'timeout') return;
@@ -149,6 +152,7 @@ async function main() {
     fs.mkdirSync(dataDir);
     for (const [name, value] of Object.entries(fixed)) writeJson(name, value);
     writeJson('agy-ledger.json', existingAgy);
+    writeJson('claude-ledger.json', {resets:[]});
     fixture.listen(0, '127.0.0.1');
     await once(fixture, 'listening');
     const upstream = 'http://127.0.0.1:' + fixture.address().port;
@@ -161,7 +165,7 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
       return new Promise(resolve => {
         const child = execFile(process.execPath, ['--require', mock, 'tools/ingest.js', '--apply',
           '--timeline-url', upstream + '/codex', '--agy-base-url', upstream, ...args],
-        {cwd: root, timeout: 10_000, env: {...process.env, OPENROUTER_API_KEY: 'fixture-only',
+        {cwd: root, timeout: 10_000, env: {...process.env, INGEST_CLAUDE_URL: upstream + '/claude', OPENROUTER_API_KEY: 'fixture-only',
           FIXTURE_FAST_TIMEOUT: codexMode === 'timeout' ? '1' : ''}}, (error, stdout, stderr) => {
           running.delete(child);
           resolve({status: error ? error.code || error.signal || 1 : 0, output: stdout + stderr});
@@ -292,9 +296,51 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
         assert.equal((await status()).latest_reset.text_zh, null, 'stale model reply never overwrites the edited row');
 
         const stable = await status();
+        const modified = read('ledger.json').content_modified_at;
+        assert.ok(Number.isFinite(Date.parse(modified)));
         assert.equal((await ingest('--no-ai', '--only', 'codex', '--force-touch')).status, 0);
         assert.equal((await status()).content_version, stable.content_version, 'heartbeat leaves the content signature stable');
         const good = read('ledger.json');
+        assert.equal(good.content_modified_at, modified, 'heartbeat preserves last material edit');
+        const fixtureDate = '2030-01-12';
+        const map = () => html('/sitemap.xml');
+        const beforeMap = await map();
+        writeJson('ledger.json', {...good, content_modified_at: fixtureDate + 'T01:00:00Z'});
+        const afterMap = await map();
+        assert.notEqual(beforeMap, afterMap);
+        assert.equal(afterMap.split('<lastmod>' + fixtureDate + '</lastmod>').length - 1, 4);
+        assert.ok(afterMap.includes('<loc>' + base + '/en/</loc><lastmod>' + fixtureDate));
+        for (const slug of ['/','/en/','/timeline','/en/timeline']) {
+          assert.ok(afterMap.includes('<loc>' + base + slug + '</loc><lastmod>' + fixtureDate));
+        }
+        const routes = ['/', '/en/', '/agy', '/en/agy', '/claude', '/en/claude', '/timeline', '/en/timeline',
+          '/guide/codex-5-hour-limit', '/en/guide/codex-5-hour-limit'];
+        const entries = [...afterMap.matchAll(/<url><loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod><\/url>/g)];
+        assert.deepEqual(entries.map(entry => entry[1]).sort(), routes.map(route => base + route).sort());
+        for (const [, , date] of entries) assert.equal(new Date(date).toISOString().slice(0, 10), date);
+        fs.unlinkSync(file('ledger.json'));
+        for (const broken of [null, '{', '{"content_modified_at":"2030-02-31"}']) {
+          if (broken !== null) fs.writeFileSync(file('ledger.json'), broken);
+          for (const route of ['/sitemap.xml', '/sitemap-main.xml']) assert.equal(await html(route), afterMap);
+        }
+        writeJson('ledger.json', {...good, content_modified_at: fixtureDate + 'T01:00:00Z'});
+        for (const id of ['agy', 'claude']) {
+          const filename = id + '-ledger.json';
+          const original = read(filename);
+          writeJson(filename, {...original, content_modified_at:'2031-02-13T01:00:00Z'});
+          const updatedMap = await map();
+          for (const prefix of ['/', '/en/']) {
+            assert.ok(updatedMap.includes('<loc>' + base + prefix + id + '</loc><lastmod>2031-02-13'));
+          }
+          assert.equal(updatedMap.split('<lastmod>2031-02-13</lastmod>').length - 1, 2);
+          writeJson(filename, original);
+        }
+        const output = fs.mkdtempSync(path.join(tmp, 'sitemaps-'));
+        const refresh = path.join(root, 'deploy/refresh-sitemap.sh');
+        await require('node:util').promisify(execFile)('bash', [refresh, new URL(base).port, output]);
+        const staticXml = fs.readFileSync(path.join(output, 'sitemap.xml'), 'utf8');
+        assert.equal(staticXml, afterMap.replaceAll(base, 'https://codex-reset.opentunnel.asia'));
+        assert.equal(staticXml, fs.readFileSync(path.join(output, 'sitemap-main.xml'), 'utf8'));
         for (const broken of ['{"events":', '{"events":[null]}']) {
           fs.writeFileSync(file('ledger.json'), broken);
           assert.equal((await status()).content_version, stable.content_version);

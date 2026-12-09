@@ -13,7 +13,7 @@
  *     HTML (`--profile https://x.com/thsottiaux`).
  *
  * Usage:
- *   node tools/ingest.js                   # preview both trackers
+ *   node tools/ingest.js                   # preview all trackers
  *   node tools/ingest.js --apply           # write both datasets
  *   node tools/ingest.js --only codex --source x        # fallback dry run against X HTML
  */
@@ -24,10 +24,11 @@ const {isDeepStrictEqual, parseEnv} = require('node:util');
 const {setTimeout: delay} = require('node:timers/promises');
 const {dataFile, healthFile, initializeDataDir, readJson, withDataLock, writeJson} = require('../lib/data-store');
 const {codexConfirmedAt, codexEventAt, codexPending, confirmedReset, pacificDate: ptDate, xPostTime} = require('../lib/post-time');
-const {validCodexLedger, validAgyLedger} = require('../lib/trackers');
+const {TRACKER_IDS, validCodexLedger, validAgyLedger, validClaudeLedger} = require('../lib/trackers');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_TIMELINE_URL = 'https://codex-reset.com/api/timeline';
+const CLAUDE_API = 'https://claude-resets.com/api/resets';
 const DEFAULT_AGY_BASE = 'https://agyresets.com';
 const DEFAULT_PROFILE = 'https://x.com/thsottiaux';
 const DEFAULT_SOURCES = Object.freeze([
@@ -840,6 +841,30 @@ async function fetchAgy(baseUrl = DEFAULT_AGY_BASE) {
   return {...watch, resets};
 }
 
+function normalizeClaude(payload) {
+  const provider = payload?.providers?.claude;
+  if (!Array.isArray(provider?.events)) throw new Error('missing Claude event catalog');
+  const resets = [], pending = [], ids = new Set();
+  for (const event of provider.events) {
+    if (event?.kind === 'policy') continue;
+    const source = agySource({author: event?.account || provider.account, url: event?.url});
+    const at = agyTimestamp(event?.date);
+    if (event?.kind !== 'reset' || !source || !at || statusId(source.url) !== event.id ||
+        ids.has(event.id) || typeof event.note !== 'string' || !event.note.trim() ||
+        typeof event.scope !== 'string' || !['curated', 'provisional'].includes(event.verification) ||
+        (event.resetType != null && !['banked', 'standard'].includes(event.resetType)) ||
+        (event.usableUntil != null && !agyTimestamp(event.usableUntil))) throw new Error('invalid Claude reset');
+    ids.add(event.id);
+    const row = {id: event.id, announced_at: at, text: event.note, source,
+      plans: [event.scope], kind: event.resetType === 'banked' ? 'banked' : 'reset',
+      ...(event.usableUntil ? {usable_until: event.usableUntil} : {})};
+    (event.verification === 'provisional' ? pending : resets).push(row);
+  }
+  if (!resets.length) throw new Error('empty Claude reset history');
+  pending.sort((a, b) => Date.parse(b.announced_at) - Date.parse(a.announced_at));
+  return {source_url: CLAUDE_API, scheduled_reset: null, active_watch: pending[0] || null, resets};
+}
+
 function agyTranslationSource(row) {
   return {text: row.text || row.rule, note: row.note || row.limit_change || '',
     anchor_iso: postTime(row), event_at: row.at || row.announced_at};
@@ -859,7 +884,7 @@ function carryAgyTranslations(next, previous) {
   return row;
 }
 
-function planAgy(previous, {scheduled_reset, active_watch, resets}, {
+function planAgy(previous, {scheduled_reset, active_watch, resets, source_url = DEFAULT_AGY_BASE + '/'}, {
   now = Date.now(), heartbeatHours = 48, forceTouch = false, allowAgyShrink = false,
 } = {}) {
   const oldResets = previous?.resets || [];
@@ -871,7 +896,7 @@ function planAgy(previous, {scheduled_reset, active_watch, resets}, {
     return postId ? !nextPostIds.has(postId) : !nextLocalIds.has(String(row.id));
   });
   if (missing.length && !allowAgyShrink) {
-    throw new Error(`AGY history regression: upstream omitted ${missing.length} known post(s) ` +
+    throw new Error(`${source_url === CLAUDE_API ? 'Claude' : 'AGY'} history regression: upstream omitted ${missing.length} known post(s) ` +
       `(${oldResets.length} local, ${nextResets.length} upstream); retained local history and translations`);
   }
   const withdrawn = new Set((previous?.withdrawn_reset_ids || []).filter(id => !nextPostIds.has(id)));
@@ -887,7 +912,8 @@ function planAgy(previous, {scheduled_reset, active_watch, resets}, {
     return carryAgyTranslations(next, same ? prev : null);
   }
   const ledger = {
-    schema: 1, updated_at: previous?.updated_at || null, source_url: DEFAULT_AGY_BASE + '/',
+    schema: 1, updated_at: previous?.updated_at || null, source_url,
+    ...(previous?.content_modified_at ? {content_modified_at:previous.content_modified_at} : {}),
     ...(withdrawn.size || previous?.withdrawn_reset_ids ? {withdrawn_reset_ids: [...withdrawn].sort()} : {}),
     scheduled_reset: notice(scheduled_reset, previous?.scheduled_reset),
     active_watch: notice(active_watch, previous?.active_watch),
@@ -922,7 +948,7 @@ function loadEnvFile(rootDir = ROOT) {
   }
 }
 
-const ledgerFile = tracker => tracker === 'codex' ? 'ledger.json' : 'agy-ledger.json';
+const ledgerFile = tracker => tracker === 'codex' ? 'ledger.json' : tracker + '-ledger.json';
 const emptyCodex = {schema: 1, updated_at: null, timezone: 'UTC', events: []};
 const readLedger = tracker => readJson(dataFile(ledgerFile(tracker)), tracker === 'codex' ? emptyCodex : null);
 
@@ -984,7 +1010,7 @@ async function enrichLedger(tracker, ledger, {retranslate, authFailed, rateLimit
 }
 
 function assertValidLedger(tracker, ledger) {
-  const valid = tracker === 'codex' ? validCodexLedger : validAgyLedger;
+  const valid = {codex: validCodexLedger, agy: validAgyLedger, claude: validClaudeLedger}[tracker];
   if (!valid(ledger)) throw new Error('invalid ledger schema');
 }
 
@@ -1033,18 +1059,20 @@ async function collectTracker(tracker, options) {
   const {apply, agyBaseUrl} = options;
   const codex = tracker === 'codex';
   try {
-    const feed = codex ? await codexCandidates(options) : await fetchAgy(agyBaseUrl);
+    const feed = codex ? await codexCandidates(options)
+      : tracker === 'claude' ? normalizeClaude(await fetchPublic(options.claudeUrl, 'Claude')) : await fetchAgy(agyBaseUrl);
     const publish = () => {
       const now = Date.now();
       const previous = readLedger(tracker);
       const timing = {now, heartbeatHours: options.heartbeatHours, forceTouch: options.forceTouch,
-        allowAgyShrink: options.allowAgyShrink};
+        allowAgyShrink: tracker === 'agy' && options.allowAgyShrink};
       const result = codex ? plan(previous, feed, timing) : planAgy(previous, feed, timing);
       const {needsHeartbeat} = result;
       const changed = codex ? Boolean(result.additions.length || result.upgraded.length || result.touched.length) : result.changed;
       const ledger = codex ? {...previous, events: result.events,
         updated_at: changed || needsHeartbeat ? new Date(now).toISOString() : previous.updated_at} : result.ledger;
       if (apply) {
+        ledger.content_modified_at = changed ? ledger.updated_at : previous.content_modified_at || previous.updated_at;
         saveLedger(tracker, ledger, {writeLedger: changed || needsHeartbeat});
         recordCheck(tracker);
       } else {
@@ -1080,7 +1108,7 @@ async function translateTracker(tracker, snapshot, options) {
       }
     }
     if (changed) {
-      current.updated_at = new Date().toISOString();
+      current.content_modified_at = current.updated_at = new Date().toISOString();
       saveLedger(tracker, current);
     }
   });
@@ -1109,7 +1137,7 @@ async function main() {
   const limit = Number(readArg('--limit', '40'));
 
   const only = readArg('--only', null);
-  if (has('--only') && !['agy', 'codex'].includes(only)) throw new Error('expected --only codex or --only agy');
+  if (has('--only') && !TRACKER_IDS.includes(only)) throw new Error('expected --only codex, agy or claude');
   if (!Number.isFinite(heartbeatHours) || heartbeatHours < 0) throw new Error('invalid --heartbeat-hours');
   const translate = !noAi && Boolean(process.env.OPENROUTER_API_KEY?.trim());
   if (!noAi && !translate) {
@@ -1117,9 +1145,10 @@ async function main() {
     if (aiOnly) return;
   }
   if (apply) initializeDataDir();
-  const ids = only ? [only] : ['codex', 'agy'];
+  const ids = only ? [only] : TRACKER_IDS;
   const options = {source, timelineUrl, profile, limit, heartbeatHours, forceTouch, apply,
     allowAgyShrink: has('--allow-agy-shrink'),
+    claudeUrl: process.env.INGEST_CLAUDE_URL || CLAUDE_API,
     agyBaseUrl: readArg('--agy-base-url', process.env.INGEST_AGY_BASE_URL || DEFAULT_AGY_BASE)};
   const collected = aiOnly ? [] : await Promise.allSettled(ids.map(id => collectTracker(id, options)));
   const failures = collected.flatMap((result, index) => result.status === 'rejected'
@@ -1155,6 +1184,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  normalizeClaude,
   postTime,
   formatPtAnchor,
   extractJson,

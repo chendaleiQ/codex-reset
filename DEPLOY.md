@@ -16,7 +16,7 @@ GitHub 仓库需配置两个 Actions secrets：
 
 工作流仅有仓库读取权限，官方 Actions 固定到提交；凭据写入 runner 临时目录并在结束时删除。
 发布串行执行，不中途取消正在切换的任务；服务器文件锁也防止与手动发布重叠。
-Actions 只允许打包触发提交的干净工作区。发布默认要求候选版本通过两路采集预检。切流和启用采集定时器后，工作流核对公网发布信息、静态文件、两份 RSS 和两个追踪器的重置及状态接口。若公网验证失败，先检查原因，再按需回滚。
+Actions 只允许打包触发提交的干净工作区。发布默认要求候选版本通过三路采集预检。切流和启用采集定时器后，工作流核对公网发布信息、静态文件、三份 RSS 和三个追踪器的重置及状态接口。若公网验证失败，先检查原因，再按需回滚。
 
 ## 手动发布、状态与回滚
 
@@ -35,7 +35,7 @@ bash deploy/remote-deploy.sh rollback
 
 脚本先运行台账、HTTP、SEO 与发布验证器的回归检查，将运行文件和初始台账复制成独立快照，再上传至 `/root/codex-reset/releases/<发布ID>`。
 服务器先确认 systemd 在运行、采集配置有效，再验证文件摘要、构建镜像、迁移台账，并通过 systemd 系统总线启动候选镜像做双源采集预检。
-预检通过后，在 blue / green 两个容器槽位间切换，分别绑定 `127.0.0.1:8091` 和 `8092`。候选容器必须有正确的发布 ID，且 Codex 超过 50 条重置、AGY 超过 10 条重置。两个状态接口均有最新重置后，才切换 `/root/codex-reset/active-proxy.conf` 并平滑加载 Nginx。
+预检通过后，在 blue / green 两个容器槽位间切换，分别绑定 `127.0.0.1:8091` 和 `8092`。候选容器必须有正确的发布 ID，且 Codex 超过 50 条重置、AGY 和 Claude 各超过 10 条重置。三个状态接口均有最新重置后，才切换 `/root/codex-reset/active-proxy.conf` 并平滑加载 Nginx。
 已配置 HTTPS 时还会核对 TLS 入口返回的发布 ID，失败恢复旧入口；上一版本保留以供回滚。
 切换成功后，从发布机器通过公网核对当前发布和全部静态文件；不要同时进行手动发布和 Actions 发布。
 
@@ -52,6 +52,7 @@ bash deploy/remote-deploy.sh rollback
 # 可省略源地址，默认使用下列地址
 INGEST_TIMELINE_URL=https://codex-reset.com/api/timeline
 INGEST_AGY_BASE_URL=https://agyresets.com
+INGEST_CLAUDE_URL=https://claude-resets.com/api/resets
 # 启用中文补译时填写。可以省略，原文仍照常采集
 OPENROUTER_API_KEY=REPLACE_ON_VPS
 # 可选。空的备用列表表示仅使用首选模型
@@ -63,11 +64,11 @@ OPENROUTER_API_KEY=REPLACE_ON_VPS
 
 配置缺失、属主或权限有误时，发布以状态 `78` 在切流前退出。补好配置后，可以在服务器上用 `bash /root/codex-reset/releases/<发布ID>/deploy/activate.sh deploy <发布ID>` 重试同一发布。
 
-候选预检通过 systemd 读取同一个环境文件，在只读挂载的台账上拉取并校验 Codex 和 AGY。默认任一路失败都会在启动候选 Web 容器前中止。上游故障时如需紧急发布，可运行 `ALLOW_DEGRADED_INGEST_DEPLOY=1 npm run deploy`，或在手动运行 **Deploy** 时勾选 `allow_degraded_ingest`。该模式允许预检失败，仍要求配置文件、Web 检查、采集定时器启用和公网验证通过。
+候选预检通过 systemd 读取同一个环境文件，在只读挂载的台账上拉取并校验 Codex、AGY 和 Claude。默认任一路失败都会在启动候选 Web 容器前中止。上游故障时如需紧急发布，可运行 `ALLOW_DEGRADED_INGEST_DEPLOY=1 npm run deploy`，或在手动运行 **Deploy** 时勾选 `allow_degraded_ingest`。该模式允许预检失败，仍要求配置文件、Web 检查、采集定时器启用和公网验证通过。
 
 Web 切流成功后，脚本更新 `current-collector`，同步 runner、service、timer 和 drop-in，重新加载 unit，启用并重启两个 timer，再异步触发原文采集。如果定时器安装失败，修复日志中的问题后重跑上面的同一发布命令。已在当前槽位运行的发布会重新检查采集与 Web 并续跑定时器安装，原槽位和上一版本回滚记录都会保留。
 
-采集定时器每分钟第 0 秒运行，Codex 与 AGY 并行，各自在校验通过后立即发布原文。失败源沿用最后成功的台账。翻译定时器每分钟第 20 秒尝试补译，同类任务重叠时跳过本次触发。强制中止留下的同名容器会在同类任务下次持锁启动时清理。两个阶段共享数据目录内的 `.write.lock`，只在回写时短暂持锁，进程退出时由内核释放。翻译单轮有 10 分钟预算，每批即时保存，回写前核对原帖。GitHub Ingest 每 12 小时运行，也可手动执行，成功归档的数据只提交到 Git。
+采集定时器每分钟第 0 秒运行，Codex、AGY 与 Claude 并行，各自在校验通过后立即发布原文。失败源沿用最后成功的台账。翻译定时器每分钟第 20 秒尝试补译，同类任务重叠时跳过本次触发。强制中止留下的同名容器会在同类任务下次持锁启动时清理。两个阶段共享数据目录内的 `.write.lock`，只在回写时短暂持锁，进程退出时由内核释放。翻译单轮有 10 分钟预算，每批即时保存，回写前核对原帖。GitHub Ingest 每 12 小时运行，也可手动执行，成功归档的数据只提交到 Git。
 
 已启动的任务沿用原镜像，后续任务从 `current-collector` 读取不可变镜像 ID。回滚 Web 不改采集指针，采集继续推进宿主机台账。若 Web 回滚到尚未支持 `DATA_DIR` 的旧版本，网页暂时显示旧快照。
 
@@ -82,9 +83,9 @@ journalctl -u 'codex-reset-ingest@fetch.service' -u 'codex-reset-ingest@translat
 curl -fsS https://codex-reset.opentunnel.asia/__health
 ```
 
-- 首次上线或紧急发布后，从公网 `/__health` 核对 `ingest.codex.last_success_at` 和 `ingest.agy.last_success_at`。切流前预检校验两路数据，生产台账在切流后的定时采集中更新。
+- 首次上线或紧急发布后，从公网 `/__health` 核对 `ingest.codex.last_success_at`、`ingest.agy.last_success_at` 和 `ingest.claude.last_success_at`。切流前预检校验三路数据，生产台账在切流后的定时采集中更新。
 - `last_success_at` 每次成功检查都会推进，即使没有新帖。按「从未成功」或「超过 5 分钟未成功」告警。如果时间停住，检查 timer、容器启动日志和宿主机磁盘。`ok` 表示 Web 存活，采集故障时已有台账仍能正常查看。
-- 如果检查一直失败，核对采集容器到两个上游的 DNS、HTTPS 连通性与状态码。AGY 分页条数须吻合状态 API 中的 `stats.total`（上游提供时）。若上游少了已确认记录，采集会记录错误并保留台账和译文。人工核实为正式撤回后，才在现用采集镜像和数据卷上一次性运行 `node tools/ingest.js --apply --no-ai --only agy --allow-agy-shrink`。
+- 如果检查一直失败，核对采集容器到三个上游的 DNS、HTTPS 连通性与状态码。AGY 分页条数须吻合状态 API 中的 `stats.total`（上游提供时）。若上游少了已确认记录，采集会记录错误并保留台账和译文。人工核实为正式撤回后，才在现用采集镜像和数据卷上一次性运行 `node tools/ingest.js --apply --no-ai --only agy --allow-agy-shrink`。
 - 如果原文已到、译文仍未到，检查翻译日志的密钥、429 和超时。补译完成后 `data.content_version` 会变化。前台页面每分钟轮询一次状态。若经 CDN 后延迟，核对 HTML 与 API 的缓存规则，并确认 JS 缓存按包含 `?v=` 的完整 URL 区分。
 
 ## 计数器的持久化目录
@@ -111,7 +112,7 @@ curl -fsS https://codex-reset.opentunnel.asia/__health
        node tools/verify-deployment.js "/tmp/codex-reset-$release_id.json"
    ```
 
-   验证通过后，核对两个 timer 已启用并运行，且公网 `/__health` 的两路 `last_success_at` 都已推进。
+   验证通过后，核对两个 timer 已启用并运行，且公网 `/__health` 的三路 `last_success_at` 都已推进。
 
 已有公网入口的现网升级仍由 `npm run deploy` 自动完成公网验证。
 
@@ -136,7 +137,7 @@ curl -fsS https://codex-reset.opentunnel.asia/__health
 
 ```bash
 curl -fsS https://codex-reset.opentunnel.asia/__health
-for tracker in codex agy; do
+for tracker in codex agy claude; do
   curl -fsS "https://codex-reset.opentunnel.asia/api/v1/status?tracker=$tracker"
   curl -fsS "https://codex-reset.opentunnel.asia/api/v1/resets?tracker=$tracker"
 done

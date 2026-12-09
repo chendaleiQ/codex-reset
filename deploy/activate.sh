@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the server. Immutable releases, two isolated slots, health-gated Nginx switch.
 set -euo pipefail
+script_dir="$(cd "$(dirname "$0")" && pwd -P)"
 ROOT=/root/codex-reset
 ACTION="${1:-}"
 RELEASE="${2:-}"
@@ -139,7 +140,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const seed = '/app/data';
 const data = {};
-for (const name of ['ledger.json', 'agy-ledger.json', 'meta.json']) {
+for (const name of ['ledger.json', 'agy-ledger.json', 'meta.json', 'claude-ledger.json']) {
   for (const dir of new Set([process.env.DATA_DIR || seed, seed])) {
     try { data[name] = fs.readFileSync(path.join(dir, name), 'utf8'); break; }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -225,7 +226,9 @@ if [[ "$gate" == forecast ]]; then
   curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/forecast" -o "$candidate/forecast.json"
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["model"]["interval_sample"]>0 and isinstance(d["probabilities"]["rounded_24h"],int)' "$candidate/forecast.json"
 else
-  for tracker in codex agy; do
+  trackers=(codex agy)
+  if [[ -f "releases/$RELEASE/data/claude-ledger.json" ]]; then trackers+=(claude); fi
+  for tracker in "${trackers[@]}"; do
     if [[ "$tracker" == codex ]]; then min=50; else min=10; fi
     curl -fsS --max-time 25 "http://127.0.0.1:$PORT/api/v1/resets?tracker=$tracker" -o "$candidate/resets.json"
     python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d.get("data"),list) and len(d["data"])>int(sys.argv[2])' "$candidate/resets.json" "$min"
@@ -258,6 +261,11 @@ restore_proxy() {
   if [[ "$HAD_PROXY" == 1 ]]; then mv proxy-before-deploy.conf active-proxy.conf; else rm -f active-proxy.conf; fi
   nginx -t && nginx -s reload || true
 }
+refresh_sitemap() {
+  if ! flock -w 15 "$ROOT/sitemap.lock" bash "$script_dir/refresh-sitemap.sh" "$PORT" /www/wwwroot/codex-reset.opentunnel.asia; then
+    echo 'Warning: failed to refresh static sitemaps' >&2
+  fi
+}
 if [[ "$RESUME" == 1 ]]; then
   # The proxy file can change before Nginx reloads it or the deploy records the new slot.
   if [[ "$recorded_slot" != "$SLOT" || "$recorded_release" != "$RELEASE" || "$(readlink current 2>/dev/null || true)" != "releases/$RELEASE" ]]; then
@@ -272,26 +280,10 @@ if [[ "$RESUME" == 1 ]]; then
     fi
     record_switch "$recorded_slot"
   fi
+  refresh_sitemap
   activate_collector
   echo "Already active: $CONTAINER, release: $RELEASE, loopback port: $PORT"
   exit 0
-fi
-# Refresh any static Nginx sitemap before switching the slot.
-SITEMAP_DIR=/www/wwwroot/codex-reset.opentunnel.asia
-if [[ -d "$SITEMAP_DIR" ]]; then
-  SITEMAP_TMP="$(mktemp "$SITEMAP_DIR/.sitemap.XXXXXX")"
-  if curl -fsS --max-time 15 -H 'Host: codex-reset.opentunnel.asia' -H 'X-Forwarded-Proto: https' \
-    "http://127.0.0.1:$PORT/sitemap.xml" -o "$SITEMAP_TMP" && grep -q '<urlset' "$SITEMAP_TMP"; then
-    chmod 644 "$SITEMAP_TMP"
-    if [[ -f "$SITEMAP_DIR/sitemap-main.xml" ]]; then
-      cp "$SITEMAP_TMP" "$SITEMAP_DIR/sitemap-main.xml"
-      chmod 644 "$SITEMAP_DIR/sitemap-main.xml"
-    fi
-    mv -f "$SITEMAP_TMP" "$SITEMAP_DIR/sitemap.xml"
-  else
-    rm -f "$SITEMAP_TMP"
-    echo 'Warning: failed to refresh static sitemap.xml; keeping previous file' >&2
-  fi
 fi
 HAD_PROXY=0
 if [[ -f active-proxy.conf ]]; then cp active-proxy.conf proxy-before-deploy.conf; HAD_PROXY=1; fi
@@ -312,6 +304,7 @@ else
   echo 'Container ready. Initial domain/certificate/Nginx setup is still required.'
 fi
 record_switch "$CURRENT"
+refresh_sitemap
 echo "Active: $CONTAINER, release: $RELEASE, loopback port: $PORT"
 if [[ "$ACTION" == deploy ]]; then
   activate_collector

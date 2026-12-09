@@ -1,6 +1,6 @@
-# Reset Tracker · Codex & AGY
+# Reset Tracker · Codex、AGY 与 Claude
 
-查看最近一次公开的配额重置、两次重置平均相隔多久，以及每次公告的原文。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告。本站与 OpenAI 和 Google 均无隶属关系，也不读取个人账号配额。
+查看最近一次公开的配额重置、两次重置平均相隔多久，以及每次公告的原文。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告。Claude Code 数据来自 [Claude Resets 公开 API](https://claude-resets.com/api/resets)。本站与 OpenAI、Anthropic 和 Google 均无隶属关系，也不读取个人账号配额。
 
 ## 本地运行
 
@@ -15,16 +15,17 @@ node server.js --port 4173
 | 追踪对象 | 简体中文 | English | RSS |
 | --- | --- | --- | --- |
 | Codex | `/` | `/en/` | `/feed.xml` |
+| Claude Code | `/claude` | `/en/claude` | `/claude/feed.xml` |
 | Antigravity / Gemini | `/agy` | `/en/agy` | `/agy/feed.xml` |
 
 切换语言时保留当前追踪对象。每页依次显示最近重置、可选预告、三项统计、按所选时区划分的日期热图和公告列表。旧的预测、时间线、归档与指南页面会跳转到对应语言的 Codex 首页。
 
 ## 数据如何到达页面
 
-1. **采集**。独立命令 `tools/ingest.js` 获取公开数据，校验来源和时间后写入 JSON。Codex 使用 `ledger.json` 和 `meta.json`，AGY 使用 `agy-ledger.json`。首次使用运行时目录时，服务会从项目的 `data/` 补入缺失的初始台账。
+1. **采集**。独立命令 `tools/ingest.js` 获取公开数据，校验来源和时间后写入 JSON。Codex 使用 `ledger.json` 和 `meta.json`，Claude 使用 `claude-ledger.json`，AGY 使用 `agy-ledger.json`。首次使用运行时目录时，服务会从项目的 `data/` 补入缺失的初始台账。
 2. **统计**。`lib/trackers.js` 读取本地台账。Codex 只统计已确认的重置，合并不足六小时的同一波公告，预告和备用额度单列。首页、间隔和热图使用生效或确认观察时间，公告本身保留原帖发布时间。平均数、中位数使用相邻重置的实际间隔，最长等待还计入尚未结束的本轮等待。日期热图默认按访客设备的本地时区统计，切换到美国太平洋时间会重算每天的次数。
 3. **呈现**。`server.js` 和 `seo/render.js` 直接返回包含统计、历史记录和搜索元数据的完整 HTML。两种语言共用 `public/css/style.css` 和 `public/js/app.js`。浏览器脚本负责主题、时区、列表展开、计数和通知。启用通知后，页面在前台每分钟检查一次本地 API。关闭标签页后不会推送。
-4. **持久化**。`lib/pleas.js` 将两套计数按追踪对象和最近重置分开，以临时文件和重命名更新 `$STATE_DIR/pleas.json`。新重置后的首个 24 小时，按钮显示“谢谢重置”。
+4. **持久化**。`lib/pleas.js` 将各自的计数按追踪对象和最近重置分开，以临时文件和重命名更新 `$STATE_DIR/pleas.json`。新重置后的首个 24 小时，按钮显示“谢谢重置”。
 
 运行中的站点不访问第三方接口。头像、字体和图标都随项目提供，原帖链接由读者自行打开。
 
@@ -33,13 +34,16 @@ node server.js --port 4173
 采集脚本使用 Node.js 22，和 GitHub Actions 保持一致。
 
 ```sh
-node tools/ingest.js                            # 预览两个来源的变更
-node tools/ingest.js --apply                    # 写入两套台账
+node tools/ingest.js                            # 预览三个来源的变更
+node tools/ingest.js --apply                    # 写入三套台账
+node tools/ingest.js --only claude --no-ai       # 预览 Claude 数据
 node tools/ingest.js --only agy --apply          # 仅同步 AGY
 node tools/ingest.js --only codex --source x    # 预览 X 主页备用来源
 ```
 
-Codex 和 AGY 独立采集、校验和发布。AGY 读取上游状态及所有分页的重置记录。可用 `--agy-base-url` 指定 API 所在站点，Codex 使用 `--timeline-url` 或 `--profile`。每次检查都会更新各自的采集健康记录，台账无内容变化时默认每 48 小时刷新 `updated_at`。间隔由 `--heartbeat-hours` 控制，`--force-touch` 可立即刷新。没有 `--apply` 不写文件。
+Claude 从 `GET https://claude-resets.com/api/resets` 的 `providers.claude.events` 读取公告。已核实的重置含备用重置，额度调整不计入统计，待核实公告显示在观察卡。可通过 `INGEST_CLAUDE_URL` 覆盖采集地址。
+
+三个服务独立采集、校验和发布。AGY 读取上游状态及所有分页的重置记录。可用 `--agy-base-url` 指定 API 所在站点，Codex 使用 `--timeline-url` 或 `--profile`。每次检查都会更新各自的采集健康记录，台账无内容变化时默认每 48 小时刷新 `updated_at`。间隔由 `--heartbeat-hours` 控制，`--force-touch` 可立即刷新。没有 `--apply` 不写文件。
 
 ### 采集时翻译公告和提取时间
 
@@ -63,7 +67,7 @@ VPS 每分钟采集一次并更新运行时目录。GitHub Actions 的 Ingest �
 
 ## HTTP 接口
 
-只读接口支持 GET 和 HEAD。`tracker` 可取 `codex` 或 `agy`，查询时省略默认为 `codex`，非法值返回 400。
+只读接口支持 GET 和 HEAD。`tracker` 可取 `codex`、`agy` 或 `claude`，查询时省略默认为 `codex`，非法值返回 400。
 
 | 请求 | 返回内容 |
 | --- | --- |
@@ -72,7 +76,7 @@ VPS 每分钟采集一次并更新运行时目录。GitHub Actions 的 Ingest �
 | `GET /api/reset-requests?tracker=agy` | 当前的 `tracker`、`epoch`、`mode`、`count`、`writable` |
 | `POST /api/reset-requests` | 同源 JSON，例如 `{"tracker":"agy","n":1}`。每次最多加 20，返回最新计数 |
 | `GET /api/timeline` | 兼容接口，返回原始 Codex 事件时间线 |
-| `GET /api/health`、`GET /__health` | 两套数据摘要及独立采集健康记录。后者另含运行时间和发布标识 |
+| `GET /api/health`、`GET /__health` | 三套数据摘要及独立采集健康记录。后者另含运行时间和发布标识 |
 
 另提供 `/robots.txt`、`/sitemap.xml`、`/llms.txt`。未知页面返回真正的 404 并禁止索引。
 
@@ -85,4 +89,4 @@ npm run check:seo      # 四个页面的 SSR、搜索元数据及站点地图
 npm run check:deploy   # 在本机模拟成功发布及错误的发布包
 ```
 
-本地测试允许 AGY 台账为空。生产切换要求 Codex 超过 50 条、AGY 超过 10 条重置，两套状态接口均须返回最新重置。首次发布前请先采集并打包数据。部署流程见 [DEPLOY.md](DEPLOY.md)。
+本地测试允许 AGY 台账为空。生产切换要求 Codex 超过 50 条、AGY 和 Claude 各超过 10 条重置，三套状态接口均须返回最新重置。首次发布前请先采集并打包数据。部署流程见 [DEPLOY.md](DEPLOY.md)。

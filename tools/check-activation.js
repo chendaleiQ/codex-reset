@@ -57,7 +57,8 @@ set -eu
 tool="\${0##*/}"
 printf '%s %s\n' "$tool" "$*" >> "$TEST_LOG"
 case "$tool" in
-  flock|chown) ;;
+  flock) [[ "\${2:-}:\${TEST_SITEMAP_LOCK_FAIL:-0}" != 15:1 ]];;
+  chown) ;;
   nginx)
     if [[ "$*" == '-s reload' ]]; then cp "$TEST_APP/active-proxy.conf" "$TEST_APP/loaded-proxy.conf"; fi;;
   id) echo 0;;
@@ -173,8 +174,9 @@ esac
   assert.equal(read('previous-release'), `${old}\n`);
   const beforeResume = snapshot();
 
-  const resumed = run();
+  const resumed = run({TEST_SITEMAP_LOCK_FAIL: '1'});
   assert.equal(resumed.status, 0, resumed.stderr);
+  assert.match(resumed.stderr, /failed to refresh static sitemaps/);
   assert.match(resumed.stdout, /^INGEST_PREFLIGHT=passed$/m);
   assert.match(resumed.stdout, /^Already active: codex-reset-green/m);
   assert.doesNotMatch(resumed.calls, /^docker (?:build|rm -f|run -d)|^nginx /m);

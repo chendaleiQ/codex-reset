@@ -27,7 +27,7 @@ function copy(relative) {
   }
 }
 for (const file of ['server.js', 'package.json', 'lib', 'seo', 'public', 'deploy', 'tools/ingest.js',
-  'data/ledger.json', 'data/meta.json']) copy(file);
+  'data/ledger.json', 'data/meta.json', 'data/claude-ledger.json']) copy(file);
 if (fs.existsSync(path.join(root, 'data/agy-ledger.json'))) copy('data/agy-ledger.json');
 if (!files['public/js/fluid-cursor.js']) throw new Error('Missing release asset: public/js/fluid-cursor.js');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();

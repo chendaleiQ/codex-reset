@@ -51,8 +51,8 @@ jobs:
 
       - name: 有变化就提交
         run: |
-          git add -- data/ledger.json data/meta.json data/agy-ledger.json
-          if git diff --cached --quiet -- data/ledger.json data/meta.json data/agy-ledger.json; then
+          git add -- data/ledger.json data/meta.json data/agy-ledger.json data/claude-ledger.json
+          if git diff --cached --quiet -- data/ledger.json data/meta.json data/agy-ledger.json data/claude-ledger.json; then
             echo "台账与元数据无变化"
             exit 0
           fi

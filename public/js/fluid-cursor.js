@@ -35,6 +35,7 @@ SOFTWARE.
   const IDLE_MS = 1900;
   const palette = (document.documentElement.dataset.tracker === 'agy'
     ? ['98cbb5', '79b6aa', '66958b', 'dfb684']
+    : document.documentElement.dataset.tracker === 'claude' ? ['cc866b', 'd9ac87', 'b98279', 'dba58d']
     : ['aa92cf', '8796d7', '7fb9d0', 'c399c8'])
     .map(hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
 

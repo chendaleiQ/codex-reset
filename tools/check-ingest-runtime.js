@@ -37,6 +37,9 @@ async function main() {
   const fixture = http.createServer(async (req, res) => {
     const json = value => res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(value));
     const pathname = new URL(req.url, 'http://localhost').pathname;
+    if (pathname === '/claude') return json({providers:{claude:{account:'ClaudeDevs', events:[
+      {id:'123', kind:'reset', verification:'curated', date:'2026-01-01T00:00:00Z', note:'Reset.', scope:'all', url:'https://x.com/ClaudeDevs/status/123'},
+    ]}}});
     if (pathname === '/codex') return json({events: [...codexPosts, ...Array(19).fill({source: 'observed'})]});
     if (pathname === resetRoutes[0]) return json({data: {scheduled_reset: null, active_watch: null, stats: {total: agyResets.length}}});
     if (pathname === resetRoutes[1]) return json({data: agyResets, pagination: {has_more: false}});
@@ -77,7 +80,7 @@ global.fetch = (url, options) => {
       return new Promise(resolve => {
         const child = execFile(process.execPath, ['--require', mock, 'tools/ingest.js',
           '--timeline-url', upstream + '/codex', '--agy-base-url', upstream, ...args], {
-          cwd: root, timeout: 8_000, env: {...process.env, DATA_DIR: tmp, OPENROUTER_API_KEY: 'fixture-only',
+          cwd: root, timeout: 8_000, env: {...process.env, DATA_DIR: tmp, INGEST_CLAUDE_URL: upstream + '/claude', OPENROUTER_API_KEY: 'fixture-only',
             OPENROUTER_FALLBACK_MODELS: '', ...env},
         }, (error, stdout, stderr) => {
           running.delete(child);
@@ -91,6 +94,7 @@ global.fetch = (url, options) => {
       assert.equal(result.status, 0, result.output);
     }
 
+    write('claude-ledger', {resets:[]});
     saveCodex([row('r001', olderAt)]);
     write('agy-ledger', {schema: 1, updated_at: null, resets: [], scheduled_reset: null, active_watch: null});
     await collect('agy');

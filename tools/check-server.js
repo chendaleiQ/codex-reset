@@ -52,10 +52,10 @@ async function checkHttp(base, stateDir) {
   assert.ok(Number.isFinite(Date.parse(health.generated_at)));
   assert.ok(health.uptime_seconds >= 0 && 'release' in health);
   assert.deepEqual(health.dataset, health.datasets.codex);
-  assert.deepEqual(Object.keys(health.datasets).sort(), ['agy', 'codex']);
+  assert.deepEqual(Object.keys(health.datasets).sort(), ['agy', 'claude', 'codex']);
   assert.equal((await json('/api/health')).ok, true);
 
-  for (const tracker of ['codex', 'agy']) {
+  for (const tracker of ['codex', 'agy', 'claude']) {
     const icon = await request('/icon-' + tracker + '.svg', 200);
     assert.match(icon.headers.get('content-type'), /^image\/svg\+xml\b/);
     assert.match(await icon.text(), /<svg\b/);
@@ -70,12 +70,12 @@ async function checkHttp(base, stateDir) {
       assert.equal((await json('/api/v1/status')).data.latest_reset.id, data.latest_reset.id);
       assert.ok((await json('/api/v1/resets' + query + '&include_banked=1')).data.length > resets.length);
     }
-    for (const route of tracker === 'agy' ? ['/agy', '/en/agy'] : ['/', '/en/']) {
+    for (const route of tracker === 'codex' ? ['/', '/en/'] : ['/' + tracker, '/en/' + tracker]) {
       const html = await (await request(route, 200)).text();
       assert.match(html, /<!doctype html>/i);
       assert.ok(html.includes('data-tracker="' + tracker + '"'));
     }
-    const feed = await request((tracker === 'agy' ? '/agy' : '') + '/feed.xml', 200);
+    const feed = await request((tracker === 'codex' ? '' : '/' + tracker) + '/feed.xml', 200);
     assert.match(feed.headers.get('content-type'), /application\/rss\+xml;\s*charset=utf-8/i);
     assert.match(await feed.text(), /<rss\b/);
   }
@@ -104,7 +104,7 @@ async function checkHttp(base, stateDir) {
   await request('/__health', 405, { method: 'POST' });
   await request(endpoint, 405, { method: 'PUT' });
 
-  for (const [from, to] of [['/rhythm', '/'], ['/en/timeline', '/en/'], ['/codex', '/'], ['/index.html', '/']]) {
+  for (const [from, to] of [['/rhythm', '/'], ['/en/archive', '/en/timeline'], ['/codex', '/'], ['/index.html', '/']]) {
     assert.equal((await request(from, 301)).headers.get('location'), to);
   }
   for (const [route, type, caching] of [
@@ -131,7 +131,7 @@ async function checkHttp(base, stateDir) {
   await request('/%', 400);
   await request('/%E0%A4%A', 400);
   await request('/__health', 200);
-  console.log('PASS: dual-tracker pages, APIs, RSS, write isolation, redirects, assets and invalid requests');
+  console.log('PASS: three-tracker pages, APIs, RSS, write isolation, redirects, assets and invalid requests');
 }
 
 async function checkFutureLedger() {
