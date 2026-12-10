@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-09T11:39:23.175Z",
+ "updated_at": "2026-12-10T03:17:08.233Z",
  "source_url": "https://claude-resets.com/api/resets",
  "scheduled_reset": null,
  "active_watch": null,
@@ -272,7 +272,11 @@
    ],
    "kind": "reset",
    "sources": [],
-   "text_zh": "修复了部分 Claude Code 会话并行启动过多子代理、消耗额度快于预期的问题，随后重置了额度。"
+   "text_zh": "修复了一个问题，即某些 Claude Code 会话生成了过多的并行子代理，并以超出预期的速度消耗使用额度，随后重置了限制。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
   },
   {
    "id": "2055347539923308703",
@@ -306,7 +310,11 @@
    ],
    "kind": "reset",
    "sources": [],
-   "text_zh": "发布了三项 Claude Code 质量问题的复盘。这些问题已在 v2.1.116 及后续版本中修复，所有订阅用户的额度都已重置。"
+   "text_zh": "发布了关于三个 Claude Code 质量回归问题的事后分析，已在 v2.1.116+ 版本中修复，并为所有订阅者重置了使用额度。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
   },
   {
    "id": "2044868953206612154",
@@ -328,5 +336,5 @@
    "mentioned_times": []
   }
  ],
- "content_modified_at": "2026-12-09T11:39:23.175Z"
+ "content_modified_at": "2026-12-10T03:17:08.233Z"
 }

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-08T02:14:42.525Z",
+ "updated_at": "2026-12-10T03:16:59.382Z",
  "timezone": "UTC",
  "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
  "events": [
@@ -1371,5 +1371,6 @@
    "mentioned_times": [],
    "observed_at": "2026-12-03T07:27:55.000Z"
   }
- ]
+ ],
+ "content_modified_at": "2026-12-08T02:14:42.525Z"
 }
