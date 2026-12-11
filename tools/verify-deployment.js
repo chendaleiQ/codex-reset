@@ -34,8 +34,23 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   const providers = [['codex', 'Codex', 50], ['agy', 'AGY', 10]];
   if (manifest.files['data/claude-ledger.json']) providers.push(['claude', 'Claude', 10]);
   const synchronizedMaps = Boolean(manifest.files['deploy/refresh-sitemap.sh']);
-  const topicPages = manifest.files['seo/topics.js'] ? ['/timeline','/guide/codex-5-hour-limit'] : [];
-  const pageRoutes = [...providers.map(([id]) => id === 'codex' ? '/' : '/' + id), ...topicPages]
+  const topicPages = manifest.files['seo/topics.js']
+    ? require('../seo/topics').topics.map(id => '/' + id) : [];
+  // Monthly archive URLs are data-driven: derive them from the deployed
+  // timeline so a new month of resets extends the sitemap automatically.
+  let archivePages = [];
+  if (topicPages.length) {
+    const monthOf = at => {
+      const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
+        .formatToParts(new Date(at));
+      const year = parts.find(part => part.type === 'year')?.value, month = parts.find(part => part.type === 'month')?.value;
+      return year && month ? `/${year}-${month}` : null;
+    };
+    const timeline = await (await fetch(new URL('/api/timeline', base), {signal: AbortSignal.timeout(20_000)})).json();
+    archivePages = [...new Set((timeline.events || []).map(event => monthOf(event.at)).filter(Boolean))]
+      .sort().reverse().map(month => '/archive' + month);
+  }
+  const pageRoutes = [...providers.map(([id]) => id === 'codex' ? '/' : '/' + id), ...topicPages, ...archivePages]
     .flatMap(route => [route, '/en' + route]);
   const pageRelease = manifest.schema_version >= 2;
   // The first live-ledger packages had content versions and script hashes before manifest versioning.
@@ -92,9 +107,10 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
       assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1], new URL(route, base).href);
     }
     if (pageRelease) assert.ok(root.includes(`data-release="${manifest.id}"`), `${route}: stale HTML release`);
-    const topic = topicPages.some(path => route === path || route === '/en' + path);
+    const topic = [...topicPages, ...archivePages].some(path => route === path || route === '/en' + path);
     if (topic) {
-      for (const type of ['BreadcrumbList', route.endsWith('/timeline') ? 'Dataset' : 'FAQPage']) {
+      const second = route.endsWith('/timeline') ? 'Dataset' : /\/archive\/\d{4}-\d{2}$/.test(route) ? 'CollectionPage' : 'FAQPage';
+      for (const type of ['BreadcrumbList', second]) {
         assert.ok(html.includes('"@type":"' + type + '"'), route + ': ' + type);
       }
     }
@@ -124,8 +140,8 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
 
   if (topicPages.length) {
     for (const prefix of ['', '/en']) {
-      for (const topic of topicPages) await getPage(prefix + topic, 'codex');
-      for (const [old, target] of [['/archive/2026-01', topicPages[0]], ['/guide/codex-reset', topicPages[1]]]) {
+      for (const topic of [...topicPages, ...archivePages]) await getPage(prefix + topic, 'codex');
+      for (const [old, target] of [['/archive', '/timeline'], ['/guide/does-not-exist', '/guide/codex-5-hour-limit']]) {
         assert.equal((await get(prefix + old, {}, 301)).headers.get('location'), prefix + target);
       }
     }

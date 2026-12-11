@@ -18,7 +18,7 @@ node server.js --port 4173
 | Claude Code | `/claude` | `/en/claude` | `/claude/feed.xml` |
 | Antigravity / Gemini | `/agy` | `/en/agy` | `/agy/feed.xml` |
 
-切换语言时保留当前追踪对象。每页依次显示最近重置、可选预告、三项统计、按所选时区划分的日期热图和公告列表。旧的预测、时间线、归档与指南页面会跳转到对应语言的 Codex 首页。
+切换语言时保留当前追踪对象。每页依次显示最近重置、可选预告、三项统计、按所选时区划分的日期热图和公告列表。按月归档（`/archive/YYYY-MM`）、指南文章（`/guide/<slug>`）与关于页（`/about`）都是正式服务端渲染页面；旧的预测类页面（rhythm、status、vigil、plan）会跳转到对应语言的 Codex 首页。
 
 ## 数据如何到达页面
 

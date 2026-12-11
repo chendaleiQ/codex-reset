@@ -39,11 +39,22 @@ const server = http.createServer((req, res) => {
     res.setHeader('content-type', 'text/plain');
     return res.end('User-agent: *\nSitemap: http://localhost/sitemap.xml');
   }
-  const pages = ['/', '/agy', '/claude', '/timeline', '/guide/codex-5-hour-limit'].flatMap(route => [route, '/en' + route]);
-  const topic = /\/(timeline|codex-5-hour-limit)$/.test(pathname);
-  if (pathname.endsWith('/archive/2026-01') || pathname.endsWith('/guide/codex-reset')) {
-    res.writeHead(301, {location:(pathname.startsWith('/en/') ? '/en' : '') + (pathname.includes('archive') ? '/timeline' : '/guide/codex-5-hour-limit')});
+  const guideSlugs = ['codex-reset','codex-5-hour-limit','codex-banked-reset','codex-quota-run-out','codex-reset-alert','codex-usage-limit-today','codex-weekly-limit','codex-http-429','codex-reset-time','codex-reset-announcement','codex-reset-faq'];
+  const topicPaths = ['/timeline', '/about', ...guideSlugs.map(slug => '/guide/' + slug)];
+  const archivePaths = ['/archive/2026-08', '/archive/2026-09'];
+  const pages = ['/', '/agy', '/claude', ...topicPaths, ...archivePaths].flatMap(route => [route, '/en' + route]);
+  const topic = [...topicPaths, ...archivePaths].some(path => pathname === path || pathname === '/en' + path);
+  if (pathname === '/archive' || pathname === '/en/archive' ||
+      (/\/guide\/[^/]+$/.test(pathname) && !guideSlugs.some(slug => pathname.endsWith('/guide/' + slug)))) {
+    const prefix = pathname.startsWith('/en/') ? '/en' : '';
+    res.writeHead(301, {location: prefix + (pathname.includes('archive') ? '/timeline' : '/guide/codex-5-hour-limit')});
     return res.end();
+  }
+  if (pathname === '/api/timeline') {
+    res.setHeader('content-type', 'application/json');
+    return res.end(JSON.stringify({events: [
+      {id: 'a1', at: '2026-08-15T12:00:00Z'}, {id: 'a2', at: '2026-09-15T12:00:00Z'},
+    ]}));
   }
   if (pathname === '/sitemap.xml' || pathname === '/sitemap-main.xml') {
     res.setHeader('content-type', 'application/xml');
@@ -104,7 +115,7 @@ const server = http.createServer((req, res) => {
     }).join('');
     const css = fault === 'legacy' || fault === 'pre-schema' || fault === 'unversioned-css' ? '' : '?v=' + manifest.files['public/css/style.css'].slice(0, 16);
     const markers = fault === 'legacy' ? '' : `data-release="${release}" data-status="${version}"`;
-    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="http://${req.headers.host}${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}${topic ? '<script type="application/ld+json">[{"@type":"BreadcrumbList"},{"@type":"Dataset"},{"@type":"FAQPage"}]</script>' : ''}</head><body><h1>Reset Tracker</h1></body></html>`);
+    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="http://${req.headers.host}${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}${topic ? '<script type="application/ld+json">[{"@type":"BreadcrumbList"},{"@type":"Dataset"},{"@type":"FAQPage"},{"@type":"CollectionPage"}]</script>' : ''}</head><body><h1>Reset Tracker</h1></body></html>`);
   }
   res.writeHead(404);
   res.end();
@@ -114,7 +125,7 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
     assert.equal((await verifyDeployment(manifest, base, {ingestSince:startedAt})).id, manifest.id);
-    assert.equal(pageNonces.size, 10, 'all localized pages bypass the simulated edge cache');
+    assert.equal(pageNonces.size, 36, 'all localized pages bypass the simulated edge cache');
     assert.equal(missingPageNonces.size, 2, 'both missing-page probes bypass the simulated edge cache');
     assert.equal(sitemapNonces.size, 2, 'both sitemaps bypass the simulated edge cache');
     fault = 'stale-ingest';

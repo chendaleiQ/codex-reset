@@ -8,7 +8,7 @@ const { URL } = require('node:url');
 const trackers = require('./lib/trackers');
 const {initializeDataDir, dataFile} = require('./lib/data-store');
 const pleas = require('./lib/pleas');
-const {topics, timeline, guide} = require('./seo/topics');
+const {topics, timeline, guide, archiveId, archiveMonths} = require('./seo/topics');
 const seo = require('./seo/render');
 
 const publicDir = path.join(__dirname, 'public');
@@ -150,18 +150,19 @@ const server = http.createServer(async (req, res) => {
     const english = clean.startsWith('/en/');
     const slug = clean.replace(/^\/(?:en\/)?/, '');
     const prefix = english ? '/en/' : '/';
-    if (slug === 'archive' || slug.startsWith('archive/')) redirect = prefix + timeline;
+    if (slug === 'archive') redirect = prefix + timeline;
     else if ((slug === 'guide' || slug.startsWith('guide/')) && !topics.includes(slug)) redirect = prefix + guide;
     else if (['/index.html', '/codex'].includes(clean)) redirect = '/';
     else if (['/en', '/en/codex'].includes(clean) && pathname !== '/en/') redirect = '/en/';
-    else if (/^\/(en\/)?(rhythm|status|vigil|plan|about)$/.test(clean)) {
+    else if (/^\/(en\/)?(rhythm|status|vigil|plan)$/.test(clean)) {
       redirect = clean.startsWith('/en/') ? '/en/' : '/';
     } else if (pathname !== clean && pathname !== '/en/') redirect = url.pathname.replace(/\/+$/, '');
     if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect });
 
     const noStore = { 'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': 'no-store' };
     const verifyHeaders = url.searchParams.has('_verify_release') ? noStore : {};
-    if (topics.includes(slug)) return send(200, mime['.html'], seo.renderTopic({
+    const archiveMonth = archiveId(slug);
+    if (topics.includes(slug) || (archiveMonth && archiveMonths().some(entry => entry.id === archiveMonth))) return send(200, mime['.html'], seo.renderTopic({
       origin, page:slug, locale:english ? 'en' : 'zh-CN', releaseId:release?.id,
     }), verifyHeaders);
     const page = pathname.match(/^\/(?:en\/)?(agy|claude)?$/);

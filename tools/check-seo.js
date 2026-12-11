@@ -492,7 +492,10 @@ async function checkSeo(base, stateDir) {
   checkFluidFailures();
 
   assert.ok((await read('/robots.txt', /text\/plain/)).includes('Sitemap: ' + base + '/sitemap.xml'));
-  const topicRoutes = ['/timeline','/guide/codex-5-hour-limit'].flatMap(path => [path,'/en' + path]);
+  const {topics: topicIds, archiveMonths} = require('../seo/topics');
+  const topicPaths = topicIds.map(id => '/' + id);
+  const archivePaths = archiveMonths().map(({id}) => '/archive/' + id);
+  const topicRoutes = [...topicPaths, ...archivePaths].flatMap(path => [path,'/en' + path]);
   const history = JSON.parse(await read('/api/timeline', /json/)).events;
   for (const route of topicRoutes) {
     const html = await read(route, /html/);
@@ -526,11 +529,22 @@ async function checkSeo(base, stateDir) {
         const links = tags(rows[i][1], 'a').map(tag => tag.href);
         assert.deepEqual(links, /^https?:\/\//i.test(source) ? [esc(source)] : [], slug + ' ' + event.id);
       }
+    } else if (slug.startsWith('/archive/')) {
+      assert.ok(graph.some(node => node['@type'] === 'CollectionPage'), slug);
+      const month = slug.slice('/archive/'.length);
+      const monthEvents = [...history].reverse().filter(event => {
+        const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
+          .formatToParts(new Date(event.at));
+        const y = parts.find(part => part.type === 'year')?.value, m = parts.find(part => part.type === 'month')?.value;
+        return `${y}-${m}` === month;
+      });
+      assert.ok(monthEvents.length > 0, slug + ' has events');
+      assert.deepEqual(tags(html, 'time').map(tag => tag.datetime), monthEvents.map(row => row.at), slug + ' times');
     } else {
       assert.ok(graph.some(node => node['@type'] === 'Article'));
       const questions = graph.find(node => node['@type'] === 'FAQPage').mainEntity;
       assert.ok(questions.length >= 3);
-      for (const q of questions) assert.ok(html.includes('<h3>' + q.name + '</h3><p>' + q.acceptedAnswer.text + '</p>'));
+      for (const q of questions) assert.ok(html.includes('<h3>' + esc(q.name) + '</h3><p>' + esc(q.acceptedAnswer.text) + '</p>'), slug + ' faq ' + q.name);
     }
   }
   const allRoutes = routes.concat(topicRoutes);
@@ -567,15 +581,20 @@ async function checkSeo(base, stateDir) {
     assert.ok(meta.some(tag => tag.name === 'robots' && tag.content === 'noindex'));
     checkTheme(meta, false);
   }
+  for (const route of ['/archive/2026-01', '/en/archive/2026-01']) {
+    const res = await fetch(base + route);
+    assert.equal(res.status, 404, route + ' month without ledger events must 404, not redirect');
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex', route);
+  }
   for (const [from, to] of [
     ['/en', '/en/'], ['/en/codex', '/en/'], ['/agy/', '/agy'], ['/en/agy/', '/en/agy'],
-    ['/archive/2026-01', '/timeline'], ['/en/archive/2026-01', '/en/timeline'], ['/guide/codex-reset', '/guide/codex-5-hour-limit'], ['/en/guide/any', '/en/guide/codex-5-hour-limit'],
+    ['/archive', '/timeline'], ['/en/archive', '/en/timeline'], ['/guide/any', '/guide/codex-5-hour-limit'], ['/en/guide/any', '/en/guide/codex-5-hour-limit'],
   ]) {
     const res = await fetch(base + from, { redirect: 'manual' });
     assert.equal(res.status, 301, from);
     assert.equal(res.headers.get('location'), to, from);
   }
-  console.log('PASS: ten localized SSR documents, assets, cache bypass, legacy calendar, translations, RSS discovery, sitemap, robots, 404 and redirects');
+  console.log('PASS: localized SSR tracker, topic, guide and archive documents, assets, cache bypass, legacy calendar, translations, RSS discovery, sitemap, robots, 404 and redirects');
 }
 
 delete process.env.DATA_DIR;

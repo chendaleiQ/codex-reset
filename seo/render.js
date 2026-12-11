@@ -8,7 +8,8 @@ const {
   voidTag = (name, attrs) => `<${name}${Object.entries(attrs).map(([k,v]) => ` ${k}="${esc(v)}"`).join('')}>`,
   tag = (name, attrs, body) => voidTag(name, attrs) + body + `</${name}>`,
 } = require('./html');
-const {topics, timeline, guide, topicContent} = require('./topics');
+const {topics, timeline, guide, guideSlugs, about, archiveMonths, topicContent} = require('./topics');
+const guidesData = require('./guides.json');
 const {getTracker, TRACKER_IDS} = require('../lib/trackers');
 const pleas = require('../lib/pleas');
 const calendar = require('../public/js/history');
@@ -275,30 +276,39 @@ function notFoundDocument({pathname}) {
 const robotsTxt = origin => `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`;
 function topicLinks(locale) {
   const en = locale === 'en';
-  return `<a href="${route(timeline,locale)}">${en ? 'Codex reset timeline' : 'Codex 重置历史时间线'}</a> · <a href="${route(guide,locale)}">${en ? 'Five-hour limit guide' : '5 小时限额指南'}</a>`;
+  const guideLink = slug => `<a href="${route('guide/' + slug,locale)}">${esc(guidesData[slug][en ? 'en' : 'zh'].title)}</a>`;
+  return [`<a href="${route(timeline,locale)}">${en ? 'Codex reset timeline' : 'Codex 重置历史时间线'}</a>`,
+    `<a href="${route(about,locale)}">${en ? 'About this tracker' : '关于本站'}</a>`,
+    ...guideSlugs.map(guideLink)].join(' · ');
 }
 function renderTopic({origin, page, locale, releaseId}) {
   const url = origin + route(page,locale);
-  const {title, description, body, graph} = topicContent(page,locale,url);
+  const {title, description, heading, body, graph} = topicContent(page,locale,url);
   graph.push({'@type':'BreadcrumbList', itemListElement:[['Codex Resets', origin + route('codex',locale)], [title,url]]
     .map(([name,item],i) => ({'@type':'ListItem', position:i+1, name, item}))});
   const home = TRACKER_IDS.map(id => `<a href="${route(id,locale)}">${trackersMeta[id].name}</a>`).join(' · ');
   return `<!doctype html><html lang="${locale}" data-tracker="codex" data-release="${esc(releaseId)}"><head>${head({origin, id:'codex', page, locale, title, description, graph})}</head>
-<body><main><nav class="footer-langs">${home}</nav><article class="plain"><h1>${esc(title)}</h1><p>${esc(description)}</p>${body}</article><footer><p>${topicLinks(locale)}</p><nav>${languages(page,locale,' | ')}</nav></footer></main></body></html>`;
+<body><main><nav class="footer-langs">${home}</nav><article class="plain"><h1>${esc(heading || title)}</h1><p>${esc(description)}</p>${body}</article><footer><p>${topicLinks(locale)}</p><nav>${languages(page,locale,' | ')}</nav></footer></main></body></html>`;
 }
 function sitemapXml(origin, modified) {
   // Bump when page copy changes materially, independently of collection heartbeats.
-  const copyDate = '2026-12-09';
+  // 2026-12-11: editorial guides, about page and monthly archives restored.
+  const copyDate = '2026-12-11';
+  const isCopyPage = id => id === about || id.startsWith('guide/');
   const urls = [...TRACKER_IDS, ...topics].flatMap(id => {
-    const date = id === guide ? copyDate : modified[id === timeline ? 'codex' : id];
+    const date = isCopyPage(id) ? copyDate : modified[id === timeline ? 'codex' : id];
     const updated = date > copyDate ? date : copyDate;
     return locales.map(locale => `<url><loc>${esc(origin + route(id,locale))}</loc><lastmod>${updated}</lastmod></url>`);
   });
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`;
+  const archives = archiveMonths().flatMap(({id, lastmod}) =>
+    locales.map(locale => `<url><loc>${esc(origin + route('archive/' + id,locale))}</loc><lastmod>${lastmod}</lastmod></url>`));
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.concat(archives).join('')}</urlset>`;
 }
 function llmsTxt(origin) {
+  const archives = archiveMonths().flatMap(({id}) => locales.map(locale => `- [archive/${id} (${locale})](${origin + route('archive/' + id,locale)})`));
   return `# Reset Tracker\n\n> Public quota reset announcements and history for OpenAI Codex, Gemini in Antigravity (AGY) and Claude Code.\n\n` +
-    topics.flatMap(id => locales.map(locale => `- [${id} (${locale})](${origin + route(id,locale)})`)).join('\n') + '\n\n' +
+    topics.flatMap(id => locales.map(locale => `- [${id} (${locale})](${origin + route(id,locale)})`)).join('\n') + '\n' +
+    archives.join('\n') + '\n\n' +
     TRACKER_IDS.map(id => `## ${trackersMeta[id].name}\n- [Tracker (简体中文)](${origin + route(id,'zh-CN')})\n- [Tracker (English)](${origin + route(id,'en')})\n- [Status](${origin}/api/v1/status?tracker=${id})\n- [Announcements](${origin}/api/v1/resets?tracker=${id})\n- [RSS](${origin + feed(id)})`).join('\n\n') + '\n';
 }
 function rssXml({origin, tracker}) {

@@ -313,8 +313,18 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
         for (const slug of ['/','/en/','/timeline','/en/timeline']) {
           assert.ok(afterMap.includes('<loc>' + base + slug + '</loc><lastmod>' + fixtureDate));
         }
-        const routes = ['/', '/en/', '/agy', '/en/agy', '/claude', '/en/claude', '/timeline', '/en/timeline',
-          '/guide/codex-5-hour-limit', '/en/guide/codex-5-hour-limit'];
+        const beijingMonth = at => {
+          const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
+            .formatToParts(new Date(at));
+          const y = parts.find(part => part.type === 'year')?.value, m = parts.find(part => part.type === 'month')?.value;
+          return y && m ? `${y}-${m}` : null;
+        };
+        const fixtureMonths = [...new Set(good.events.map(event => beijingMonth(event.at)).filter(Boolean))];
+        const {topics: topicIds} = require('../seo/topics');
+        const routes = ['/', '/agy', '/claude',
+          ...topicIds.map(id => '/' + id),
+          ...fixtureMonths.map(month => '/archive/' + month)]
+          .flatMap(route => [route, '/en' + route]);
         const entries = [...afterMap.matchAll(/<url><loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod><\/url>/g)];
         assert.deepEqual(entries.map(entry => entry[1]).sort(), routes.map(route => base + route).sort());
         for (const [, , date] of entries) assert.equal(new Date(date).toISOString().slice(0, 10), date);

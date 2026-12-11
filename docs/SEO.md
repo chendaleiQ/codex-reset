@@ -2,7 +2,7 @@
 
 ## 正式页面
 
-站点域名为 `https://codex-reset.opentunnel.asia`。本版共十个可索引页面。
+站点域名为 `https://codex-reset.opentunnel.asia`。追踪器 6 页、时间线与关于页、11 篇指南（`seo/guides.json`，恢复自 v2 前的 `seo/articles.js` 全文）和按台账月份生成的归档页均为可索引页面，归档月数随台账增长。
 
 | 内容 | 中文 | English |
 | --- | --- | --- |
@@ -10,15 +10,17 @@
 | Antigravity 的 Gemini 配额动态 | `/agy` | `/en/agy` |
 | Claude Code 配额重置与备用额度 | `/claude` | `/en/claude` |
 | Codex 完整历史时间线（北京时间） | `/timeline` | `/en/timeline` |
-| Codex 5 小时窗口、周额度与全局重置指南 | `/guide/codex-5-hour-limit` | `/en/guide/codex-5-hour-limit` |
+| 关于本站（来源、方法、局限） | `/about` | `/en/about` |
+| 指南文章 | `/guide/<slug>` | `/en/guide/<slug>` |
+| 按月重置记录 | `/archive/YYYY-MM` | `/en/archive/YYYY-MM` |
 
-每个页面直接输出可读 HTML、自指 canonical、双向语言链接和分享摘要。追踪器提供 Dataset、RSS 和 JSON；时间线展示完整 Codex 台账，并以 /api/timeline 提供下载。指南的 FAQ 与页面正文使用同一份问答。旧 archive 地址永久转至对应语言的时间线，旧 guide 地址转至限额指南。
+每个页面直接输出可读 HTML、自指 canonical、双向语言链接和分享摘要。追踪器提供 Dataset、RSS 和 JSON；时间线展示完整 Codex 台账，并以 /api/timeline 提供下载。指南与关于页的 FAQ 与页面正文使用同一份问答。旧预测页（rhythm、status、vigil、plan）仍跳转 Codex 首页；没有台账事件的月份返回真实 404；未知 guide 地址转至限额指南。
 
-两份 sitemap 列出相同的十个 URL。追踪器和时间线的 lastmod 取台账实质修改与页面文案修改二者较晚日期；指南使用正文修改日期。心跳采集不改变实质修改时间。发版和采集刷新源站静态副本，每个文件通过同目录重命名替换。
+两份 sitemap 列出相同的 URL 集合（归档页集合由台账月份推导）。追踪器和时间线的 lastmod 取台账实质修改与页面文案修改二者较晚日期；指南与关于页使用正文修改日期（2026-12-11 恢复时）；归档页使用该月最后一条事件的北京时间日期。心跳采集不改变实质修改时间。发版和采集刷新源站静态副本，每个文件通过同目录重命名替换。
 
 ## 上线后五步检查与推送
 
-1. 完成获授权的部署后，用本次打包生成的 RELEASE.json 执行 `node tools/verify-deployment.js /实际路径/RELEASE.json`。确认十页返回 200，旧入口返回 301，两份地图一致。
+1. 完成获授权的部署后，用本次打包生成的 RELEASE.json 执行 `node tools/verify-deployment.js /实际路径/RELEASE.json`。确认全部页面返回 200，旧预测入口与未知 guide 返回 301，两份地图一致。
 2. 在 Cloudflare 检查两条 sitemap 路径的缓存规则，清除旧副本。分别用 `curl -sSI https://codex-reset.opentunnel.asia/sitemap.xml` 和同域的 `/sitemap-main.xml` 核对 Cache-Control、Age、CF-Cache-Status；若 nginx 静态直出，检查其响应头与 Node 的五分钟缓存相符。
 3. 运行 `node tools/submit-indexnow.js --dry-run --sitemap https://codex-reset.opentunnel.asia/sitemap.xml` 核对线上 URL，然后执行 `node tools/submit-indexnow.js --submit`，保存 HTTP 响应码。默认预览使用本地 sitemap 生成器。
 4. 在 Google Search Console 的网址检查中测试中英文专题与三个追踪器，核对可抓取性和 canonical，申请编入索引并重新提交 sitemap.xml。
@@ -26,6 +28,7 @@
 
 ## 运维历史
 
+- 2026-12-11：修复收录停滞。根因：GSC 中两份 sitemap 自 2026-11-04 提交以来一直是「无法抓取」，新版正式页仅有 10 个且在 11 月被抓取后判为「已抓取 - 尚未编入索引」；与此同时旧版 18 个已编入索引的 URL（按月归档、指南、rhythm/status/about 等）全部 301 到首页/时间线，Googlebot 在 12 月反复重抓 `/en/` 而不是发现新页面。修复：恢复 11 篇指南全文与 `/about`，按台账月份把 `/archive/YYYY-MM` 改回真实页面（无事件月份 404），sitemap/llms 纳入全部页面，各页脚互链至时间线、指南与关于页。部署后重新提交 sitemap、逐页请求编入索引并跑 IndexNow；旧预测页（rhythm/status/vigil/plan）保留跳转。
 - 2026-10-28：版本 `20261028T070504Z-76d2c030d865`（提交 `6a7c2b0`）上线，共 44 个服务端渲染 URL。首次向 IndexNow 提交 40 条，获 HTTP 202。
 - 2026-11-02：在 GSC 重新提交 `/sitemap.xml`。为缓解跨境回源超时，Cloudflare 对该路径启用一天的边缘缓存；清理旧缓存后实测命中。
 - 2026-11-04：v2 切换到随包发布的自持台账，页面从本地读取数据。
