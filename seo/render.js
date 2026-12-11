@@ -8,7 +8,7 @@ const {
   voidTag = (name, attrs) => `<${name}${Object.entries(attrs).map(([k,v]) => ` ${k}="${esc(v)}"`).join('')}>`,
   tag = (name, attrs, body) => voidTag(name, attrs) + body + `</${name}>`,
 } = require('./html');
-const {topics, timeline, guide, guideSlugs, about, archiveMonths, topicContent} = require('./topics');
+const {topics, timeline, guide, guideSlugs, about, status, extraGuides, archiveMonths, topicContent} = require('./topics');
 const guidesData = require('./guides.json');
 const {getTracker, TRACKER_IDS} = require('../lib/trackers');
 const pleas = require('../lib/pleas');
@@ -218,12 +218,12 @@ function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) 
   const model = claude ? 'Claude Code' : agy ? 'Gemini' : 'Codex';
   const author = claude ? 'ClaudeDevs' : agy ? '_mohansolo' : 'thsottiaux', profile = 'https://x.com/' + author;
   const name = trackersMeta[tracker].name;
-  const title = claude ? t('Claude Code 配额重置记录与限额历史', 'Claude Code Quota Reset History and Announcements') : agy
-    ? t('Antigravity 的 Gemini 配额重置记录 · AGY Resets', 'Antigravity Gemini Quota Reset History · AGY Resets')
-    : t('OpenAI Codex 额度重置记录与公告', 'OpenAI Codex Quota Reset History');
-  const description = claude ? t('按日期查看 Claude Code 配额重置与备用额度记录，核对适用范围、历史间隔及原始公告，了解公开限额调整的时间。', 'Browse Claude Code quota reset history and banked grants, including dates, affected plans and links to the original announcements.') : agy
-    ? t('查看 Antigravity 团队公布的 Gemini 配额重置时间，在历史日历中查看重置间隔，并按日期查找每次公告的原帖。', 'Explore Gemini quota reset history in Antigravity, with reset dates, intervals and links to team announcements.')
-    : t('查看 OpenAI Codex 全局额度重置的公告、日期和间隔。设备设为北京时间即可按北京时间查看；个人 5 小时限额单独计算。', 'This OpenAI Codex rate limit reset tracker shows public reset announcements, dates and intervals. Individual five-hour usage windows run separately.');
+  const title = claude ? t('Claude Code 今天重置了吗？配额重置记录与历史', 'Claude Code Usage Reset: Last Reset, History and Banked Grants') : agy
+    ? t('Antigravity Gemini 今天重置了吗？配额重置记录', 'Antigravity Gemini Usage Reset: Last Reset and History')
+    : t('OpenAI Codex 今天重置了吗？最近一次重置记录', 'OpenAI Codex Usage Reset: Last Reset and History');
+  const description = claude ? t('查看 Claude Code 最近一次配额重置、备用额度与历史间隔，按日期核对适用范围和原始公告，了解公开限额调整的时间。', 'Track the latest Claude Code usage reset, banked grants and intervals, with dates, affected plans and links to the original announcements.') : agy
+    ? t('查看 Antigravity 团队公布的 Gemini 最近一次配额重置时间，在历史日历中查看重置间隔，并按日期查找每次公告的原帖与日期。', 'Explore the latest Gemini usage reset in Antigravity, with reset history, intervals and links to team announcements.')
+    : t('查看 OpenAI Codex 最近一次全局额度重置、公告日期和平均间隔。设备设为北京时间即可按北京时间查看；个人 5 小时限额单独计算。', 'Track the latest OpenAI Codex usage reset with public announcements, dates and intervals. Individual five-hour usage windows run separately.');
   const time = timeFormatter(locale, now), {latest_reset: last, stats} = data;
   const plea = pleas.get(tracker, data.epochId, data.pleaMode), thanks = plea.mode === 'thanks';
   const pleaText = thanks ? t('谢谢重置','Thanks') : t('求重置','Beg for a reset');
@@ -279,6 +279,8 @@ function topicLinks(locale) {
   const guideLink = slug => `<a href="${route('guide/' + slug,locale)}">${esc(guidesData[slug][en ? 'en' : 'zh'].title)}</a>`;
   return [`<a href="${route(timeline,locale)}">${en ? 'Codex reset timeline' : 'Codex 重置历史时间线'}</a>`,
     `<a href="${route(about,locale)}">${en ? 'About this tracker' : '关于本站'}</a>`,
+    `<a href="${route(status,locale)}">${en ? 'Data status' : '服务状态'}</a>`,
+    ...extraGuides.map(entry => `<a href="${route(entry.id,locale)}">${esc(en ? entry.enTitle : entry.zhTitle)}</a>`),
     ...guideSlugs.map(guideLink)].join(' · ');
 }
 function renderTopic({origin, page, locale, releaseId}) {

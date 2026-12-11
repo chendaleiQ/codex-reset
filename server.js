@@ -154,7 +154,7 @@ const server = http.createServer(async (req, res) => {
     else if ((slug === 'guide' || slug.startsWith('guide/')) && !topics.includes(slug)) redirect = prefix + guide;
     else if (['/index.html', '/codex'].includes(clean)) redirect = '/';
     else if (['/en', '/en/codex'].includes(clean) && pathname !== '/en/') redirect = '/en/';
-    else if (/^\/(en\/)?(rhythm|status|vigil|plan)$/.test(clean)) {
+    else if (/^\/(en\/)?(rhythm|vigil|plan)$/.test(clean)) {
       redirect = clean.startsWith('/en/') ? '/en/' : '/';
     } else if (pathname !== clean && pathname !== '/en/') redirect = url.pathname.replace(/\/+$/, '');
     if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect });
