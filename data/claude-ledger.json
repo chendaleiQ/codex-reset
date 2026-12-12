@@ -1,7 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-10T03:17:08.233Z",
+ "updated_at": "2026-12-12T05:57:25.096Z",
  "source_url": "https://claude-resets.com/api/resets",
+ "content_modified_at": "2026-12-10T03:17:08.233Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -335,6 +336,5 @@
    "note_en": null,
    "mentioned_times": []
   }
- ],
- "content_modified_at": "2026-12-10T03:17:08.233Z"
+ ]
 }
