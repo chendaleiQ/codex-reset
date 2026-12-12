@@ -509,6 +509,10 @@ async function checkSeo(base, stateDir) {
     for (const path of ['/','/agy','/claude','/timeline','/guide/codex-5-hour-limit']) {
       assert.ok(tags(html,'a').some(a => a.href === prefix + path));
     }
+    if (slug === '/guide/agy-gemini-reset' || slug === '/guide/claude-code-reset') {
+      const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)[1];
+      assert.ok(tags(article, 'a').some(link => link.href === prefix + '/about'), route + ' About link');
+    }
     const title = html.match(/<title>([^<]+)<\/title>/)[1];
     const meta = Object.fromEntries(tags(html,'meta').map(tag => [tag.name || tag.property, tag.content]));
     for (const network of ['og','twitter']) {

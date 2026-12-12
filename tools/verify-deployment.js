@@ -55,8 +55,8 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   const pageRelease = manifest.schema_version >= 2;
   // The first live-ledger packages had content versions and script hashes before manifest versioning.
   const liveLedger = pageRelease || Boolean(manifest.files['lib/data-store.js']);
-  async function get(route, headers, status = 200) {
-    const response = await fetch(new URL(route, base), { signal: AbortSignal.timeout(20_000), cache: 'no-store', redirect: 'manual', headers });
+  async function get(route, headers, status = 200, cache = 'no-store') {
+    const response = await fetch(new URL(route, base), { signal: AbortSignal.timeout(20_000), cache, redirect: 'manual', headers });
     assert.equal(response.status, status, `${route}: HTTP ${response.status}`);
     return response;
   }
@@ -121,21 +121,36 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
     return root.match(/\sdata-status="([^"]*)"/)?.[1];
   }
 
-  const robots = await get('/robots.txt');
+  // Default fetch caching avoids sending Cache-Control: no-cache on the public crawler URLs.
+  const getPublic = route => get(route, {}, 200, 'default');
+  const robots = await getPublic('/robots.txt');
   assert.match(robots.headers.get('content-type') || '', /text\/plain/);
-  assert.match(await robots.text(), /Sitemap: https?:\/\/[^/\s]+\/sitemap\.xml/);
-  const sitemap = await (synchronizedMaps ? get(releaseUrl('/sitemap.xml'), freshHeaders) : get('/sitemap.xml'));
-  assert.match(sitemap.headers.get('content-type') || '', /xml/);
-  const xml = await sitemap.text();
-  assert.match(xml, /<urlset/);
+  const declared = [...(await robots.text()).matchAll(/^\s*Sitemap:[ \t]*(\S+)/gim)].map(match => match[1]);
+  assert.ok(declared.includes(new URL('/sitemap.xml', base).href), 'robots.txt: missing primary sitemap for this origin');
+
+  async function readSitemap(route, bypass = false) {
+    const response = bypass ? await get(releaseUrl(route), freshHeaders) : await getPublic(route);
+    assert.match(response.headers.get('content-type') || '', /xml/, route + ': content type');
+    const xml = await response.text();
+    assert.match(xml, /<urlset\b/, route + ': expected URL set');
+    if (synchronizedMaps) {
+      assert.ok(xml.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'), route + ': missing sitemap namespace');
+      assert.match(xml, /<\/urlset>\s*$/, route + ': incomplete XML');
+      const entries = [...xml.matchAll(/<url><loc>([^<]+)<\/loc><lastmod>([\d-]+)<\/lastmod><\/url>/g)];
+      assert.equal((xml.match(/<url>/g) || []).length, pageRoutes.length, route + ': wrong URL count');
+      assert.deepEqual(entries.map(entry => entry[1]).sort(), pageRoutes.map(page => new URL(page, base).href).sort(),
+        route + ': unexpected URLs');
+      for (const [, , date] of entries) assert.equal(new Date(date).toISOString().slice(0, 10), date);
+    }
+    return xml;
+  }
+
+  // Crawlers request the bare URLs. A healthy cache-busting probe can hide stale or broken edge responses.
+  await readSitemap('/sitemap.xml');
   if (synchronizedMaps) {
-    const second = await get(releaseUrl('/sitemap-main.xml'), freshHeaders);
-    assert.match(second.headers.get('content-type') || '', /xml/);
-    assert.equal(await second.text(), xml, 'sitemap aliases disagree');
-    const entries = [...xml.matchAll(/<url><loc>([^<]+)<\/loc><lastmod>([\d-]+)<\/lastmod><\/url>/g)];
-    assert.equal((xml.match(/<url>/g) || []).length, pageRoutes.length);
-    assert.deepEqual(entries.map(entry => entry[1]).sort(), pageRoutes.map(route => new URL(route, base).href).sort());
-    for (const [, , date] of entries) assert.equal(new Date(date).toISOString().slice(0, 10), date);
+    await readSitemap('/sitemap-main.xml');
+    const fresh = await readSitemap('/sitemap.xml', true);
+    assert.equal(await readSitemap('/sitemap-main.xml', true), fresh, 'sitemap aliases disagree');
   }
 
   if (topicPages.length) {

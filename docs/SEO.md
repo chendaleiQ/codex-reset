@@ -28,6 +28,10 @@
 
 ## 运维历史
 
+- 2026-12-12 迁移到腾讯云后，两份地图各有 66 个唯一网址。状态页与历史频率页按三份台账最近实质变更设置日期。Nginx 优先提供静态 XML，文件缺失时交给当前在线容器。部署验证同时检查不带参数的公开地图和带版本号的源站内容。
+- 同日 Google Search Console 对主地图的实时网址测试显示抓取成功，两份站点地图均已重新提交。提交回执不等于地图读取成功，需分别复查报告中的上次读取时间、状态和发现数。Bing 之前一次成功处理了每份 58 个网址。两份是相同集合，不能相加。
+
+
 - 2026-12-11：修复收录停滞。根因：GSC 中两份 sitemap 自 2026-11-04 提交以来一直是「无法抓取」，新版正式页仅有 10 个且在 11 月被抓取后判为「已抓取 - 尚未编入索引」；与此同时旧版 18 个已编入索引的 URL（按月归档、指南、rhythm/status/about 等）全部 301 到首页/时间线，Googlebot 在 12 月反复重抓 `/en/` 而不是发现新页面。修复：恢复 11 篇指南全文与 `/about`，按台账月份把 `/archive/YYYY-MM` 改回真实页面（无事件月份 404），sitemap/llms 纳入全部页面（共 58 条），各页脚互链至时间线、指南与关于页；旧预测页（rhythm/status/vigil/plan）保留跳转。部署后：GSC 重新提交两份 sitemap 并对首页、双语时间线、核心指南、`/about`、AGY、Claude 共 10 页请求编入索引（Googlebot 当日已回抓）；Cloudflare 清除 `/sitemap.xml` 的旧边缘缓存；从 GSC 导入站点到 Bing Webmaster，两份 sitemap 已接收并在处理中，58 条 URL 已通过 URL Submission 提交。注意：IndexNow 接口仍返回 403（key 文件可正常访问、验证侧不通过），Bing 侧已由 sitemap 与 URL 提交覆盖；如需恢复 IndexNow 直推，检查 Cloudflare 安全事件是否拦截了 IndexNow 验证器，或在 Bing Webmaster 的 IndexNow 页重新完成设置。同日第二轮：三个追踪器首页标题对准「今天重置了吗 / usage reset」意图，时间线标题补入「日历 · 北京时间」；新增 `/status` 服务状态页（真实台账覆盖数据）、重置概率页（24h/48h 历史频率，非预测）、AGY 与 Claude 各一篇指南页，sitemap 扩至 66 条。28 天计划已确认不再使用，不恢复。
 - 2026-10-28：版本 `20261028T070504Z-76d2c030d865`（提交 `6a7c2b0`）上线，共 44 个服务端渲染 URL。首次向 IndexNow 提交 40 条，获 HTTP 202。
 - 2026-11-02：在 GSC 重新提交 `/sitemap.xml`。为缓解跨境回源超时，Cloudflare 对该路径启用一天的边缘缓存；清理旧缓存后实测命中。
@@ -51,7 +55,9 @@
 5. **Google 已能抓取**：富媒体搜索结果测试「抓取成功，检测到 1 项有效内容（数据集）」。
 6. **Search Console 已通过验证**（HTML 文件 + HTML 标记双方法），`sitemap.xml` 已提交，44 个 URL 已再次推给 IndexNow。
 
-### 运维注意（重要）
+### 旧源站运维记录（2026-10-28）
+
+以下路径属于旧阿里云源站。腾讯云 Ubuntu 的 Nginx、证书和迁移步骤见 [DEPLOY.md](../DEPLOY.md)。
 
 - 源站证书已换成 **Cloudflare Origin CA**（2026-10-28 装好，有效期到 **2041-10-24**，15 年）：`/www/server/panel/vhost/cert/codex-reset.opentunnel.asia/{fullchain.pem,privkey.pem}`，原 Let's Encrypt 证书备份在同目录 `backup-le-20261028163007/`，新证书另存一份在 `/root/cf-origin-cert/`。
 - 已把该域名从 acme.sh 的续期列表里移除（`acme.sh --remove -d codex-reset.opentunnel.asia --ecc`），避免 2027 年续期失败时覆盖文件。**注意**：`baohu.opentunnel.asia` 仍在 acme.sh 里，且它用的是阿里云 DNS 插件——NS 迁到 Cloudflare 后这个域名的续期会失败，需要另行处理。

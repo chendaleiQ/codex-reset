@@ -308,11 +308,15 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
         writeJson('ledger.json', {...good, content_modified_at: fixtureDate + 'T01:00:00Z'});
         const afterMap = await map();
         assert.notEqual(beforeMap, afterMap);
-        assert.equal(afterMap.split('<lastmod>' + fixtureDate + '</lastmod>').length - 1, 4);
-        assert.ok(afterMap.includes('<loc>' + base + '/en/</loc><lastmod>' + fixtureDate));
-        for (const slug of ['/','/en/','/timeline','/en/timeline']) {
-          assert.ok(afterMap.includes('<loc>' + base + slug + '</loc><lastmod>' + fixtureDate));
+        const aggregatePages = ['/status', '/guide/codex-reset-probability'];
+        function checkModified(xml, date, trackerPages) {
+          const expected = [...trackerPages, ...aggregatePages].flatMap(route => [route, '/en' + route]);
+          assert.equal(xml.split('<lastmod>' + date + '</lastmod>').length - 1, expected.length);
+          for (const slug of expected) {
+            assert.ok(xml.includes('<loc>' + base + slug + '</loc><lastmod>' + date), slug);
+          }
         }
+        checkModified(afterMap, fixtureDate, ['/', '/timeline']);
         const beijingMonth = at => {
           const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
             .formatToParts(new Date(at));
@@ -339,10 +343,7 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
           const original = read(filename);
           writeJson(filename, {...original, content_modified_at:'2031-02-13T01:00:00Z'});
           const updatedMap = await map();
-          for (const prefix of ['/', '/en/']) {
-            assert.ok(updatedMap.includes('<loc>' + base + prefix + id + '</loc><lastmod>2031-02-13'));
-          }
-          assert.equal(updatedMap.split('<lastmod>2031-02-13</lastmod>').length - 1, 2);
+          checkModified(updatedMap, '2031-02-13', ['/' + id]);
           writeJson(filename, original);
         }
         const output = fs.mkdtempSync(path.join(tmp, 'sitemaps-'));

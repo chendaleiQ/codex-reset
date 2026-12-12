@@ -37,7 +37,8 @@ const server = http.createServer((req, res) => {
   if (Object.hasOwn(assets, pathname)) return res.end(fault === 'stale-asset' ? 'outdated' : assets[pathname]);
   if (pathname === '/robots.txt') {
     res.setHeader('content-type', 'text/plain');
-    return res.end('User-agent: *\nSitemap: http://localhost/sitemap.xml');
+    const host = fault === 'wrong-robots-host' && !req.headers['cache-control'] ? 'elsewhere.example' : req.headers.host;
+    return res.end(`User-agent: *\nSitemap: http://${host}/sitemap.xml`);
   }
   const guideSlugs = ['codex-reset','codex-5-hour-limit','codex-banked-reset','codex-quota-run-out','codex-reset-alert','codex-usage-limit-today','codex-weekly-limit','codex-http-429','codex-reset-time','codex-reset-announcement','codex-reset-faq','codex-reset-probability','agy-gemini-reset','claude-code-reset'];
   const topicPaths = ['/timeline', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
@@ -61,8 +62,11 @@ const server = http.createServer((req, res) => {
     const nonce = url.searchParams.get('_verify_release');
     const fresh = nonce?.startsWith(manifest.id + '-') && !sitemapNonces.has(nonce) && req.headers['cache-control'] === 'no-cache';
     if (fresh) sitemapNonces.add(nonce);
-    const visiblePages = fresh ? pages : pages.slice(0, 4);
-    return res.end('<urlset>' + visiblePages.map(route => `<url><loc>http://${req.headers.host}${route}</loc><lastmod>2026-12-09</lastmod></url>`).join('') + '</urlset>');
+    const cached = !nonce && !req.headers['cache-control'] && !req.headers.pragma;
+    const stale = nonce ? !fresh : cached && fault === 'stale-edge' + pathname;
+    const visiblePages = stale ? pages.slice(0, 4) : pages;
+    const xmlns = fault === 'invalid-sitemap' ? '' : ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+    return res.end('<urlset' + xmlns + '>' + visiblePages.map(route => `<url><loc>http://${req.headers.host}${route}</loc><lastmod>2026-12-09</lastmod></url>`).join('') + '</urlset>');
   }
   if (pathname === '/feed.xml' || pathname === '/agy/feed.xml' || pathname === '/claude/feed.xml') {
     res.setHeader('content-type', 'application/rss+xml');
@@ -151,6 +155,10 @@ server.listen(0, '127.0.0.1', async () => {
       await assert.rejects(verifyDeployment({...manifest, files}, base), /Missing release asset/);
     }
     for (const [scenario, message] of [
+      ['invalid-sitemap', /missing sitemap namespace/],
+      ['wrong-robots-host', /robots\.txt: missing primary sitemap/],
+      ['stale-edge/sitemap.xml', /\/sitemap\.xml: wrong URL count/],
+      ['stale-edge/sitemap-main.xml', /\/sitemap-main\.xml: wrong URL count/],
       ['old-commit', /commit mismatch/], ['dirty', /dirty mismatch/], ['wrong-release', /id mismatch/],
       ['stale-asset', /content mismatch/], ['empty-claude', /claude: missing reset history/], ['empty-agy', /agy: missing reset history/],
       ['stale-release', /stale HTML release/], ['stale-page-version', /HTML content version does not match/],

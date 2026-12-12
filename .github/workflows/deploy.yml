@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 20
     env:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
-      SERVER_USER: root
+      SERVER_USER: ${{ vars.SERVER_USER || 'ubuntu' }}
       SSH_PORT: '22'
       ALLOW_DEGRADED_INGEST_DEPLOY: ${{ inputs.allow_degraded_ingest && '1' || '0' }}
     steps:

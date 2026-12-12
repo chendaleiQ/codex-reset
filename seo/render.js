@@ -296,9 +296,12 @@ function sitemapXml(origin, modified) {
   // Bump when page copy changes materially, independently of collection heartbeats.
   // 2026-12-11: editorial guides, about page and monthly archives restored.
   const copyDate = '2026-12-11';
-  const isCopyPage = id => id === about || id.startsWith('guide/');
+  // The status and probability tables aggregate all three ledgers.
+  const aggregateDate = TRACKER_IDS.reduce((latest, id) =>
+    modified[id] > latest ? modified[id] : latest, copyDate);
   const urls = [...TRACKER_IDS, ...topics].flatMap(id => {
-    const date = isCopyPage(id) ? copyDate : modified[id === timeline ? 'codex' : id];
+    const date = id === status || id === 'guide/codex-reset-probability'
+      ? aggregateDate : modified[id === timeline ? 'codex' : id];
     const updated = date > copyDate ? date : copyDate;
     return locales.map(locale => `<url><loc>${esc(origin + route(id,locale))}</loc><lastmod>${updated}</lastmod></url>`);
   });

@@ -237,7 +237,8 @@ else
   done
 fi
 site_configured=0
-if grep -q active-proxy.conf /www/server/panel/vhost/nginx/codex-reset.conf 2>/dev/null; then
+if grep -Fq active-proxy.conf /etc/nginx/conf.d/codex-reset.conf 2>/dev/null ||
+   grep -Fq active-proxy.conf /www/server/panel/vhost/nginx/codex-reset.conf 2>/dev/null; then
   site_configured=1
   # Cloudflare Origin CA is private. Public TLS is checked independently from the deploy runner.
   LOOPBACK_TLS=(-k)

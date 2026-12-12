@@ -39,7 +39,8 @@ try {
     fs.writeFileSync(file, script);
   }
   const root = ['ROOT=/root/codex-reset', `ROOT="${app}"`];
-  adapt('activate.sh', [root, ['/run/systemd/system', systemd], ['/run/lock/', tmp + '/lock/'], ['/www/', tmp + '/www/']]);
+  adapt('activate.sh', [root, ['/run/systemd/system', systemd], ['/run/lock/', tmp + '/lock/'], ['/www/', tmp + '/www/'],
+    ['/etc/nginx/', tmp + '/etc/nginx/']]);
   adapt('install-ingest.sh', [root, ['UNITS=/etc/systemd/system', `UNITS="${units}"`],
     ['ENV_FILE=/etc/codex-reset/ingest.env', `ENV_FILE="${envFile}"`], ['/usr/bin/docker', 'docker']]);
   adapt('run-ingest.sh', [root, ['/usr/bin/docker', 'docker']]);
@@ -196,7 +197,7 @@ esac
   fs.symlinkSync(`releases/${old}`, path.join(app, 'current'));
   fs.unlinkSync(path.join(app, 'releases', old, 'lib', 'data-store.js'));
   fs.writeFileSync(path.join(app, 'loaded-proxy.conf'), initial['active-proxy.conf']);
-  const nginxConfig = path.join(tmp, 'www/server/panel/vhost/nginx/codex-reset.conf');
+  const nginxConfig = path.join(tmp, 'etc/nginx/conf.d/codex-reset.conf');
   fs.mkdirSync(path.dirname(nginxConfig), {recursive: true});
   fs.writeFileSync(nginxConfig, 'include active-proxy.conf;\n');
   const interruptedSwitch = run();
@@ -215,8 +216,12 @@ esac
   assert.doesNotMatch(bothStopped.calls, /^docker (?:rm -f|start codex-reset-blue|run -d)/m);
   assert.ok(fs.existsSync(path.join(app, 'container-blue.stopped')));
   assert.deepEqual(snapshot(), beforeResume);
+  const legacyConfig = path.join(tmp, 'www/server/panel/vhost/nginx/codex-reset.conf');
+  fs.mkdirSync(path.dirname(legacyConfig), {recursive: true});
+  fs.renameSync(nginxConfig, legacyConfig);
   const rollback = run({}, ['rollback']);
   assert.equal(rollback.status, 0, rollback.stderr);
+  assert.match(rollback.calls, /--resolve codex-reset\.opentunnel\.asia:443:127\.0\.0\.1/);
   assert.match(rollback.calls, /^docker start codex-reset-blue$/m);
   assert.equal(read('current-slot'), 'blue\n');
   assert.equal(read('current-release'), `${old}\n`);

@@ -218,7 +218,8 @@ function trackerGuideContent(kind, locale, url) {
   const description = isAgy
     ? t('Antigravity 团队公布的 Gemini 配额重置记录怎么看：数据来源、最近一次重置、平均间隔与公告原文如何对应。', 'How to read Antigravity Gemini quota reset records: data sources, the latest reset, average intervals and original announcements.')
     : t('Claude Code 配额重置记录怎么看：备用额度计入统计、限额调整不算重置，以及类型、状态与原始公告如何对应。', 'How to read Claude Code quota reset records: banked grants count as resets, limit adjustments do not, and how types, statuses and original announcements line up.');
-  const trackerRoute = isAgy ? '/agy' : '/claude';
+  const prefix = en ? '/en' : '';
+  const trackerRoute = prefix + (isAgy ? '/agy' : '/claude');
   const faq = isAgy ? [
     [t('AGY 的重置数据从哪里来？', 'Where does AGY reset data come from?'),
       t('同步自 agyresets.com 的公开接口，该接口整理自 Antigravity 团队在 X 上的公开公告。每条记录都保留原帖链接，可以回去核对日期和原文。', 'Synced from the agyresets.com public API, which compiles Antigravity team announcements from X. Every record keeps its original post link for verification.')],
@@ -237,8 +238,8 @@ function trackerGuideContent(kind, locale, url) {
   const body = `<p>${esc(description)}</p>`
     + `<h2>${isAgy ? t('先看最近一次，再看历史', 'Latest reset first, then history') : t('先分清三类事件', 'Separate three kinds of events')}</h2>`
     + `<p>${isAgy
-      ? t(`追踪器首页先显示最近一次 Gemini 配额重置和平均间隔，下面是按日期划分的重置历史热图与全部公告列表，每条都附原帖。本页的数字来自站点台账：台账由公开接口同步、校验后保存，方法见<a href="/${en ? 'en' : ''}about">关于页</a>。想找某次重置的日期，去<a href="${en ? '/en' : ''}${trackerRoute}">追踪器首页</a>的公告列表按日期查找。`, `The tracker homepage leads with the latest Gemini quota reset and average interval, followed by a date-based reset heatmap and the full announcement list with original-post links. Figures come from the site ledger, synced and validated from the public API — see the <a href="/${en ? 'en' : ''}about">About page</a> for the method. To find a specific reset date, browse the announcements on the <a href="${en ? '/en' : ''}${trackerRoute}">tracker homepage</a>.`)
-      : t(`Claude 的公开事件分三类：已确认的配额重置（本站计数）、备用额度发放（同样计数，页面单列标签）、以及限额参数调整（不计入重置）。追踪器首页显示最近一次重置、平均间隔、日期热图和全部公告原文链接，统计口径见<a href="/${en ? 'en' : ''}about">关于页</a>。本站与 Anthropic 无隶属关系，也不读取个人账号配额。`, `Claude’s public events fall into three kinds: confirmed quota resets (counted here), banked grants (also counted, labeled separately), and limit-parameter adjustments (not counted as resets). The tracker homepage shows the latest reset, average interval, a date heatmap and links to every announcement. See the <a href="/${en ? 'en' : ''}about">About page</a> for the counting rules. This site is unaffiliated with Anthropic and never reads personal account quota.`)}</p>`
+      ? t(`追踪器首页先显示最近一次 Gemini 配额重置和平均间隔，下面是按日期划分的重置历史热图与全部公告列表，每条都附原帖。本页的数字来自站点台账：台账由公开接口同步、校验后保存，方法见<a href="${prefix}/about">关于页</a>。想找某次重置的日期，去<a href="${trackerRoute}">追踪器首页</a>的公告列表按日期查找。`, `The tracker homepage leads with the latest Gemini quota reset and average interval, followed by a date-based reset heatmap and the full announcement list with original-post links. Figures come from the site ledger, synced and validated from the public API — see the <a href="${prefix}/about">About page</a> for the method. To find a specific reset date, browse the announcements on the <a href="${trackerRoute}">tracker homepage</a>.`)
+      : t(`Claude 的公开事件分三类：已确认的配额重置（本站计数）、备用额度发放（同样计数，页面单列标签）、以及限额参数调整（不计入重置）。追踪器首页显示最近一次重置、平均间隔、日期热图和全部公告原文链接，统计口径见<a href="${prefix}/about">关于页</a>。本站与 Anthropic 无隶属关系，也不读取个人账号配额。`, `Claude’s public events fall into three kinds: confirmed quota resets (counted here), banked grants (also counted, labeled separately), and limit-parameter adjustments (not counted as resets). The tracker homepage shows the latest reset, average interval, a date heatmap and links to every announcement. See the <a href="${prefix}/about">About page</a> for the counting rules. This site is unaffiliated with Anthropic and never reads personal account quota.`)}</p>`
     + faqBody(t('常见问题', 'Frequently asked questions'), faq);
   return {title, description, heading: title, body, graph: faqGraph(title, description, url, locale, faq)};
 }
