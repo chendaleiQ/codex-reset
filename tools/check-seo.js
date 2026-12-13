@@ -15,6 +15,11 @@ function tags(html, name) {
     Object.fromEntries(Array.from(match[0].matchAll(/([\w:-]+)="([^"]*)"/g), ([, key, value]) => [key, value])));
 }
 
+function checkVisitScript(html, route) {
+  assert.equal(tags(html, 'script').filter(tag => tag.src === '/_visit.js').length, 1, route);
+  assert.ok(html.includes('<script defer src="/_visit.js" referrerpolicy="no-referrer"></script>'), route);
+}
+
 function checkTheme(meta, agy, claude) {
   const colors = Object.fromEntries(meta.filter(tag => tag.name === 'theme-color').map(tag => [tag.media, tag.content]));
   assert.deepEqual(colors, {
@@ -379,6 +384,7 @@ async function checkSeo(base, stateDir) {
   const titles = new Set();
   for (const route of routes) {
     const html = await read(route, /text\/html/);
+    checkVisitScript(html, route);
     const agy = route.endsWith('/agy'), claude = route.endsWith('/claude'), en = route.startsWith('/en/');
     const lang = en ? 'en' : 'zh-CN', tracker = claude ? 'claude' : agy ? 'agy' : 'codex';
     const head = html.split('</head>')[0];
@@ -403,6 +409,8 @@ async function checkSeo(base, stateDir) {
     checkLanguages(html, route);
     const nav = html.match(/<nav\b[^>]*class="tracker-switch"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(nav, route + ' tracker switch');
+    assert.equal(tags(nav, 'a').filter(a => a['data-visit'] === 'tracker').length, 2, route);
+    for (const action of ['history', 'language', 'subscribe']) assert.ok(html.includes(`data-visit="${action}"`), route);
     assert.equal(tags(html, 'img').find(img => img.class === 'brand-mark')?.src, '/icon-' + tracker + '.svg');
     assert.deepEqual(tags(nav, 'a').filter(link => link['aria-current'] === 'page').map(link => link.href), [route]);
     const icons = tags(nav, 'img').map(img => img.src);
@@ -499,9 +507,11 @@ async function checkSeo(base, stateDir) {
   const history = JSON.parse(await read('/api/timeline', /json/)).events;
   for (const route of topicRoutes) {
     const html = await read(route, /html/);
+    checkVisitScript(html, route);
     const links = tags(html,'link');
     const slug = route.replace(/^\/en\//, '/');
     const prefix = route.startsWith('/en/') ? '/en' : '';
+    if (slug === '/about') for (const signal of ['DNT', 'GPC', 'Nginx']) assert.ok(html.includes(signal), route);
     assert.equal(links.find(l => l.rel === 'canonical').href, base + route);
     for (const [lang, target] of [['en','/en' + slug],['zh-CN',slug],['x-default',slug]]) {
       assert.equal(links.find(l => l.hreflang === lang)?.href, base + target);
@@ -578,9 +588,10 @@ async function checkSeo(base, stateDir) {
     assert.equal(res.headers.get('x-robots-tag'), 'noindex');
     const html = await res.text();
     checkLanguages(html, route);
+    checkVisitScript(html, route);
     const cursor = '/js/fluid-cursor.js';
     assert.deepEqual(tags(html, 'script').map(tag => tag.src).filter(Boolean),
-      [`${cursor}?v=${files['public' + cursor].slice(0, 16)}`], route + ' versioned cursor effect');
+      ['/_visit.js', `${cursor}?v=${files['public' + cursor].slice(0, 16)}`], route + ' versioned cursor effect and visit script');
     const meta = tags(html, 'meta');
     assert.ok(meta.some(tag => tag.name === 'robots' && tag.content === 'noindex'));
     checkTheme(meta, false);

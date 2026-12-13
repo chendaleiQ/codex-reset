@@ -21,6 +21,9 @@ function checkPageAssets(html, pageUrl, files, versionedStyle = true) {
       .filter(url => url.origin === page.origin).map(url => url.pathname + url.search).sort();
   }
   const scripts = localReferences(/<script\b[^>]*\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi);
+  // Nginx serves this one optional script outside the versioned release. Older releases omit it.
+  const visit = scripts.indexOf('/_visit.js');
+  if (visit !== -1) scripts.splice(visit, 1);
   const expectedScripts = Object.entries(files).filter(([file]) => /^public\/js\/.+\.js$/.test(file))
     .map(([file, hash]) => assetRoute(file.slice('public'.length), hash)).sort();
   assert.deepEqual(scripts, expectedScripts, `${page.pathname}: versioned local scripts`);

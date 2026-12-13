@@ -34,6 +34,38 @@ async function until(check) {
   throw new Error('Expected fixture did not become observable');
 }
 
+async function checkActionMetrics() {
+  const events = [], beg = {dataset: {mode: 'beg', label: '{count}'}}, push = {};
+  const roles = {'[data-role=beg]': beg, '[data-role=beg-count]': {dataset: {count: '0'}}, '[data-role=push]': push};
+  const notification = {permission: 'denied', async requestPermission() { return this.permission; }};
+  let flush, poll, failed = false;
+  const storage = new Proxy({}, {set(obj, key, value) { obj[key] = String(value); return true; }});
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8'), {
+    document: {documentElement: {lang: 'en', dataset: {tracker: 'codex'}},
+      querySelector: selector => roles[selector], querySelectorAll: () => []},
+    window: {Notification: notification, dispatchEvent(event) { events.push([event.type, event.detail]); }},
+    CustomEvent: class { constructor(type, {detail}) { this.type = type; this.detail = detail; } },
+    matchMedia: () => ({}), trackerTimeFormat() {}, ResetHistory: {refresh() {}}, localStorage: storage,
+    setTimeout(fn) { flush = fn; }, clearTimeout() {},
+    setInterval(fn, ms) { if (ms === 30000) poll = fn; },
+    fetch: async () => failed ? new Response('', {status: 503}) : Response.json({mode: 'beg', count: 2, writable: true}),
+  });
+  await poll();
+  beg.onclick(); beg.onclick();
+  await flush();
+  failed = true;
+  await poll();
+  beg.onclick();
+  await flush();
+  await push.onclick();
+  notification.permission = 'granted';
+  await push.onclick();
+  await push.onclick();
+  assert.deepEqual(events, ['plea_request', 'plea_success', 'plea_request', 'plea_error',
+    'alert_request', 'alert_error', 'alert_request', 'alert_enabled', 'alert_request', 'alert_disabled']
+    .map(name => ['site:metric', name]), 'one outcome per batch or toggle, no metrics from polling');
+}
+
 async function checkPolling(before, after, base, script, counter = false) {
   const code = await (await fetch(base + script)).text();
   const helper = await (await fetch(base + '/js/page-refresh.js')).text();
@@ -103,6 +135,7 @@ async function checkPolling(before, after, base, script, counter = false) {
 }
 
 async function main() {
+  await checkActionMetrics();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-runtime-'));
   const dataDir = path.join(tmp, 'live');
   const existingAgy = {...agySeed, updated_at: '2026-12-07T01:00:00.000Z'};

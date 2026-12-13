@@ -2,10 +2,11 @@
 	const doc = document, $ = s => doc.querySelector(s), all = s => doc.querySelectorAll(s);
 	const role = n => $(`[data-role=${n}]`), {lang, dataset: page} = doc.documentElement;
 	const {tracker} = page;
+	const metric = detail => window.dispatchEvent(new CustomEvent('site:metric', {detail}));
 	if (!tracker) return;
 	const beg = role('beg'), count = role('beg-count');
-	const loadedMode = beg && `mode-${page.latestId || 'none'}-${beg.dataset.mode}`;
-	const refreshPage = typeof resetPageRefresh === 'function' ? resetPageRefresh(tracker, page.status, loadedMode) : null;
+	const epoch = beg && `mode-${page.latestId || 'none'}-${beg.dataset.mode}`;
+	const refresh = typeof resetPageRefresh === 'function' ? resetPageRefresh(tracker, page.status, epoch) : null;
 	function store(k, v) {
 		k = 'resets-' + k;
 		try { if (v == null) return localStorage[k]; localStorage[k] = v; } catch {}
@@ -58,12 +59,14 @@
 			if (busy) return;
 			busy = true;
 			const n = Math.min(20, add);
+			if (n) metric('plea_request');
 			try {
 				const s = await api('reset-requests', n ? {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({tracker,n})} : undefined);
-				if (s.mode !== beg.dataset.mode) refreshPage?.(`mode-${s.epoch}-${s.mode}`);
+				if (s.mode !== beg.dataset.mode) refresh?.(`mode-${s.epoch}-${s.mode}`);
 				base = s.count;
 				beg.disabled = !s.writable;
-			} catch {}
+				if (n) metric('plea_success');
+			} catch { if (n) metric('plea_error'); }
 			add -= n;
 			show();
 			busy = false;
@@ -82,8 +85,10 @@
 		return on;
 	}
 	if (push) push.onclick = async () => {
-		try { if (N) store(key, !alerts() && await N.requestPermission() === 'granted' ? 1 : 0); } catch {}
-		alerts();
+		const on = alerts();
+		metric('alert_request');
+		try { if (N) store(key, !on && await N.requestPermission() === 'granted' ? 1 : 0); } catch {}
+		metric(on === alerts() ? 'alert_error' : on ? 'alert_disabled' : 'alert_enabled');
 	};
 	alerts(true);
 	setInterval(async () => {
@@ -92,11 +97,11 @@
 		try {
 			const {data: s} = await api('v1/status'), r = s.latest_reset, id = r?.id ?? null;
 			if (/^[0-9a-f]{64}$/.test(s.content_version)) {
-				refreshPage?.(s.content_version);
+				refresh?.(s.content_version);
 			}
 			if (id && id !== page.latestId && alerts()) {
-				const format = trackerTimeFormat(lang, mode, Date.now());
-				const post = ResetPost.format(r, lang, m => format(m.iso, trackerMentionOptions(m)));
+				const fmt = trackerTimeFormat(lang, mode, Date.now());
+				const post = ResetPost.format(r, lang, m => fmt(m.iso, trackerMentionOptions(m)));
 				const body = [post.text, ...post.extra].filter(Boolean).join('\n');
 				new N($('h1')?.textContent || doc.title, {body});
 			}

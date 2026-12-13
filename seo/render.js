@@ -21,6 +21,7 @@ function versionedAsset(url) {
   const version = createHash('sha256').update(readFileSync(join(__dirname, '../public', url))).digest('hex').slice(0, 16);
   return `${url}?v=${version}`;
 }
+const visitScript = '<script defer src="/_visit.js" referrerpolicy="no-referrer"></script>';
 const cursorScript = `<script defer src="${versionedAsset('/js/fluid-cursor.js')}"></script>`;
 const scripts = ['time-format', 'history', 'post-text', 'page-refresh', 'app']
   .map(name => `<script defer src="${versionedAsset(`/js/${name}.js`)}"></script>`).concat(cursorScript).join('\n');
@@ -59,7 +60,7 @@ function icon(name) {
 }
 
 function languages(id, locale, separator) {
-  return locales.map(lang => `<a href="${route(id, lang)}" hreflang="${lang}" lang="${lang}"${current(locale === lang)}>${languageNames[lang]}</a>`).join(separator);
+  return locales.map(lang => `<a href="${route(id, lang)}" hreflang="${lang}" lang="${lang}"${current(locale === lang)}${locale === lang ? '' : ' data-visit="language"'}>${languageNames[lang]}</a>`).join(separator);
 }
 
 function languageMenu(id, t, locale) {
@@ -116,6 +117,7 @@ ${jsonLd({'@context':'https://schema.org', '@graph':graph || [
 <link rel="manifest" href="${locale === 'en' ? '/en' : ''}${assets}/site.webmanifest">
 <link rel="preload" href="/fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${stylesheet}">
+${visitScript}
 ${graph ? cursorScript : scripts}`;
 }
 
@@ -193,7 +195,7 @@ ${tags.length ? `<div class="tags">${tags.map(label => `<span class="tag">${esc(
 <p class="links">${external(r.url, t('在 X 上查看 →','View on X →'))}${r.sources.length ? ' · ' + t('另见：','See also: ') + r.sources.map(s => external(s.url, '@' + s.author) + ' (' + esc(roleNames[s.role] || t('补充','additional source')) + ')').join(', ') : ''}</p></div></li>`;
   }).join('\n')}</ol>
 ${data.resets.length === 0 ? `<p>${t('暂无已确认的重置公告。','No confirmed reset announcements yet.')}</p>` : ''}
-${data.resets.length > 3 ? `<button class="more" type="button" data-role="show-all" aria-expanded="false" aria-controls="announcements" data-more="${more}" data-less="${t('收起 ↑','Show less ↑')}">${more}</button>` : ''}</section>`;
+${data.resets.length > 3 ? `<button class="more" type="button" data-role="show-all" data-visit="history" aria-expanded="false" aria-controls="announcements" data-more="${more}" data-less="${t('收起 ↑','Show less ↑')}">${more}</button>` : ''}</section>`;
 }
 
 function watchCard({scheduled_reset, active_watch}, time, t) {
@@ -239,9 +241,9 @@ function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) 
 <head>${head({origin, id:tracker, locale, title, description})}</head>
 <body><main><header class="masthead">
 <a class="brand" href="${route(tracker, locale)}"><img class="brand-mark" src="/icon-${tracker}.svg" width="48" height="48" alt=""><h1>${name}</h1></a>
-<div class="masthead-side"><nav class="tracker-switch" aria-label="${t('选择追踪器','Select tracker')}">${TRACKER_IDS.map(id => `<a href="${route(id,locale)}"${current(id === tracker)}><img class="sw-ico" src="/icon-${id}.svg" width="16" height="16" alt=""><span>${trackersMeta[id].name.split(' ')[0]}</span></a>`).join('')}</nav>
+<div class="masthead-side"><nav class="tracker-switch" aria-label="${t('选择追踪器','Select tracker')}">${TRACKER_IDS.map(id => `<a href="${route(id,locale)}"${current(id === tracker)}${id === tracker ? '' : ' data-visit="tracker"'}><img class="sw-ico" src="/icon-${id}.svg" width="16" height="16" alt=""><span>${trackersMeta[id].name.split(' ')[0]}</span></a>`).join('')}</nav>
 <div class="masthead-icons">${languageMenu(tracker,t,locale)}
-<a class="icon-btn" href="${profile}" target="_blank" rel="noopener" aria-label="${t('在 X 上关注','Follow on X')} @${author}">${icon('x')}</a>
+<a class="icon-btn" href="${profile}" data-visit="subscribe" target="_blank" rel="noopener" aria-label="${t('在 X 上关注','Follow on X')} @${author}">${icon('x')}</a>
 <button class="icon-btn" type="button" data-role="theme" aria-label="${t('切换主题','Toggle theme')}">${icon('moon')}${icon('sun')}</button></div></div></header>
 <p class="explainer">${claude ? t(`在这里查看 Claude Code 配额重置记录和 ${authorLink} 的公告。`, `Read Claude Code quota reset history and announcements from ${authorLink}.`) : agy ? t(`按时间查看 Antigravity 团队 ${authorLink} 公布的 Gemini 配额重置记录。`, `Explore Gemini quota reset history from ${authorLink} and the Antigravity team.`) : t(`这里记录 ${authorLink} 公布的 OpenAI Codex 全局额度重置。个人 5 小时限额单独计算。`, `Track OpenAI Codex global quota resets announced by ${authorLink}. Your personal five-hour window runs separately.`)}</p>
 <div class="toolbar"><div><div class="actions">
@@ -261,14 +263,14 @@ ${announcements(data,time,t)}
 <footer><nav class="footer-langs" aria-label="${t('页面语言','Page language')}">${languages(tracker,locale,' | ')}</nav>
 <p>${claude ? t(`数据来自 ${attribution} 公开接口，公告摘要附原帖。统计包含备用重置，与 Anthropic 无关。`, `Announcement summaries from the ${attribution} public API link to the original posts. Counts include banked resets. Unaffiliated with Anthropic.`) : agy ? t(`数据同步自 ${attribution} 公开接口，由其梳理自 Antigravity 团队 X 原帖，与 Google 无关。`, `Data from the ${attribution} public API, compiled from the Antigravity team’s original X posts. Unaffiliated with Google.`) : t('数据来自公开 X 原帖（@thsottiaux），自持台账维护，与 OpenAI 无关。','Our ledger records public X posts by @thsottiaux. Unaffiliated with OpenAI.')}</p>
 <p>${topicLinks(locale)}</p>
-<p><a href="/api/v1/resets?tracker=${tracker}">${t('重置记录 JSON','Reset history JSON')}</a> · <a href="${api}">API</a> · <a href="${feed(tracker)}">${rss}</a> · ${external(github,'GitHub')}</p>
+<p><a href="/api/v1/resets?tracker=${tracker}">${t('重置记录 JSON','Reset history JSON')}</a> · <a href="${api}">API</a> · <a href="${feed(tracker)}" data-visit="subscribe">${rss}</a> · ${external(github,'GitHub')}</p>
 <p>${t('更新于','Updated')} ${time(data.updated_at)}</p></footer></main></body></html>`;
 }
 
 function notFoundDocument({pathname}) {
   const en = pathname.startsWith('/en/');
   const t = (zh, english) => en ? english : zh;
-  return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${stylesheet}">${cursorScript}</head>
+  return `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}" data-tracker="codex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${themeScript}${themeColors(trackersMeta.codex)}<title>404 · Reset Tracker</title><meta name="robots" content="noindex"><link rel="stylesheet" href="${stylesheet}">${visitScript}${cursorScript}</head>
 <body><main><header class="masthead"><div class="masthead-side"><div class="masthead-icons">${languageMenu('codex',t)}</div></div></header>
 <section class="plain"><h1>404 · ${en ? 'Page not found' : '页面不存在'}</h1><p>${en ? 'Choose a tracker to see the latest reset.' : '选择一个追踪器，查看最近一次配额重置。'}</p><nav><a href="/">Codex Resets</a> · <a href="/agy">AGY Resets</a> · <a href="/claude">Claude Resets</a></nav></section></main></body></html>`;
 }
@@ -277,7 +279,7 @@ const robotsTxt = origin => `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: 
 function topicLinks(locale) {
   const en = locale === 'en';
   const guideLink = slug => `<a href="${route('guide/' + slug,locale)}">${esc(guidesData[slug][en ? 'en' : 'zh'].title)}</a>`;
-  return [`<a href="${route(timeline,locale)}">${en ? 'Codex reset timeline' : 'Codex 重置历史时间线'}</a>`,
+  return [`<a href="${route(timeline,locale)}" data-visit="history">${en ? 'Codex reset timeline' : 'Codex 重置历史时间线'}</a>`,
     `<a href="${route(about,locale)}">${en ? 'About this tracker' : '关于本站'}</a>`,
     `<a href="${route(status,locale)}">${en ? 'Data status' : '服务状态'}</a>`,
     ...extraGuides.map(entry => `<a href="${route(entry.id,locale)}">${esc(en ? entry.enTitle : entry.zhTitle)}</a>`),
@@ -288,7 +290,7 @@ function renderTopic({origin, page, locale, releaseId}) {
   const {title, description, heading, body, graph} = topicContent(page,locale,url);
   graph.push({'@type':'BreadcrumbList', itemListElement:[['Codex Resets', origin + route('codex',locale)], [title,url]]
     .map(([name,item],i) => ({'@type':'ListItem', position:i+1, name, item}))});
-  const home = TRACKER_IDS.map(id => `<a href="${route(id,locale)}">${trackersMeta[id].name}</a>`).join(' · ');
+  const home = TRACKER_IDS.map(id => `<a href="${route(id,locale)}" data-visit="tracker">${trackersMeta[id].name}</a>`).join(' · ');
   return `<!doctype html><html lang="${locale}" data-tracker="codex" data-release="${esc(releaseId)}"><head>${head({origin, id:'codex', page, locale, title, description, graph})}</head>
 <body><main><nav class="footer-langs">${home}</nav><article class="plain"><h1>${esc(heading || title)}</h1><p>${esc(description)}</p>${body}</article><footer><p>${topicLinks(locale)}</p><nav>${languages(page,locale,' | ')}</nav></footer></main></body></html>`;
 }
