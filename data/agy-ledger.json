@@ -1,7 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-11T05:57:27.418Z",
+ "updated_at": "2026-12-14T03:50:44.644Z",
  "source_url": "https://agyresets.com/",
+ "content_modified_at": "2026-12-08T23:37:32.262Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -814,6 +815,5 @@
    "note_en": null,
    "mentioned_times": []
   }
- ],
- "content_modified_at": "2026-12-08T23:37:32.262Z"
+ ]
 }
