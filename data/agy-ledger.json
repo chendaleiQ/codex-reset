@@ -1,10 +1,36 @@
 {
  "schema": 1,
- "updated_at": "2026-12-18T17:44:50.567Z",
+ "updated_at": "2026-12-19T05:24:57.189Z",
  "source_url": "https://agyresets.com/",
- "content_modified_at": "2026-12-08T23:37:32.262Z",
+ "content_modified_at": "2026-12-19T05:24:57.189Z",
  "scheduled_reset": null,
- "active_watch": null,
+ "active_watch": {
+  "level": "elevated",
+  "reason": "model_launch",
+  "reset_chance_percent": null,
+  "observed_at": "2026-12-18T17:44:19Z",
+  "expires_at": "2026-12-22T17:44:19Z",
+  "rule": "A new Gemini model became available in Antigravity without a reset in the launch post.",
+  "track_record": "Since May 2026, a reset came during 7 of the 8 earlier watches of this kind, a median of 29 hours after they began.",
+  "track_record_counts": {
+   "since": "2026-05-01T00:00:00Z",
+   "watches": 8,
+   "with_reset": 7,
+   "median_hours_to_reset": 29.1,
+   "only_watch_at": null
+  },
+  "text": "Gemini Helium is now available in Antigravity across all tiers. It performs well on evals for its model class.\n\nMore importantly, in AGY, the model consumes up to 30% less quota per task and has a 40% lower cancellation rate than Hydrogen.\n\nThis is a big update, you should see a nice improvement on Orchestrator using Neon with Helium on both quota and quality!",
+  "source": {
+   "type": "x_post",
+   "author": "_mohansolo",
+   "url": "https://x.com/_mohansolo/status/2133981701261189459"
+  },
+  "text_zh": "Gemini Helium 现已在 Antigravity 中所有等级可用。该模型在其模型类别的评估中表现良好。\n\n更重要的是，在 AGY 中，该模型每任务的配额消耗最多减少 30%，取消率比 Hydrogen 低 40%。\n\n这是一个重大更新，您应该会在使用 Neon 配合 Helium 的 Orchestrator 中看到配额和质量的显著提升！",
+  "text_en": null,
+  "note_zh": null,
+  "note_en": null,
+  "mentioned_times": []
+ },
  "resets": [
   {
    "id": "2129336314948681895",
