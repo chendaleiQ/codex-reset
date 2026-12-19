@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-17T17:56:54.984Z",
+ "updated_at": "2026-12-19T17:10:18.639Z",
  "timezone": "UTC",
  "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
  "events": [
@@ -1398,7 +1398,34 @@
      "span_en": null
     }
    ]
+  },
+  {
+   "kind": "reset",
+   "at": "2026-12-19T05:41:43.000Z",
+   "announced_at": "2026-12-19T05:41:43.000Z",
+   "effective_at": null,
+   "state": "announced",
+   "quote": "OK fine. Reset landing tomorrow by 4pm PST. Merry GPT-6.3 Astra.",
+   "source_url": "https://x.com/thsottiaux/status/2134162240869916889",
+   "evidence": "public",
+   "date": "2026-12-18",
+   "id": "r065",
+   "quote_zh": "OK fine. Reset landing tomorrow by 4pm PST. Merry GPT-6.3 Astra.",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "tomorrow by 4pm PST",
+     "label_zh": "明天下午 4 点之前（PST）",
+     "label_en": "tomorrow by 4pm PST",
+     "iso": "2026-12-20T00:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": null,
+     "span_en": null
+    }
+   ]
   }
  ],
- "content_modified_at": "2026-12-12T05:57:30.898Z"
+ "content_modified_at": "2026-12-19T17:10:18.639Z"
 }
