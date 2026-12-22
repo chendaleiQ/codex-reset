@@ -1,11 +1,65 @@
 {
  "schema": 1,
- "updated_at": "2026-12-22T06:50:12.499Z",
+ "updated_at": "2026-12-22T19:26:45.139Z",
  "source_url": "https://claude-resets.com/api/resets",
- "content_modified_at": "2026-12-13T04:37:42.044Z",
+ "content_modified_at": "2026-12-22T19:26:45.139Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
+  {
+   "id": "2135099285721289000",
+   "announced_at": "2026-12-21T19:45:12.000Z",
+   "text": "Gave eligible Pro, Max, Ultra and Team plans that started before December 21 at 10am PT one banked limit reset as part of the holiday usage promotion, to apply in Settings > Usage by December 24 at 11:59pm PT. It clears five-hour and weekly usage, Fable included. The promotion's 2x usage, which runs until January 3 at 4pm PT, is a separate temporary change.",
+   "source": {
+    "author": "ClaudeDevs",
+    "url": "https://x.com/ClaudeDevs/status/2135099285721289000"
+   },
+   "plans": [
+    "Pro, Max, Ultra + Team"
+   ],
+   "kind": "banked",
+   "usable_until": "2026-12-25T07:59:00Z",
+   "sources": [],
+   "text_zh": "提供在12月21日10点前开始的Pro、Max、Ultra和Team计划的用户，作为节假日使用促销的一部分，赠送一个备用重置次数，可在12月24日23:59前于设置 > 使用中应用。此操作会清除五小时和一周的使用量，Fable包含在内。该促销的2倍使用量，持续至1月3日4点前，是一个独立的临时变更。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": [
+    {
+     "raw": "before December 21 at 10am PT",
+     "label_zh": "12月21日10点（PT）（截止）",
+     "label_en": "December 21 at 10am PT (deadline)",
+     "iso": "2026-12-21T18:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": null,
+     "span_en": null
+    },
+    {
+     "raw": "by December 24 at 11:59pm PT",
+     "label_zh": "12月24日23:59（PT）（截止）",
+     "label_en": "December 24 at 11:59pm PT (deadline)",
+     "iso": "2026-12-25T07:59:00.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": null,
+     "span_en": null
+    },
+    {
+     "raw": "until January 3 at 4pm PT",
+     "label_zh": "1月3日4点（PT）",
+     "label_en": "January 3 at 4pm PT",
+     "iso": "2027-01-04T00:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": null,
+     "span_en": null
+    }
+   ]
+  },
   {
    "id": "2120275296637321476",
    "announced_at": "2026-11-10T21:59:58.000Z",
