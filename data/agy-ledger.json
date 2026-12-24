@@ -1,36 +1,10 @@
 {
  "schema": 1,
- "updated_at": "2026-12-21T05:50:48.690Z",
+ "updated_at": "2026-12-24T06:18:45.454Z",
  "source_url": "https://agyresets.com/",
- "content_modified_at": "2026-12-19T05:24:57.189Z",
+ "content_modified_at": "2026-12-24T06:18:45.454Z",
  "scheduled_reset": null,
- "active_watch": {
-  "level": "elevated",
-  "reason": "model_launch",
-  "reset_chance_percent": null,
-  "observed_at": "2026-12-18T17:44:19Z",
-  "expires_at": "2026-12-22T17:44:19Z",
-  "rule": "A new Gemini model became available in Antigravity without a reset in the launch post.",
-  "track_record": "Since May 2026, a reset came during 7 of the 8 earlier watches of this kind, a median of 29 hours after they began.",
-  "track_record_counts": {
-   "since": "2026-05-01T00:00:00Z",
-   "watches": 8,
-   "with_reset": 7,
-   "median_hours_to_reset": 29.1,
-   "only_watch_at": null
-  },
-  "text": "Gemini Helium is now available in Antigravity across all tiers. It performs well on evals for its model class.\n\nMore importantly, in AGY, the model consumes up to 30% less quota per task and has a 40% lower cancellation rate than Hydrogen.\n\nThis is a big update, you should see a nice improvement on Orchestrator using Neon with Helium on both quota and quality!",
-  "source": {
-   "type": "x_post",
-   "author": "_mohansolo",
-   "url": "https://x.com/_mohansolo/status/2133981701261189459"
-  },
-  "text_zh": "Gemini Helium 现已在 Antigravity 中所有等级可用。该模型在其模型类别的评估中表现良好。\n\n更重要的是，在 AGY 中，该模型每任务的配额消耗最多减少 30%，取消率比 Hydrogen 低 40%。\n\n这是一个重大更新，您应该会在使用 Neon 配合 Helium 的 Orchestrator 中看到配额和质量的显著提升！",
-  "text_en": null,
-  "note_zh": null,
-  "note_en": null,
-  "mentioned_times": []
- },
+ "active_watch": null,
  "resets": [
   {
    "id": "2129336314948681895",
@@ -42,7 +16,7 @@
    "plans": [
     "all"
    ],
-   "trigger": "none",
+   "trigger": "celebration",
    "limit_change": null,
    "note": "Reset announced to celebrate reaching 5 million weekly active users.",
    "text": "Antigravity is growing quickly, just hit 5 million weekly active users 🚀\n\nResetting Gemini quota for everyone!\n\nOnce again, thank you all for being users and keep the feedback coming, lots more to come!",
@@ -131,7 +105,7 @@
    "plans": [
     "all"
    ],
-   "trigger": "none",
+   "trigger": "celebration",
    "limit_change": null,
    "note": "Reset given as a Thanksgiving gesture rather than in response to a launch or incident.",
    "text": "Resetting Gemini quota for all Antigravity users for Thanksgiving!\n\nWe’re very thankful for all of our users ❤️\n\nWe’re growing very quickly and are working tirelessly to make sure you all have a great experience!",
@@ -268,7 +242,7 @@
    "plans": [
     "all"
    ],
-   "trigger": "product_release",
+   "trigger": "celebration",
    "limit_change": null,
    "note": "Reset marks Antigravity's first anniversary.",
    "text": "One more thing…\n\nIn honor of Antigravity turning 1, we’re resetting quota for everyone across all models!",
@@ -654,7 +628,7 @@
    ],
    "trigger": "model_launch",
    "limit_change": null,
-   "note": "Fourth Gemini quota reset in about four days; it came with the launch of Gemini 3.5 Flash (Low), which was added after complaints about token use.",
+   "note": "First announced for paid plans. Mohan widened it to all plans four minutes later and, after a slow rollout, to all models 17 hours later.",
    "text": "We heard concerns that Antigravity consumes many tokens for simple tasks now. So, we're adding Gemini 3.5 Flash (Low) as a way to optimize token usage for these tasks. In our internal testing, it generates around 45% fewer tokens than Gemini 3.5 Flash (Medium) and generally outperforms Gemini 3 Flash (High) on SWE tasks.\n\nWe've also gone ahead and reset Gemini quota across all paid plans to make sure you have all the tokens needed to build for the next week 🙂",
    "source": {
     "type": "x_post",
@@ -698,9 +672,9 @@
      "role": "follow_up"
     }
    ],
-   "text_zh": "有用户反馈，现在用 Antigravity 做简单任务也会消耗很多 token。为了降低这些任务的 token 用量，我们正在加入 Gemini 3.5 Flash (Low)。在内部测试中，它生成的 token 比 Gemini 3.5 Flash (Medium) 少约 45%，在软件工程（SWE）任务上的表现通常也好于 Gemini 3 Flash (High)。\n\n我们也已经为所有付费套餐重置了 Gemini 额度，让大家接下来一周开发时有足够的 token 🙂",
+   "text_zh": "我们听到大家的担忧，Antigravity 现在处理简单任务会消耗大量 token。因此，我们新增了 Gemini 3.5 Flash（Low），作为优化这些任务 token 用量的方式。在内部测试中，它比 Gemini 3.5 Flash（Medium）生成的 token 少约 45%，并且在 SWE 任务上通常优于 Gemini 3 Flash（High）。\n\n我们还重置了所有付费计划的 Gemini 配额，确保你拥有构建下周所需的全部 token 🙂",
    "text_en": null,
-   "note_zh": "这是约四天内第四次重置 Gemini 额度。此前有用户对 token 消耗量提出意见，Gemini 3.5 Flash (Low) 随这次重置一起推出。",
+   "note_zh": "最初仅针对付费计划宣布。Mohan 四分钟后将其扩展到所有计划，并在缓慢推出后，17 小时后扩展到所有模型。",
    "note_en": null,
    "mentioned_times": []
   },
