@@ -122,7 +122,7 @@ const fixtureRow = (id, at, author = '_mohansolo') => ({
 const rows = [
   fixtureRow('100', '2026-11-27T18:00:00Z'),
   fixtureRow('101', '2026-11-30T18:00:00Z'),
-  fixtureRow('102', '2026-12-04T06:00:00Z', 'other'),
+  {...fixtureRow('102', '2026-12-04T06:00:00Z', 'other'), trigger: 'celebration'},
 ];
 rows[2].sources = [
   {...rows[2].source, role: 'primary'},
@@ -311,6 +311,11 @@ async function checkAgyIngest() {
   assert.equal(result.changed, true);
   assert.equal(result.ledger.updated_at, new Date(now).toISOString());
   assert.equal(result.ledger.source_url, 'https://agyresets.com/');
+  const latest = result.ledger.resets[0];
+  assert.equal(latest.trigger, 'celebration');
+  assert.ok(trackers.validAgyLedger(result.ledger));
+  assert.equal(trackers.validAgyLedger({resets: [{...latest, trigger: 'invalid-trigger'}]}), false);
+  assert.equal(trackers.validClaudeLedger({resets: [{...latest, kind: 'reset'}]}), false);
   const fresh = ingest.planAgy(result.ledger, result.ledger, {now: now + day});
   assert.equal(fresh.changed, false);
   assert.equal(fresh.needsHeartbeat, false);
@@ -508,6 +513,7 @@ function checkTrackers(tmp) {
   assert.equal(agy.pleaMode, 'thanks');
   assert.deepEqual(agy.scheduled_reset, schedule.scheduled_reset);
   assert.deepEqual(agy.active_watch, schedule.active_watch);
+  assert.equal(agy.latest_reset.trigger, 'celebration');
   assert.equal(agy.latest_reset.avatar, null);
   assert.equal(agy.latest_reset.text_zh, translated.text_zh);
   assert.equal(agy.latest_reset.note_zh, translated.note_zh);
