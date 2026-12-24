@@ -107,6 +107,16 @@ async function checkHttp(base, stateDir) {
   for (const [from, to] of [['/rhythm', '/'], ['/en/archive', '/en/timeline'], ['/codex', '/'], ['/index.html', '/']]) {
     assert.equal((await request(from, 301)).headers.get('location'), to);
   }
+  for (const [from, to] of [
+    ['/en?utm_source=wechat&unknown=PRIVATE', '/en/?utm_source=wechat'],
+    ['/codex?utm_source=chatgpt.com', '/?utm_source=chatgpt.com'],
+    ['/agy/?UTM_SOURCE=XHS', '/agy?utm_source=xhs'],
+    ['/claude/?utm_source=qq&gclid=PRIVATE', '/claude?utm_medium=paid'],
+    ['/en/archive?utm_source=wechat&utm_source=qq', '/en/timeline'],
+    ['/index.html?utm_source=PRIVATE', '/'],
+    ['/en?utm_source=wechat%0A', '/en/'],
+    ['/en?utm_source=google', '/en/'],
+  ]) assert.equal((await request(from, 301)).headers.get('location'), to);
   for (const [route, type, caching] of [
     ['/css/style.css', /text\/css/, 'no-cache'], ['/js/app.js', /javascript/, 'no-cache'],
     ['/fonts/baloo2.woff2', /font\/woff2/, 'public, max-age=31536000, immutable'],

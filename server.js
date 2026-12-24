@@ -42,6 +42,27 @@ function sameOrigin(req) {
     (req.headers.origin === undefined || req.headers.origin === requestOrigin(req));
 }
 
+// Legacy aliases redirect before analytics runs. Carry only known channel labels
+// to the canonical page, never arbitrary queries, account IDs or ad click IDs.
+const campaignSources = new Set((
+  'wechat weixin wx 微信 moments wechat_moments wechat-moments wx_moments pengyouquan pyq 朋友圈 微信朋友圈 ' +
+  'wechat_mp wechat-mp weixin_mp wx_mp mp_weixin mp_wechat gongzhonghao gzh 公众号 微信公众号 ' +
+  'douyin dy 抖音 xiaohongshu xhs rednote 小红书 weibo wb 微博 bilibili bili b23 b站 zhihu 知乎 ' +
+  'qq telegram tg x twitter github gh chatgpt chatgpt.com chat.openai.com claude claude.ai ' +
+  'perplexity perplexity.ai www.perplexity.ai gemini gemini.google.com copilot copilot.microsoft.com ' +
+  'deepseek deepseek.com chat.deepseek.com doubao doubao.com www.doubao.com kimi kimi.com www.kimi.com ' +
+  'kimi.moonshot.cn yuanbao yuanbao.tencent.com qwen qwen.ai chat.qwen.ai qianwen.com www.qianwen.com tongyi.aliyun.com grok grok.com'
+).split(' '));
+function campaignSuffix(url) {
+  const tags = [];
+  for (const [key, value] of url.searchParams) {
+    if (/^(gclid|msclkid|dclid|gbraid|wbraid|bd_vid)$/i.test(key) ||
+        (/^utm_medium$/i.test(key) && /^(cpc$|ppc$|cpm$|paid)/i.test(value))) return '?utm_medium=paid';
+    if (key.toLowerCase() === 'utm_source') tags.push(value.toLowerCase());
+  }
+  return tags.length === 1 && campaignSources.has(tags[0]) ? '?utm_source=' + encodeURIComponent(tags[0]) : '';
+}
+
 async function readObject(req) {
   const chunks = [];
   let size = 0;
@@ -157,7 +178,7 @@ const server = http.createServer(async (req, res) => {
     else if (/^\/(en\/)?(rhythm|vigil|plan)$/.test(clean)) {
       redirect = clean.startsWith('/en/') ? '/en/' : '/';
     } else if (pathname !== clean && pathname !== '/en/') redirect = url.pathname.replace(/\/+$/, '');
-    if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect });
+    if (redirect) return send(301, mime['.txt'], 'Moved permanently', { location: redirect + campaignSuffix(url) });
 
     const noStore = { 'cache-control': 'private, no-store', 'cloudflare-cdn-cache-control': 'no-store' };
     const verifyHeaders = url.searchParams.has('_verify_release') ? noStore : {};

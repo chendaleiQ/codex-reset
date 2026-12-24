@@ -103,7 +103,9 @@ curl -fsS https://codex-reset.opentunnel.asia/__health
 
 ## 访问统计与抓取诊断
 
-站点与爆护共用腾讯云的 Nginx 流量统计。安装配置和轮转脚本维护在同一工作区的 `baohu-app/deploy/analytics/`，先按该目录 README 安装，再启用站点模板。若单独部署且不要统计，将模板中的 `include /etc/nginx/snippets/site-analytics.conf;` 替换为 `access_log off;`。用 `sudo site-analytics --days 7` 查看源站访问量，用 `sudo tail /var/log/nginx/site-analytics/crawl.log` 检查站点地图和 robots 请求。报表不包含原始请求参数。搜索词和真实收录状态需查看站长平台。
+本站与爆护共用 Nginx 统计、浏览器埋点及[站点观察](https://baohu.opentunnel.asia/insights/?site=codex-reset&period=7#overview)。先按同一工作区的 `baohu-app/deploy/analytics/README.md` 安装，再启用站点模板。若单独部署且不启用统计，将模板中的 `site-analytics.conf` 和 `visit.nginx.conf` 两条 include 一并替换为 `access_log off;`。用 `sudo site-analytics --days 7` 查看源站访问量，用 `sudo tail /var/log/nginx/site-analytics/crawl.log` 检查站点地图和 robots 请求。
+
+分享时可在[页面与来源](https://baohu.opentunnel.asia/insights/?site=codex-reset&period=7#traffic)选择落地页和渠道。旧网址跳转仅保留一个已知的 `utm_source` 或规范化的广告标记，其他参数会丢弃。新增渠道时同步检查 `server.js`、`tools/check-server.js` 和共用统计规则。源站浏览、浏览器会话与独立 IP 分开计数，历史日志无法补出未记录的渠道和 IP。搜索展现、收录状态和已确认的 AI 引用请查各平台报告。
 
 ## 迁移已有站点
 
