@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-24T06:18:45.454Z",
+ "updated_at": "2026-12-24T18:53:56.293Z",
  "source_url": "https://agyresets.com/",
- "content_modified_at": "2026-12-24T06:18:45.454Z",
+ "content_modified_at": "2026-12-24T18:53:56.293Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -18,7 +18,7 @@
    ],
    "trigger": "celebration",
    "limit_change": null,
-   "note": "Reset announced to celebrate reaching 5 million weekly active users.",
+   "note": null,
    "text": "Antigravity is growing quickly, just hit 5 million weekly active users 🚀\n\nResetting Gemini quota for everyone!\n\nOnce again, thank you all for being users and keep the feedback coming, lots more to come!",
    "source": {
     "type": "x_post",
@@ -48,11 +48,23 @@
      "role": "echo"
     }
    ],
-   "text_zh": "Antigravity 发展迅速，刚达到 500 万周活跃用户 🚀\n\n为所有人重置 Gemini 使用额度！\n\n再次感谢所有用户，欢迎继续反馈，还有更多内容即将推出！",
+   "text_zh": "Antigravity 正在迅速增长，周活跃用户已达到500万 🚀\n\n重置所有人的 Gemini 配额！\n\n再次感谢所有用户，继续提供反馈，还有更多要来！",
    "text_en": null,
-   "note_zh": "宣布重置，以庆祝周活跃用户达到 500 万。",
+   "note_zh": null,
    "note_en": null,
-   "mentioned_times": []
+   "mentioned_times": [
+    {
+     "raw": "5 million weekly active users",
+     "label_zh": "500万周活跃用户",
+     "label_en": "5 million weekly active users",
+     "iso": "2026-12-05T22:05:13.000Z",
+     "end_iso": null,
+     "precision": "minute",
+     "field": "text",
+     "span_zh": null,
+     "span_en": null
+    }
+   ]
   },
   {
    "id": "2127648858826223888",
@@ -66,7 +78,7 @@
    ],
    "trigger": "product_release",
    "limit_change": null,
-   "note": "Reset accompanies removal of Gemini 3.8 Flash and Argon from the model selector.",
+   "note": null,
    "text": "Resetting Gemini quota on AGY for all users 🚀\n\nSome of the models like Gemini 3.8 Flash and Argon are leaving AGY. This allows us to simplify the options we provide in the model selector and consolidate capacity around the models you love like Neon.\n\nKeep swarming with Neon 🐝",
    "source": {
     "type": "x_post",
@@ -89,9 +101,9 @@
      "role": "echo"
     }
    ],
-   "text_zh": "正在为所有用户重置 AGY 上的 Gemini 额度 🚀\n\nGemini 3.8 Flash 和 Argon 等模型将从 AGY 下线。这样，我们可以简化模型选择器里的选项，把运行资源集中到 Neon 等大家喜欢的模型上。\n\n继续用 Neon 协作开发吧 🐝",
+   "text_zh": "正在为所有用户重置 AGY 上的 Gemini 配额 🚀\n\n一些模型（如 Gemini 3.8 Flash 和 Argon）将离开 AGY。这使我们能够简化模型选择器中提供的选项，并围绕你喜爱的模型（如 Neon）整合容量。\n\n继续与 Neon 一起畅游 🐝",
    "text_en": null,
-   "note_zh": "重置伴随 Gemini 3.8 Flash 和 Argon 从模型选择器中移除。",
+   "note_zh": null,
    "note_en": null,
    "mentioned_times": []
   },
@@ -107,7 +119,7 @@
    ],
    "trigger": "celebration",
    "limit_change": null,
-   "note": "Reset given as a Thanksgiving gesture rather than in response to a launch or incident.",
+   "note": null,
    "text": "Resetting Gemini quota for all Antigravity users for Thanksgiving!\n\nWe’re very thankful for all of our users ❤️\n\nWe’re growing very quickly and are working tirelessly to make sure you all have a great experience!",
    "source": {
     "type": "x_post",
@@ -130,9 +142,9 @@
      "role": "echo"
     }
    ],
-   "text_zh": "为感恩节向所有 Antigravity 用户重置 Gemini 配额！\n\n我们非常感谢所有用户 ❤️\n\n我们增长迅速，正全力以赴确保大家都有良好的体验！",
+   "text_zh": "正在为所有 Antigravity 用户重置感恩节的 Gemini 配额！\n\n我们非常感谢所有用户 ❤️\n\n我们正在快速增长，并不懈努力，确保大家都能获得良好的体验！",
    "text_en": null,
-   "note_zh": "重置是作为感恩节的善意姿态，而非因发布或事故而发。",
+   "note_zh": null,
    "note_en": null,
    "mentioned_times": []
   },
@@ -244,7 +256,7 @@
    ],
    "trigger": "celebration",
    "limit_change": null,
-   "note": "Reset marks Antigravity's first anniversary.",
+   "note": null,
    "text": "One more thing…\n\nIn honor of Antigravity turning 1, we’re resetting quota for everyone across all models!",
    "source": {
     "type": "x_post",
@@ -267,9 +279,9 @@
      "role": "echo"
     }
    ],
-   "text_zh": "还有一件事……\n\n为庆祝 Antigravity 成立一周年，我们将为所有人重置所有模型的配额！",
+   "text_zh": "还有一件事……\n\n为了庆祝 Antigravity 周岁，我们正在为所有人重置所有模型的配额！",
    "text_en": null,
-   "note_zh": "重置标志着 Antigravity 成立一周年。",
+   "note_zh": null,
    "note_en": null,
    "mentioned_times": []
   },
@@ -553,7 +565,7 @@
    ],
    "trigger": "backlash",
    "limit_change": null,
-   "note": "Reset announced alongside a new quota usage dashboard in Antigravity 2.0; still rolling out.",
+   "note": null,
    "text": "We’ve heard your feedback and are launching a clearer, more detailed model quota usage dashboard. This can be found in the settings pane in the latest Antigravity 2.0 release. We are also resetting everyone’s weekly Gemini quotas (rolling out) - keep building!\n\nThis dashboard will also roll out to the IDE in its next release, but we didn’t want to wait on this given the amount of feedback we’ve received on this topic.",
    "source": {
     "type": "x_post",
@@ -576,9 +588,9 @@
      "role": "echo"
     }
    ],
-   "text_zh": "我们听取了你的反馈，正在推出一个更清晰、更详细的模型配额使用仪表板。它位于最新 Antigravity 2.0 版本的设置窗格中。我们也正在重置所有人的每周 Gemini 配额（正在推出中）— 继续开发！\n\n此仪表板也将在下一个 IDE 版本中推出，但我们不想等待，因为我们收到了大量关于此主题的反馈。",
+   "text_zh": "我们听取了反馈，正在推出更清晰、更详细的模型配额使用仪表板。该仪表板位于最新 Antigravity 2.0 版本的设置窗格中。我们也正在重置所有人的每周 Gemini 配额（正在推出中） - 继续构建！\n\n该仪表板也将在下一个 IDE 版本中推出，但鉴于大家对此话题的反馈量，我们不想等待。",
    "text_en": null,
-   "note_zh": "重置与 Antigravity 2.0 中新配额使用仪表板一同宣布；仍在推出中。",
+   "note_zh": null,
    "note_en": null,
    "mentioned_times": []
   },
