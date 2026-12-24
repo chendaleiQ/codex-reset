@@ -25,12 +25,18 @@
 
 1. 完成获授权的部署后，用本次打包生成的 RELEASE.json 执行 `node tools/verify-deployment.js /实际路径/RELEASE.json`。确认全部页面返回 200，旧预测入口与未知 guide 返回 301，两份地图一致。
 2. 在 Cloudflare 检查两条 sitemap 路径的缓存规则，清除旧副本。分别用 `curl -sSI https://codex-reset.opentunnel.asia/sitemap.xml` 和同域的 `/sitemap-main.xml` 核对 Cache-Control、Age、CF-Cache-Status；若 nginx 静态直出，检查其响应头与 Node 的五分钟缓存相符。
-3. 运行 `node tools/submit-indexnow.js --dry-run --sitemap https://codex-reset.opentunnel.asia/sitemap.xml` 核对线上 URL，然后执行 `node tools/submit-indexnow.js --submit`，保存 HTTP 响应码。默认预览使用本地 sitemap 生成器。
+3. 用 `node tools/submit-indexnow.js --dry-run --changed-on 2026-12-24` 预览线上 `/sitemap-main.xml`，将日期换成实际内容更新日。确认筛出的 `lastmod` 和网址后，保留同一日期，把 `--dry-run` 换成 `--submit` 执行一次。无匹配时不会提交。不带日期的默认预览使用本地生成器，不带日期的正式提交会推送整份线上地图。可用 `--sitemap` 指定同一份地图预览和提交。
 4. 在 Google Search Console 的网址检查中测试中英文专题与三个追踪器，核对可抓取性和 canonical，申请编入索引并重新提交 sitemap.xml。
 5. 在 Bing Webmaster Tools 从 GSC 导入或选择已验证站点，核对 sitemap.xml 的处理状态与发现 URL 数。
 
+### IndexNow 站点验证
+
+首次配置或更换验证文件时，在发布目录执行 `sudo install -D -m 0644 deploy/indexnow.txt /www/wwwroot/codex-reset.opentunnel.asia/indexnow.txt`。确认已应用 `deploy/codex-reset.nginx.conf` 中的精确路径规则，执行 `sudo nginx -t && sudo systemctl reload nginx`。脚本提交前会核对线上公开文件与本地内容。按 [IndexNow 协议](https://www.indexnow.org/documentation)，HTTP 202 表示已收到、验证待处理，收录情况以站长后台为准。
+
 ## 运维历史
 
+- 2026-12-24，更换独立的公开验证文件后，按当天实际内容更新日期筛选 56 个网址，IndexNow 返回 HTTP 202。其余 10 个网址保留原日期。
+- 同日重新提交 Google 主地图，实时网址测试能读取，约 10:43（北京时间）两份地图报告仍显示无法抓取。首页已收到申请编入索引的回执，时间线申请失败。Bing AI Performance 在 12 月 13 日至 20 日显示引用为 0。后续需分别复查地图读取、时间线索引和 AI 引用。
 - 2026-12-12 迁移到腾讯云后，两份地图各有 66 个唯一网址。状态页与历史频率页按三份台账最近实质变更设置日期。Nginx 优先提供静态 XML，文件缺失时交给当前在线容器。部署验证同时检查不带参数的公开地图和带版本号的源站内容。
 - 同日 Google Search Console 对主地图的实时网址测试显示抓取成功，两份站点地图均已重新提交。提交回执不等于地图读取成功，需分别复查报告中的上次读取时间、状态和发现数。Bing 之前一次成功处理了每份 58 个网址。两份是相同集合，不能相加。
 
