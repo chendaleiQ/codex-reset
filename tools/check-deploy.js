@@ -45,6 +45,10 @@ const server = http.createServer((req, res) => {
   const archivePaths = ['/archive/2026-08', '/archive/2026-09'];
   const pages = ['/', '/agy', '/claude', ...topicPaths, ...archivePaths].flatMap(route => [route, '/en' + route]);
   const topic = [...topicPaths, ...archivePaths].some(path => pathname === path || pathname === '/en' + path);
+  if (pathname === '/guide/' || pathname === '/en/guide/') {
+    res.writeHead(301, {location: pathname + 'codex-reset'});
+    return res.end();
+  }
   if (pathname === '/archive' || pathname === '/en/archive' ||
       (/\/guide\/[^/]+$/.test(pathname) && !guideSlugs.some(slug => pathname.endsWith('/guide/' + slug)))) {
     const prefix = pathname.startsWith('/en/') ? '/en' : '';

@@ -228,6 +228,14 @@ footer p+p {margin-top:7px}
 .footer-langs a[aria-current=page] {font-weight:700}
 .plain {margin-top:26px;padding:22px 24px;overflow-wrap:anywhere}
 .plain p {margin-top:14px}
+.plain h2 {margin-top:1.25em;line-height:1.3}
+.plain ol {padding-inline-start:1.6em}
+.plain ol li {margin-top:1.25em}
+.plain ol li p {margin-top:4px}
+.table-wrap {margin-top:16px;overflow-x:auto}
+.table-wrap table {width:100%;border-collapse:collapse;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+.table-wrap :is(th,td) {padding:10px;text-align:start;overflow-wrap:normal;border-bottom:1px solid var(--ink-3);min-width:6em}
+.table-wrap th {background:var(--paper)}
 :is(:lang(zh),:lang(zh-CN)) :is(.hero-figure,.when,.stat dd) {font-family:var(--font-local);font-weight:800}
 :is(:lang(zh),:lang(zh-CN)) :is(.hero-label,.stat dt,.section-sub,.abs,.links,.tag,.hero-sub) {font-family:var(--font-local);letter-spacing:.02em;text-transform:none}
 :is(:lang(zh),:lang(zh-CN)) .hero-figure {padding:.08em 16px .12em;line-height:1.25}

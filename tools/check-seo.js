@@ -136,7 +136,7 @@ function checkTranslationFixtures(dir, origin) {
   const noticeTimes = [{field:null, raw:'下午四点', label_en:'4pm PT', span_en:null, span_zh:null, iso:summer}];
   const record = {id:'r', text:quote, text_zh:zh, mentioned_times};
   const signal = {text:notice, text_en:noticeEn, mentioned_times:noticeTimes};
-  const agyRecord = {...record, announced_at:at, source:{author:'example', url},
+  const agyRecord = {...record, trigger:'celebration', announced_at:at, source:{author:'example', url},
     note:'请在午夜前查看。', note_en:'Read before midnight. <A & B>', mentioned_times:[...mentioned_times,
       {field:'note', raw:'午夜前', label_en:'before midnight', iso:'2026-01-02T08:00:00Z'}]};
   const watch = {rule:notice, text_en:noticeEn, note:'Watch again tomorrow.', note_zh:'明天再看。', mentioned_times:noticeTimes};
@@ -146,10 +146,19 @@ function checkTranslationFixtures(dir, origin) {
   ]});
   write('meta.json', {});
   write('agy-ledger.json', {resets:[agyRecord], active_watch:watch});
-  const { renderDocument } = require(path.join(dir, 'seo/render'));
+  const { renderDocument, renderTopic, sitemapXml } = require(path.join(dir, 'seo/render'));
+  const archive = renderTopic({origin, page:'archive/2026-01', locale:'en'});
+  assert.match(archive, /January 2026 .*confirmed global resets: 1, banked grants: 0, pending global resets: 1/);
+  const map = sitemapXml(origin, {agy:'2031-02-13', claude:'2031-02-15'});
+  for (const [slug, day] of [['agy-gemini-reset','2031-02-13'], ['claude-code-reset','2031-02-15'],
+    ['codex-reset-probability','2031-02-15'], ['codex-5-hour-limit','2026-12-24'], ['codex-http-429','2026-12-11']]) {
+    for (const prefix of ['', '/en']) assert.ok(map.includes(`<loc>${origin}${prefix}/guide/${slug}</loc><lastmod>${day}</lastmod>`));
+  }
+  assert.ok(map.includes(`<loc>${origin}/archive/2026-01</loc><lastmod>2026-12-24</lastmod>`));
   for (const route of routes.filter(route => !route.endsWith('/claude'))) {
     const en = route.startsWith('/en/'), agy = route.endsWith('/agy'), tracker = agy ? 'agy' : 'codex';
     const html = renderDocument({origin, tracker, locale:en ? 'en' : 'zh-CN', now:Date.UTC(2026, 0, 4)});
+    if (agy) assert.ok(html.includes(`<span class="tag">${en ? 'Celebration' : '庆祝活动'}</span>`));
     const rows = checkPosts(html, agy ? [watch, agyRecord] : [signal, record], en, route + ' fixtures');
     const values = rows.map(row => [...row.matchAll(/<time\b[^>]*>([^<]*)<\/time>/g)].map(match => match[1]));
     assert.deepEqual(values[0], [en ? '4:00 PM PDT on Jul 3' : '美国太平洋时间 7月3日下午4点']);
@@ -166,6 +175,20 @@ function checkTranslationFixtures(dir, origin) {
   const empty = renderDocument({origin, tracker:'agy', locale:'zh-CN'});
   assert.match(empty, /暂无已确认的重置公告/);
   checkPosts(empty, [{text:'Legacy notice'}], false, '/agy legacy');
+  assert.match(empty, /暂无可核对的 Antigravity Gemini/);
+  assert.doesNotMatch(empty, /1970|temporalCoverage/);
+  write('claude-ledger.json', {resets:[{id:'b', kind:'banked', source:{url, author:'example'}, text:'A grant',
+    announced_at:at, usable_until:end, plans:['Pro & <Team>']}]});
+  const grant = renderDocument({origin, tracker:'claude', locale:'en'});
+  assert.match(grant, /banked grant on Jan 1, 2026, 2:00 AM \(UTC\+8\)/);
+  assert.match(grant, /Latest Claude Code banked grant announcement/);
+  assert.ok(grant.includes('Pro &amp; &lt;Team&gt;'));
+  assert.doesNotMatch(grant, /<Team>/);
+  const grantGuide = renderTopic({origin, page:'guide/claude-code-reset', locale:'en'});
+  assert.ok(grantGuide.includes('Jan 2, 2026, 11:00 AM (UTC+8)'));
+  const frequency = renderTopic({origin, page:'guide/codex-reset-probability', locale:'en'});
+  assert.doesNotMatch(frequency, /—%|null%|NaN/);
+  assert.match(frequency, /no complete Codex reset intervals/);
 
   const {format} = require(path.join(dir, 'public/js/post-text'));
   const legacy = {text:'4pm PST or 4pm PST? <x> & "y"', text_zh:' 下午 4 点还是下午 4 点（PST）？<甲> & 乙 ',
@@ -381,7 +404,7 @@ async function checkSeo(base, stateDir) {
   const files = Object.fromEntries(['css/style.css', ...fs.readdirSync(path.join(publicDir, 'js'))
     .filter(name => name.endsWith('.js')).map(name => 'js/' + name)].map(file =>
     ['public/' + file, digest(fs.readFileSync(path.join(publicDir, file)))]));
-  const titles = new Set();
+  const titles = new Set(), descriptions = new Set();
   for (const route of routes) {
     const html = await read(route, /text\/html/);
     checkVisitScript(html, route);
@@ -483,6 +506,16 @@ async function checkSeo(base, stateDir) {
     assert.equal(dataset.url, base + route);
     assert.equal(dataset.inLanguage, lang);
     assert.equal(dataset.name, title);
+    assert.equal(esc(dataset.description), meta.description);
+    assert.ok(html.includes(`<p class="explainer">${meta.description} `), route + ' visible answer');
+    assert.ok(!descriptions.has(meta.description), route + ' unique description');
+    descriptions.add(meta.description);
+    if (data.latest_reset) {
+      assert.equal(dataset.citation, data.latest_reset.url);
+      assert.ok(dataset.temporalCoverage.endsWith(data.stats.last_reset_at));
+      assert.ok(meta.description.includes(en ? 'UTC+8' : '北京时间'));
+      assert.ok(html.split('<div class="toolbar">')[0].includes(`href="${esc(data.latest_reset.url)}"`));
+    }
     assert.ok(dataset.description.length >= 50 && dataset.description.length <= 5000);
     assert.equal(dataset.distribution.contentUrl, base + '/api/v1/resets?tracker=' + tracker);
     assert.match(html, en ? /Reset history/i : /重置历史/);
@@ -533,6 +566,11 @@ async function checkSeo(base, stateDir) {
     titles.add(title);
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])['@graph'];
     assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'));
+    assert.ok(!descriptions.has(meta.description), route + ' unique description');
+    descriptions.add(meta.description);
+    assert.ok(html.includes(`</h1><p>${meta.description}</p>`), route + ' visible answer');
+    assert.equal(html.split(`<p>${meta.description}</p>`).length - 1, 1, route + ' single lead');
+    for (const node of graph.filter(node => node.description)) assert.equal(esc(node.description), meta.description);
     if (slug === '/timeline') {
       assert.ok(graph.some(node => node['@type'] === 'CollectionPage'));
       assert.equal(graph.find(node => node['@type'] === 'Dataset').distribution.contentUrl, base + '/api/timeline');
@@ -553,6 +591,12 @@ async function checkSeo(base, stateDir) {
         return `${y}-${m}` === month;
       });
       assert.ok(monthEvents.length > 0, slug + ' has events');
+      const confirmed = monthEvents.filter(row => row.kind === 'reset' && row.state === 'confirmed').length;
+      const grants = monthEvents.filter(row => row.kind === 'banked').length;
+      assert.ok(meta.description.includes(prefix ? `confirmed global resets: ${confirmed}, banked grants: ${grants}`
+        : `${confirmed} 条已确认的全局重置记录、${grants} 条备用额度记录`));
+      assert.ok(html.split('</article>')[0].includes(`href="${prefix}/timeline"`));
+      assert.ok(graph.find(node => node['@type'] === 'CollectionPage').temporalCoverage.endsWith(monthEvents[0].at));
       assert.deepEqual(tags(html, 'time').map(tag => tag.datetime), monthEvents.map(row => row.at), slug + ' times');
     } else {
       assert.ok(graph.some(node => node['@type'] === 'Article'));

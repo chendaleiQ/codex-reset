@@ -1,11 +1,25 @@
 'use strict';
 const {codexTimelinePayload, getTracker, TRACKER_IDS} = require('../lib/trackers');
 const {esc} = require('./html');
+const {confirmedReset} = require('../lib/post-time');
 const guides = require('./guides.json');
 
 const timeline = 'timeline';
 const about = 'about';
 const status = 'status';
+const editorialDate = '2026-12-24';
+// Static guides revised in this edition, with the related tool for each.
+const guideLinks = {
+  'codex-reset': timeline,
+  'codex-5-hour-limit': 'guide/codex-reset-probability',
+  'codex-banked-reset': timeline,
+  'codex-quota-run-out': timeline,
+  'codex-reset-alert': 'codex',
+  'codex-reset-announcement': timeline,
+};
+function copyDate(page) {
+  return page.startsWith('guide/') && guides[page.slice(6)] && !guideLinks[page.slice(6)] ? '2026-12-11' : editorialDate;
+}
 // Editorial guides restored from the pre-v2 site (seo/articles.js in git
 // history). Their URLs were indexed before the Dec 2026 rewrite dropped
 // them behind redirects to the homepage.
@@ -19,8 +33,8 @@ const guide = 'guide/codex-5-hour-limit';
 // cannot live in the static guides.json collection above.
 const extraGuides = [
   {id: 'guide/codex-reset-probability', zhTitle: '重置概率怎么看？24 小时与 48 小时历史频率', enTitle: 'Reset Probability: 24h and 48h Historical Frequency'},
-  {id: 'guide/agy-gemini-reset', zhTitle: 'Antigravity Gemini 配额重置怎么看？记录与间隔说明', enTitle: 'Antigravity Gemini Quota Resets: History and Intervals Explained'},
-  {id: 'guide/claude-code-reset', zhTitle: 'Claude Code 配额重置怎么看？备用额度与限额调整', enTitle: 'Claude Code Quota Resets: Banked Grants and Limit Changes Explained'},
+  {id: 'guide/agy-gemini-reset', tracker: 'agy', zhTitle: 'Antigravity Gemini 配额重置怎么看？记录与间隔说明', enTitle: 'Antigravity Gemini Quota Resets: History and Intervals Explained'},
+  {id: 'guide/claude-code-reset', tracker: 'claude', zhTitle: 'Claude Code 配额重置怎么看？备用额度与限额调整', enTitle: 'Claude Code Quota Resets: Banked Grants and Limit Changes Explained'},
 ];
 const topics = [timeline, about, status, ...guideSlugs.map(slug => 'guide/' + slug), ...extraGuides.map(guideEntry => guideEntry.id)];
 
@@ -34,9 +48,9 @@ function beijingMonth(at) {
 
 // Months that actually have ledger events, newest first. Archive URLs for
 // months without events answer 404 instead of an empty page.
-function archiveMonths() {
+function archiveMonths(events = codexTimelinePayload().events) {
   const byMonth = new Map();
-  for (const event of codexTimelinePayload().events) {
+  for (const event of events) {
     const month = beijingMonth(event.at);
     if (!month) continue;
     if (!byMonth.has(month)) byMonth.set(month, []);
@@ -47,19 +61,37 @@ function archiveMonths() {
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([id, events]) => {
       const ordered = events.slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-      return {id, events: ordered, lastmod: day(ordered[0].at)};
+      const last = day(ordered[0].at);
+      return {id, events: ordered, lastmod: last > editorialDate ? last : editorialDate};
     });
 }
 const archiveId = slug => /^archive\/(\d{4}-\d{2})$/.test(slug) ? slug.slice('archive/'.length) : null;
 
 function eventRow(event, locale, t) {
-  const clock = new Intl.DateTimeFormat(locale, {timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short'});
+  const basis = confirmedReset(event) && event.effective_at ? t('生效', 'Effective')
+    : confirmedReset(event) && event.observed_at ? t('观测', 'Observed') : t('记录', 'Recorded');
   const kind = event.kind === 'banked' ? t('备用额度', 'Banked grant') : t('全局重置', 'Global reset');
   const state = event.state === 'confirmed' ? t('已确认', 'Confirmed') : t('已公告，待确认', 'Announced, pending confirmation');
   const quote = locale === 'en' ? event.quote_en || event.quote : event.quote_zh || event.quote;
   const sourceUrl = event.quote_source_url || event.source_url;
   const source = /^https?:\/\//i.test(sourceUrl) ? ' · <a href="' + esc(sourceUrl) + '">' + t('来源', 'Source') + '</a>' : '';
-  return `<li><time datetime="${esc(event.at)}">${esc(clock.format(new Date(event.at)))}</time> · ${kind} · ${state}<p>${esc(quote)}${source}</p></li>`;
+  const posted = event.announced_at && Date.parse(event.at) !== Date.parse(event.announced_at)
+    ? ` · ${t('公告', 'Announced')} ${esc(beijingTime(event.announced_at, locale))}` : '';
+  return `<li><strong>${kind} · ${state}</strong><br>${basis} <time datetime="${esc(event.at)}">${esc(beijingTime(event.at, locale))}</time>${posted}<p>${esc(quote)}${source}</p></li>`;
+}
+
+// Timeline and archives count ledger rows, including multiple notices for one reset.
+function eventSummary(events, period, locale) {
+  const confirmed = events.filter(confirmedReset).length;
+  const banked = events.filter(e => e.kind === 'banked').length;
+  const pending = events.length - confirmed - banked;
+  return locale === 'en'
+    ? `${period} (UTC+8) · OpenAI Codex records by type — confirmed global resets: ${confirmed}, banked grants: ${banked}, pending global resets: ${pending}.`
+    : `${period}（北京时间 UTC+8），OpenAI Codex 台账中有 ${confirmed} 条已确认的全局重置记录、${banked} 条备用额度记录，另有 ${pending} 条全局重置待确认。`;
+}
+function coverage(events) {
+  if (!events.length) return {};
+  return {temporalCoverage: events.length > 1 ? `${events.at(-1).at}/${events[0].at}` : events[0].at};
 }
 
 function archiveContent(month, locale, url) {
@@ -69,20 +101,25 @@ function archiveContent(month, locale, url) {
   const index = months.findIndex(entry => entry.id === month);
   const entry = months[index];
   const [year, mm] = month.split('-');
-  const monthName = new Intl.DateTimeFormat(locale, {month: 'long'}).format(new Date(Date.UTC(+year, +mm - 1, 1)));
-  const title = en ? `Codex resets in ${monthName} ${year}` : `${year}年${+mm}月 Codex 重置记录`;
-  const description = en
-    ? `OpenAI Codex quota reset announcements recorded in ${monthName} ${year} (Beijing time): ${entry.events.length} event${entry.events.length === 1 ? '' : 's'}, with type, confirmation status and source links.`
-    : `按北京时间查看 ${year}年${+mm}月 Codex 额度重置记录：共 ${entry.events.length} 条公告，含类型、确认状态和来源链接。`;
-  const clockLocale = locale;
-  const rows = entry.events.map(event => eventRow(event, clockLocale, t)).join('');
-  const nav = [months[index - 1], months[index + 1]].filter(Boolean)
-    .map(other => `<a href="/${en ? 'en/' : ''}archive/${other.id}">${other.id}</a>`).join(' · ');
-  const body = `<p>${t('时间均为北京时间（UTC+8）。已确认的重置优先展示生效或观测时间，其他事件使用台账记录时间。备用额度单独标记。完整历史见时间线。', 'All times are Beijing time (UTC+8). Confirmed resets use the effective or observed time when available. Banked grants are labeled separately. See the full timeline for every month.')}</p>`
-    + `<ol>${rows}</ol>`
-    + (nav ? `<p>${t('其他月份', 'Other months')}: ${nav}</p>` : '');
+  const period = t(`${year}年${+mm}月`, new Intl.DateTimeFormat('en', {timeZone: 'Asia/Shanghai', month: 'long', year: 'numeric'})
+    .format(new Date(Date.UTC(+year, +mm - 1, 1))));
+  const title = t(`${period} Codex 重置记录`, `Codex resets in ${period}`);
+  const description = eventSummary(entry.events, period, locale);
+  const prefix = en ? '/en' : '';
+  const rows = entry.events.map(event => eventRow(event, locale, t)).join('');
+  const nav = [months[index + 1], months[index - 1]].filter(Boolean)
+    .map(other => `<a href="${prefix}/archive/${other.id}">${other.id}</a>`).join(' · ');
+  const resets = entry.events.filter(confirmedReset);
+  const dates = resets.map(event => beijingTime(event.at, locale));
+  const range = dates.length > 1
+    ? t(`本月首条确认记录在 ${dates.at(-1)}，末条在 ${dates[0]}。`, `The first confirmed global reset in this month’s records was at ${dates.at(-1)} and the last at ${dates[0]}.`)
+    : dates.length ? t(`本月唯一一条已确认的全局重置记录在 ${dates[0]}。`, `The only confirmed global reset on file for this month was at ${dates[0]}.`)
+      : t('本月台账未收录已确认的全局重置。备用额度需单独核对适用账号。', 'No confirmed global reset is on file for this month. Check each banked grant for eligibility.');
+  const body = `<p>${esc(range)}</p><p><a href="${prefix}/timeline">${t('完整时间线', 'Full timeline')}</a> · <a href="${prefix}/guide/${resets.length ? 'codex-reset-announcement' : 'codex-banked-reset'}">${resets.length ? t('公告与生效的区别', 'Announcement vs. effective time') : t('如何使用备用额度', 'Redeeming banked resets')}</a></p>`
+    + `<h2>${t('按北京时间倒序排列', 'Newest first, Beijing time')}</h2><ol>${rows}</ol>`
+    + (nav ? `<p>${t('其他月份', 'Other months')} · ${nav}</p>` : '');
   return {title, description, heading: title, body,
-    graph: [{'@type': 'CollectionPage', name: title, url, description, inLanguage: locale}]};
+    graph: [{'@type': 'CollectionPage', name: title, url, description, inLanguage: locale, ...coverage(entry.events)}]};
 }
 
 function aboutContent(locale, url) {
@@ -94,15 +131,15 @@ function aboutContent(locale, url) {
     [t('本站的数据从哪里来？', 'Where does the data come from?'),
       t('Codex 追踪 @thsottiaux 在 X 上公开的公告；Antigravity（Gemini）数据同步自 agyresets.com 公开接口，Claude Code 数据来自 claude-resets.com 公开 API。每条记录都保留原帖链接，可以回去核对。', 'Codex announcements are @thsottiaux’s public X posts. Antigravity (Gemini) data syncs from the agyresets.com public API and Claude Code data from the claude-resets.com public API. Every record links back to its original post.')],
     [t('平均间隔是怎么算的？', 'How is the average interval calculated?'),
-      t('只统计已确认的重置，相邻两次重置的实际间隔取平均和中位数；不足六小时的同一波公告合并计为一次。预告和备用额度单列，不混入间隔统计。', 'Only confirmed resets count. The average and median use the actual gaps between consecutive resets, and announcements within six hours merge into a single wave. Teasers and banked grants are listed separately.')],
+      t('把相邻两条计入统计的记录相隔的时间相加，再除以间隔数。Codex 用重置时间，AGY 和 Claude Code 用公告时间。当前仍在等待的时间不计入平均值。', 'Add the gaps between consecutive counted records and divide by the number of gaps. Codex uses reset times. AGY and Claude Code use announcement times. The current unfinished wait is excluded from the average.')],
     [t('本站能查到我个人账号的剩余额度吗？', 'Can this site see my personal quota?'),
       t('不能。本站只记录公开公告，不读取任何个人账号的配额、窗口或余额。个人的 5 小时窗口请在账号的「设置 → 用量」或 CLI 的 /usage 里查看。', 'No. The site records public announcements only and never reads any personal account’s quota, window or balance. Check your personal five-hour window in your account’s Settings → Usage or the CLI /usage command.')],
   ];
-  const body = `<p>${esc(description)}</p>`
-    + `<h2>${t('数据来源', 'Data sources')}</h2>`
-    + `<p>${t('Codex 公告来自 @thsottiaux 在 X 上的公开原帖（<a href="https://x.com/thsottiaux">@thsottiaux</a>）。Antigravity 团队的 Gemini 公告由 <a href="https://agyresets.com/">AGY Resets</a> 公开接口同步，Claude Code 公告来自 <a href="https://claude-resets.com/">Claude Resets</a> 公开 API。三个追踪器各自独立采集、校验和保存台账。', 'Codex announcements come from @thsottiaux’s public posts on X (<a href="https://x.com/thsottiaux">@thsottiaux</a>). Antigravity team announcements sync from the <a href="https://agyresets.com/">AGY Resets</a> public API, and Claude Code announcements from the <a href="https://claude-resets.com/">Claude Resets</a> public API. Each tracker collects, validates and stores its own ledger.')}</p>`
-    + `<h2>${t('统计方法', 'Method')}</h2>`
-    + `<p>${t('间隔统计只使用已确认的重置：平均数和中位数取相邻重置的实际间隔，不足六小时内的同一波公告合并为一次；“最长等待”还会计入尚未结束的本轮等待。日期热图默认按访客设备本地时区划分日期，切换到美国太平洋时间会重新计算每天的次数。个人 5 小时限额按账号单独计算，不属于本站统计范围。', 'Interval statistics use confirmed resets only: the mean and median come from the actual gaps between consecutive resets, and announcements within six hours merge into one wave. “Longest wait” also counts the current unfinished wait. The date heatmap buckets days in the visitor’s local time zone by default; switching to US Pacific time recomputes daily counts. Personal five-hour windows run per account and are outside these statistics.')}</p>`
+  const prefix = en ? '/en' : '';
+  const body = `<h2>${t('统计方法', 'Counting rules')}</h2>`
+    + `<p><a href="${prefix}/timeline">Codex</a> · ${t('时间线保留每条记录。首页只统计已确认的全局重置，优先生效时间，其次为观测时间，再用台账记录时间。距上次计入统计的重置不足 6 小时的记录不重复计数。备用额度和预告单列。', 'The timeline preserves every entry. The tracker counts confirmed global resets using the effective time, then observation time, then recorded time. Records less than six hours after the last counted reset are skipped. Banked grants and previews are listed separately.')}</p>`
+    + `<p><a href="${prefix}/agy">AGY</a> · ${t('按 Antigravity 的 Gemini 配额重置公告计数，来源为', 'Gemini quota reset announcements for Antigravity come from')} <a href="https://agyresets.com/">AGY Resets</a>${t('。','. ')}<a href="${prefix}/claude">Claude Code</a> · ${t('统计重置和备用额度发放，排除单纯的限额调整，来源为', 'Counts both resets and banked grants, excluding limit changes alone. Source')} <a href="https://claude-resets.com/">Claude Resets</a>.</p>`
+    + `<p>${t('最长等待包含本轮尚未结束的等待。追踪器可切换本地时间和美国太平洋时间。时间线与归档固定用北京时间（UTC+8）。', 'Longest wait includes the current wait. Trackers switch between local and US Pacific time. The timeline and archives always use Beijing time (UTC+8).')}</p>`
     + `<h2>${t('本站如何统计访问？', 'How do we measure visits?')}</h2>`
     + `<p>${t('我们在自建服务器上为多个网站提供统计服务。各站通过同源接口记录公开页面的访问路径、可见时长（如满 15 秒）、设备类别、部分操作及其结果。每个站点单独使用有效期为 30 天的第一方 HttpOnly Cookie，随机标识浏览器。', 'We run a shared analytics service on our own servers. Each site uses a same-origin endpoint to record public page paths, time visible (including the 15-second mark), device category, selected actions and their outcomes. Each site uses a separate first-party HttpOnly cookie with a random browser ID for 30 days.')}</p>`
     + `<p>${t('我们根据来源网站或推广链接里的渠道标记统计访问来源，只记录已知渠道类别。源站按天统计独立 IP，并临时比较访问频率、页面数量和浏览器主版本的变化，帮助识别自动访问。', 'We classify visits by referring site or campaign tag and keep only the source category. Our server counts distinct IPs daily. It briefly compares request rates, page counts and browser major versions to help detect automated visits.')}</p>`
@@ -131,7 +168,12 @@ function guideContent(slug, locale, url) {
     .map(source => `<a href="${esc(source.url)}">${esc(source.label)}</a>`).join(' · ');
   const related = (article.related || []).filter(name => guideSlugs.includes(name))
     .map(name => `<a href="${en ? '/en' : ''}/guide/${name}">${esc(guides[name][en ? 'en' : 'zh'].title)}</a>`).join(' · ');
-  const body = `<p>${esc(article.lead)}</p>${sections}`
+  const destination = guideLinks[slug];
+  const anchor = destination === 'codex' ? t('前往 Codex 首页开启浏览器通知', 'Open the Codex tracker to enable browser alerts')
+    : destination === timeline ? t('核对重置与备用额度公告', 'Check reset and banked grant announcements')
+      : t('查看 24 小时和 48 小时历史频率', 'See 24-hour and 48-hour historical frequencies');
+  const action = destination ? `<p><a href="${en ? '/en' : ''}/${destination === 'codex' ? '' : destination}">${anchor}</a></p>` : '';
+  const body = `<p>${esc(article.lead)}</p>${action}${sections}`
     + (faq.length ? '<h2>' + t('常见问题', 'Frequently asked questions') + '</h2>' + faq.map(item => `<h3>${esc(item.q)}</h3><p>${esc(item.a)}</p>`).join('') : '')
     + (sources ? `<p>${t('来源', 'Sources')}: ${sources}</p>` : '')
     + (related ? `<p>${t('相关指南', 'Related guides')}: ${related}</p>` : '');
@@ -141,8 +183,28 @@ function guideContent(slug, locale, url) {
 }
 
 function beijingTime(at, locale) {
+  if (!at || !Number.isFinite(Date.parse(at))) return '—';
   return new Intl.DateTimeFormat(locale, {timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short'}).format(new Date(at));
 }
+function trackerSummary(data, locale) {
+  const t = (zh, en) => locale === 'en' ? en : zh;
+  const {id, latest_reset: last, stats} = data;
+  const name = id === 'codex' ? 'OpenAI Codex' : id === 'agy' ? 'Antigravity Gemini' : 'Claude Code';
+  if (!last) return t(`本站暂无可核对的 ${name} 配额重置记录。未收录公告无法证明今天没有重置，请在账号中核对个人用量。`,
+    `No ${name} quota reset is on file. Missing announcements cannot rule out a reset. Check your account for personal usage.`);
+  const at = beijingTime(stats.last_reset_at, locale);
+  if (id === 'codex') return t(`本站最近一次确认的 OpenAI Codex 全局重置记录在北京时间 ${at}。个人 5 小时窗口单独计算，备用额度另列在时间线中。`,
+    `The latest confirmed OpenAI Codex global reset on file was ${at} (UTC+8). Personal five-hour windows run independently. See the timeline for banked grants.`);
+  const banked = last.kind === 'banked';
+  const plans = last.plans.filter(k => !['', 'none', 'unspecified'].includes(k)).map(k => ({
+    all:t('全部用户','all users'), paid:t('付费用户','paid users'), 'affected users':t('受影响用户','affected users'), 'paid plans':t('付费套餐','paid plans'),
+  })[k] || k).join(', ');
+  const scope = plans ? t(`适用范围为 ${plans}。`, `Applies to ${plans}.`) : t('适用范围请查原帖。', 'See the source for eligibility.');
+  const kind = banked ? t('备用额度发放','banked grant') : t('配额重置','quota reset');
+  return t(`本站收录的最新 ${name} 公告是${kind}，公告时间为北京时间 ${at}。${scope}个人到账情况请查看账号用量。`,
+    `The latest ${name} announcement on file was a ${kind} on ${at} (UTC+8). ${scope} Check your account for personal usage.`);
+}
+
 function trackerStats(id) {
   const data = getTracker(id);
   const times = data.resets.map(reset => Date.parse(reset.reset_at || reset.announced_at)).filter(Number.isFinite).sort((a, b) => a - b);
@@ -161,26 +223,26 @@ function faqBody(heading, faq) {
 function statusContent(locale, url) {
   const en = locale === 'en';
   const t = (zh, english) => en ? english : zh;
-  const title = t('Codex 服务状态 — 数据更新、台账覆盖与缺口', 'Codex Data Status — Ledger Updates, Coverage and Gaps');
-  const description = t('本站三个追踪器的台账更新时间、覆盖条数与数据缺口说明。本站记录公开公告，不是 OpenAI 官方服务状态页，也不读取个人账号配额。', 'Ledger freshness, coverage counts and known gaps for all three trackers. This site records public announcements; it is not OpenAI’s official status page and never reads personal account quota.');
+  const title = t('Codex、AGY 与 Claude Code 的台账更新与覆盖范围', 'Codex Data Status — Ledger Updates, Coverage and Gaps');
+  const description = t('比较三个追踪器收录了多少条公告、最后一次记录和写入台账分别在何时。此处只记录公开公告。服务故障请查看 OpenAI 官方状态页。', 'Ledger freshness, coverage counts and known gaps for all three trackers. This site records public announcements; it is not OpenAI’s official status page and never reads personal account quota.');
   const rows = TRACKER_IDS.map(id => {
-    const {data} = trackerStats(id);
+    const data = getTracker(id);
     const latest = data.latest_reset ? beijingTime(data.latest_reset.reset_at || data.latest_reset.announced_at, locale) : '—';
     const earliest = data.resets.length ? beijingTime(data.resets[data.resets.length - 1].reset_at || data.resets[data.resets.length - 1].announced_at, locale) : '—';
     const name = id === 'codex' ? 'Codex' : id === 'agy' ? 'AGY / Gemini' : 'Claude Code';
-    return `<tr><td>${name}</td><td>${data.resets.length}</td><td>${esc(earliest)}</td><td>${esc(latest)}</td><td>${esc(beijingTime(data.updated_at, locale))}</td></tr>`;
+    return `<tr><td><a href="${en ? '/en' : ''}/${id === 'codex' ? '' : id}">${name}</a></td><td>${data.resets.length}</td><td>${esc(earliest)}</td><td>${esc(latest)}</td><td>${esc(beijingTime(data.updated_at, locale))}</td></tr>`;
   }).join('');
   const faq = [
     [t('本站能代替官方服务状态页吗？', 'Can this site replace the official status page?'),
       t('不能。本站只记录公开渠道出现过的重置公告，官方服务状态请看 OpenAI 的 status.openai.com。公告未公开、或只对部分用户生效的调整，可能不在本站台账里。', 'No. This site records reset announcements that surfaced in public channels. For official service status, see OpenAI’s status.openai.com. Unannounced resets or changes affecting only some users may be missing from this ledger.')],
     [t('数据多久更新一次？', 'How often is the data updated?'),
-      t('采集程序会定期同步三个公开来源并校验后写入台账；本页的“最后更新时间”就是台账最近一次实质更新的北京时间，也可以看各追踪器页脚的更新时间核对。', 'The collector periodically syncs all three public sources, validates them, and writes the ledgers. “Last updated” above is the most recent material ledger change in Beijing time; each tracker footer shows the same timestamp.')],
+      t('采集程序定期检查公开来源。台账写入时间也会随例行同步刷新，即使没有新公告。最近记录一栏才是计入统计的最后一条事件时间。', 'The collector checks public sources periodically. Routine syncs can update the ledger timestamp even without a new announcement. Latest record shows the last event counted.')],
     [t('为什么找不到某次重置记录？', 'Why is a particular reset missing?'),
       t('本站只收录能在公开渠道核实的公告，并保留原帖链接。没有公开来源的事件无法确认，也不会编造补录；如你有原帖链接，可以对照时间线查看状态标注。', 'Only announcements verifiable in public channels are recorded, each with its original post. Events without a public source cannot be confirmed and are never invented to fill gaps.')],
   ];
-  const body = `<p>${esc(description)}</p>`
-    + `<h2>${t('台账覆盖与更新', 'Ledger coverage and freshness')}</h2>`
-    + `<table><thead><tr><th>${t('追踪对象', 'Tracker')}</th><th>${t('已确认重置', 'Confirmed resets')}</th><th>${t('最早记录（北京时间）', 'Earliest record (Beijing time)')}</th><th>${t('最近一次重置', 'Latest reset')}</th><th>${t('台账更新于', 'Ledger updated')}</th></tr></thead><tbody>${rows}</tbody></table>`
+  const body = `<h2>${t('台账覆盖与更新', 'Ledger coverage and freshness')}</h2>`
+    + `<p>${t('均为北京时间（UTC+8）。Codex 统计已确认的全局重置，AGY 和 Claude Code 按公告时间统计，Claude Code 含备用额度发放。', 'All times use Beijing time (UTC+8). Codex counts confirmed global resets. AGY and Claude Code use announcement times. Claude Code includes banked grants.')} <a href="${en ? '/en' : ''}/about">${t('统计方法', 'Counting rules')}</a></p>`
+    + `<div class="table-wrap" tabindex="0"><table><thead><tr><th>${t('追踪对象', 'Tracker')}</th><th>${t('计入条数', 'Count')}</th><th>${t('最早记录', 'Earliest record')}</th><th>${t('最近记录', 'Latest record')}</th><th>${t('台账写入时间', 'Ledger updated')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
     + faqBody(t('常见问题', 'Frequently asked questions'), faq);
   return {title, description, heading: title, body, graph: faqGraph(title, description, url, locale, faq)};
 }
@@ -190,26 +252,29 @@ function probabilityContent(locale, url) {
   const t = (zh, english) => en ? english : zh;
   const entry = extraGuides.find(guideEntry => guideEntry.id === 'guide/codex-reset-probability');
   const title = en ? `Codex ${entry.enTitle}` : `Codex ${entry.zhTitle}`;
-  const description = t('用台账历史间隔计算的 24 小时 / 48 小时重置频率：这是过去实际发生的比例，不是预测。含 Codex、AGY 与 Claude 三个追踪器的样本数和平均间隔。', '24-hour and 48-hour reset frequencies computed from ledger history: the share of past intervals that actually landed within one or two days. Includes sample sizes and average intervals for Codex, AGY and Claude.');
+  const prefix = en ? '/en' : '';
   const per = TRACKER_IDS.map(id => {
     const {data, gaps, pct24, pct48} = trackerStats(id);
     const name = id === 'codex' ? 'Codex' : id === 'agy' ? 'AGY / Gemini' : 'Claude Code';
-    return {name, total: data.stats.total, avg: data.stats.avg_interval_days, gaps: gaps.length, pct24, pct48};
+    return {id, name, avg: data.stats.avg_interval_days, gaps: gaps.length, pct24, pct48};
   });
-  const codex = per[0];
-  const rows = per.map(row => `<tr><td>${row.name}</td><td>${row.gaps}</td><td>${row.avg ?? '—'}</td><td>${row.pct24 ?? '—'}%</td><td>${row.pct48 ?? '—'}%</td></tr>`).join('');
+  const codex = per.find(row => row.id === 'codex');
+  const description = !codex.gaps ? t('Codex 暂无完整历史间隔，无法计算 24 小时和 48 小时重置频率。', 'There are no complete Codex reset intervals yet to calculate 24-hour or 48-hour frequencies.')
+    : t(`Codex 的 ${codex.gaps} 个完整历史间隔中，${codex.pct24}% 不超过 24 小时，${codex.pct48}% 不超过 48 小时。历史频率不能预测下次重置时间。`,
+      `Of ${codex.gaps} completed Codex reset intervals, ${codex.pct24}% lasted up to 24 hours and ${codex.pct48}% up to 48 hours. These figures cannot predict the next reset.`);
+  const percent = value => value == null ? '—' : value + '%';
+  const rows = per.map(row => `<tr><td><a href="${prefix}/${row.id === 'codex' ? '' : row.id}">${row.name}</a></td><td>${row.gaps}</td><td>${row.avg ?? '—'}</td><td>${percent(row.pct24)}</td><td>${percent(row.pct48)}</td></tr>`).join('');
   const faq = [
     [t('这个概率是怎么算出来的？', 'How is this probability calculated?'),
-      t(`取台账中相邻两次已确认重置的实际间隔，统计间隔不超过 1 天、2 天的比例。Codex 当前有 ${codex.gaps} 个历史间隔，24 小时内发生过重置的占 ${codex.pct24 ?? '—'}%，48 小时内占 ${codex.pct48 ?? '—'}%。`, `It uses the actual gaps between consecutive confirmed resets in the ledger and counts the share that landed within one or two days. Codex currently has ${codex.gaps} historical intervals: ${codex.pct24 ?? '—'}% landed within 24 hours and ${codex.pct48 ?? '—'}% within 48 hours.`)],
+      t('把不超过 24 小时的间隔数除以全部已结束的间隔数，得到第一列百分比。第二列把上限放宽到 48 小时，所以包括第一列的样本。当前仍在等待的时间不计入分母。', 'Divide the number of intervals lasting up to 24 hours by all completed intervals. The 48-hour column includes the 24-hour subset. Both exclude the ongoing wait.')],
     [t('这个概率准吗？能预测下一次重置吗？', 'Is it accurate enough to predict the next reset?'),
       t('不能当作预测。重置由官方公告决定，历史频率只说明过去的节奏；样本越少、规则越变，参考价值越有限。本页数字会在台账更新时自动重算。', 'Treat it as history, not a forecast. Resets are decided by official announcements; historical frequency only describes past rhythm, and its value shrinks with small samples or changing rules. Figures recompute whenever the ledger updates.')],
     [t('个人 5 小时限额也有这个概率吗？', 'Does my personal five-hour window have a probability too?'),
-      t('没有。个人窗口按账号自己的使用时间滚动（从第一次请求开始计时 5 小时），和这里统计的官方全局重置是两件不同的事。本站也不读取任何个人账号数据。', 'No. Your personal window rolls on your own usage (five hours from your first request), which is separate from the official global resets counted here. This site never reads personal account data.')],
+      t('没有。个人窗口按账号自己的使用时间滚动（从第一次请求开始计时 5 小时），与这里统计的公开公告分开计算。本站也不读取任何个人账号数据。', 'No. Your personal window rolls on your own usage (five hours from your first request), which is separate from the announcements counted here. This site never reads personal account data.')],
   ];
-  const body = `<p>${t('先把话说清楚：下面是历史频率——过去的实际间隔里，有多少在 1 天或 2 天内又发生了一次重置。它不是预测，也不承诺下一次重置的时刻。', 'First, the caveat: the figures below are historical frequencies — the share of actual past intervals that ended within one or two days. They are not a forecast and promise nothing about the next reset.')}</p>`
-    + `<h2>${t('三个追踪器的历史频率', 'Historical frequencies for all three trackers')}</h2>`
-    + `<table><thead><tr><th>${t('追踪对象', 'Tracker')}</th><th>${t('历史间隔样本', 'Interval samples')}</th><th>${t('平均间隔（天）', 'Average interval (days)')}</th><th>24h</th><th>48h</th></tr></thead><tbody>${rows}</tbody></table>`
-    + `<p>${t(`以 Codex 为例：${codex.gaps} 个历史间隔中，平均每 ${codex.avg ?? '—'} 天发生一次重置。想了解某一次具体重置的日期和原文，去对应语言的时间线或追踪器首页查看。`, `For Codex: resets averaged every ${codex.avg ?? '—'} days across ${codex.gaps} historical intervals. For the date and original text of any single reset, see the timeline or tracker homepage in your language.`)}</p>`
+  const body = `<h2>${t('三个追踪器的历史频率', 'Historical frequencies for all three trackers')}</h2>`
+    + `<div class="table-wrap" tabindex="0"><table><thead><tr><th>${t('追踪对象', 'Tracker')}</th><th>${t('间隔数', 'Intervals')}</th><th>${t('平均间隔（天）', 'Average (days)')}</th><th>≤ 24h</th><th>≤ 48h</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    + `<p>${t('Codex 按已确认的全局重置计算，AGY 和 Claude Code 按公告时间计算。Claude Code 还包含备用额度发放，三者不能直接比较。', 'Codex uses confirmed global resets. AGY and Claude Code use announcement times. Claude Code also includes banked grants, which limits comparisons.')} <a href="${prefix}/about">${t('统计方法', 'Counting rules')}</a> · <a href="${prefix}/timeline">${t('核对 Codex 记录', 'Check Codex records')}</a></p>`
     + faqBody(t('常见问题', 'Frequently asked questions'), faq);
   return {title, description, heading: title, body, graph: faqGraph(title, description, url, locale, faq)};
 }
@@ -220,9 +285,8 @@ function trackerGuideContent(kind, locale, url) {
   const isAgy = kind === 'agy';
   const entry = extraGuides.find(guideEntry => guideEntry.id === (isAgy ? 'guide/agy-gemini-reset' : 'guide/claude-code-reset'));
   const title = en ? entry.enTitle : entry.zhTitle;
-  const description = isAgy
-    ? t('Antigravity 团队公布的 Gemini 配额重置记录怎么看：数据来源、最近一次重置、平均间隔与公告原文如何对应。', 'How to read Antigravity Gemini quota reset records: data sources, the latest reset, average intervals and original announcements.')
-    : t('Claude Code 配额重置记录怎么看：备用额度计入统计、限额调整不算重置，以及类型、状态与原始公告如何对应。', 'How to read Claude Code quota reset records: banked grants count as resets, limit adjustments do not, and how types, statuses and original announcements line up.');
+  const data = getTracker(kind);
+  const latest = trackerSummary(data, locale);
   const prefix = en ? '/en' : '';
   const trackerRoute = prefix + (isAgy ? '/agy' : '/claude');
   const faq = isAgy ? [
@@ -240,13 +304,24 @@ function trackerGuideContent(kind, locale, url) {
     [t('Claude Code 个人剩余额度在哪里看？', 'Where can I see my personal Claude Code allowance?'),
       t('请在 Claude Code 自己的用量界面查看本账号的额度。本站只记录公开公告，不读取任何个人账号数据。', 'Check your own account’s usage view in Claude Code. This site records public announcements only and never reads personal account data.')],
   ];
-  const body = `<p>${esc(description)}</p>`
-    + `<h2>${isAgy ? t('先看最近一次，再看历史', 'Latest reset first, then history') : t('先分清三类事件', 'Separate three kinds of events')}</h2>`
-    + `<p>${isAgy
-      ? t(`追踪器首页先显示最近一次 Gemini 配额重置和平均间隔，下面是按日期划分的重置历史热图与全部公告列表，每条都附原帖。本页的数字来自站点台账：台账由公开接口同步、校验后保存，方法见<a href="${prefix}/about">关于页</a>。想找某次重置的日期，去<a href="${trackerRoute}">追踪器首页</a>的公告列表按日期查找。`, `The tracker homepage leads with the latest Gemini quota reset and average interval, followed by a date-based reset heatmap and the full announcement list with original-post links. Figures come from the site ledger, synced and validated from the public API — see the <a href="${prefix}/about">About page</a> for the method. To find a specific reset date, browse the announcements on the <a href="${trackerRoute}">tracker homepage</a>.`)
-      : t(`Claude 的公开事件分三类：已确认的配额重置（本站计数）、备用额度发放（同样计数，页面单列标签）、以及限额参数调整（不计入重置）。追踪器首页显示最近一次重置、平均间隔、日期热图和全部公告原文链接，统计口径见<a href="${prefix}/about">关于页</a>。本站与 Anthropic 无隶属关系，也不读取个人账号配额。`, `Claude’s public events fall into three kinds: confirmed quota resets (counted here), banked grants (also counted, labeled separately), and limit-parameter adjustments (not counted as resets). The tracker homepage shows the latest reset, average interval, a date heatmap and links to every announcement. See the <a href="${prefix}/about">About page</a> for the counting rules. This site is unaffiliated with Anthropic and never reads personal account quota.`)}</p>`
+  const {stats, latest_reset: last} = data;
+  const count = key => data.resets.filter(row => row.kind === key).length;
+  const description = isAgy
+    ? t(`Antigravity Gemini 的 ${stats.total} 条重置公告中，${count('weekly')} 条标记为每周配额，${count('rate_limit')} 条标记为速率限制，其余未注明具体类型。请核对原帖中列出的模型和套餐。`,
+      `Of ${stats.total} Antigravity Gemini announcements, ${count('weekly')} were tagged as weekly quota resets and ${count('rate_limit')} as rate limit resets. The rest have no specific type. Check each post for eligible models and plans.`)
+    : t(`Claude Code 共收录 ${count('reset')} 条配额重置、${count('banked')} 条备用额度发放。备用额度公告不代表个人配额已自动刷新。单纯的限额调整不计入统计。`,
+      `The Claude Code ledger counts ${count('reset')} quota resets and ${count('banked')} banked grants. A grant announcement alone does not show that your quota was refreshed. Limit changes alone are excluded.`);
+  const source = /^https?:\/\//i.test(last?.url) ? `<a href="${esc(last.url)}">${t('查看原帖', 'Original post')} @${esc(last.author)}</a> · ` : '';
+  const expiry = last?.usable_until ? t(`公告中的使用截止时间为北京时间 ${beijingTime(last.usable_until, locale)}。`, `The stated redemption deadline is ${beijingTime(last.usable_until, locale)} (UTC+8).`) : '';
+  const gaps = stats.avg_interval_days == null ? '' : t(`这 ${stats.total - 1} 个公告间隔平均为 ${stats.avg_interval_days} 天，中位数为 ${stats.median_interval_days} 天。`,
+    `Across ${stats.total - 1} announcement intervals, the mean was ${stats.avg_interval_days} days and the median was ${stats.median_interval_days} days.`);
+  const body = `<p>${esc(gaps)} <a href="${prefix}/about">${t('统计方法', 'Counting rules')}</a></p>`
+    + `<h2>${t('最近一条公告', 'Latest announcement')}</h2><p>${esc(latest)} ${esc(expiry)}</p>`
+    + `<p>${source}<a href="${trackerRoute}">${t('全部公告','All announcements')}</a></p>`
     + faqBody(t('常见问题', 'Frequently asked questions'), faq);
-  return {title, description, heading: title, body, graph: faqGraph(title, description, url, locale, faq)};
+  const graph = faqGraph(title, description, url, locale, faq);
+  if (source) graph[0].citation = last.url;
+  return {title, description, heading: title, body, graph};
 }
 
 function topicContent(id, locale, url) {
@@ -262,14 +337,18 @@ function topicContent(id, locale, url) {
   if (id.startsWith('guide/')) return guideContent(id.slice('guide/'.length), locale, url);
   // Timeline (id === timeline)
   const title = t('Codex 重置记录与日历 · 北京时间完整历史', 'Codex Usage Reset History · Full Timeline in Beijing Time');
-  const description = t('按北京时间倒序查看 OpenAI Codex 额度重置记录。每条记录列出台账时间、全局重置或备用额度类型、生效状态和台账中的来源。', 'Browse the full OpenAI Codex quota reset history in Beijing time, with announcement excerpts, event status and original sources for resets and banked grants.');
   const events = codexTimelinePayload().events.slice().reverse();
+  const months = archiveMonths(events);
+  const period = months.length ? `${months.at(-1).id} – ${months[0].id}` : t('完整历史', 'Full history');
+  const description = eventSummary(events, period, locale);
   const rows = events.map(event => eventRow(event, locale, t)).join('');
-  const monthLinks = archiveMonths()
-    .map(entry => `<a href="${en ? '/en' : ''}/archive/${entry.id}">${entry.id}</a>`).join(' · ');
+  const prefix = en ? '/en' : '';
+  const monthLinks = months.map(entry => `<a href="${prefix}/archive/${entry.id}">${entry.id} (${entry.events.length})</a>`).join(' · ');
   return {title, description, heading: title,
-    body: `<p>${t('时间均为北京时间（UTC+8）。已确认的重置优先展示生效或观测时间，其他事件使用台账记录时间。备用额度单独标记。', 'Dates use Beijing time (UTC+8). Confirmed resets use the effective or observed time when available. Other entries use their recorded time. Banked grants are labeled separately.')}</p><ol>${rows}</ol><p>${t('按月查看', 'Browse by month')}: ${monthLinks}</p>`,
+    body: `<h2>${t('按月查看记录', 'Browse records by month')}</h2><p>${monthLinks}</p>`
+      + `<p>${t('按北京时间（UTC+8）归档。全局重置优先按生效或观测时间排序，其他事件按记录时间排序。括号内为记录条数，首页会合并同一轮的重置。', 'All dates use Beijing time (UTC+8). Global resets use the effective or observed time when available. Other events use the recorded time. Monthly counts include every record. The tracker groups resets from the same wave.')} <a href="${prefix}/about">${t('统计方法', 'Counting rules')}</a> · <a href="/api/timeline">${t('下载完整记录', 'Download all records')} (JSON)</a></p>`
+      + `<h2>${t('重置与备用额度公告', 'Reset and banked grant announcements')}</h2><ol>${rows}</ol>`,
     graph: [{'@type': 'CollectionPage', name: title, url, description, inLanguage: locale},
-      {'@type': 'Dataset', name: title, url, description, inLanguage: locale, distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL('/api/timeline', url).href}}]};
+      {'@type': 'Dataset', name: title, url, description, inLanguage: locale, ...coverage(events), distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL('/api/timeline', url).href}}]};
 }
-module.exports = {topics, timeline, guide, guideSlugs, about, status, extraGuides, archiveId, archiveMonths, topicContent};
+module.exports = {copyDate, trackerSummary, topics, timeline, guide, guideSlugs, about, status, extraGuides, archiveId, archiveMonths, topicContent};

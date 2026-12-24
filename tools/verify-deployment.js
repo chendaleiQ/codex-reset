@@ -159,7 +159,7 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
   if (topicPages.length) {
     for (const prefix of ['', '/en']) {
       for (const topic of [...topicPages, ...archivePages]) await getPage(prefix + topic, 'codex');
-      for (const [old, target] of [['/archive', '/timeline'], ['/guide/does-not-exist', '/guide/codex-5-hour-limit']]) {
+      for (const [old, target] of [['/archive', '/timeline'], ['/guide/', '/guide/codex-reset'], ['/guide/does-not-exist', '/guide/codex-5-hour-limit']]) {
         assert.equal((await get(prefix + old, {}, 301)).headers.get('location'), prefix + target);
       }
     }

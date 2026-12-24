@@ -172,7 +172,8 @@ const server = http.createServer(async (req, res) => {
     const slug = clean.replace(/^\/(?:en\/)?/, '');
     const prefix = english ? '/en/' : '/';
     if (slug === 'archive') redirect = prefix + timeline;
-    else if ((slug === 'guide' || slug.startsWith('guide/')) && !topics.includes(slug)) redirect = prefix + guide;
+    else if (slug === 'guide') redirect = prefix + 'guide/codex-reset';
+    else if (slug.startsWith('guide/') && !topics.includes(slug)) redirect = prefix + guide;
     else if (['/index.html', '/codex'].includes(clean)) redirect = '/';
     else if (['/en', '/en/codex'].includes(clean) && pathname !== '/en/') redirect = '/en/';
     else if (/^\/(en\/)?(rhythm|vigil|plan)$/.test(clean)) {

@@ -109,6 +109,8 @@ async function checkHttp(base, stateDir) {
   }
   for (const [from, to] of [
     ['/en?utm_source=wechat&unknown=PRIVATE', '/en/?utm_source=wechat'],
+    ['/guide/', '/guide/codex-reset'],
+    ['/en/guide/?utm_source=github', '/en/guide/codex-reset?utm_source=github'],
     ['/codex?utm_source=chatgpt.com', '/?utm_source=chatgpt.com'],
     ['/agy/?UTM_SOURCE=XHS', '/agy?utm_source=xhs'],
     ['/claude/?utm_source=qq&gclid=PRIVATE', '/claude?utm_medium=paid'],

@@ -376,7 +376,8 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
           const original = read(filename);
           writeJson(filename, {...original, content_modified_at:'2031-02-13T01:00:00Z'});
           const updatedMap = await map();
-          checkModified(updatedMap, '2031-02-13', ['/' + id]);
+          const guide = id === 'agy' ? '/guide/agy-gemini-reset' : '/guide/claude-code-reset';
+          checkModified(updatedMap, '2031-02-13', ['/' + id, guide]);
           writeJson(filename, original);
         }
         const output = fs.mkdtempSync(path.join(tmp, 'sitemaps-'));

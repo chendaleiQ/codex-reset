@@ -36,7 +36,7 @@
      "h2": "四、怎么查自己下一次重置是什么时候",
      "paragraphs": [
       "最准确的位置是你的账号本身：桌面端或网页版的「设置 → 用量」，或者 CLI 里的 /usage，会给出当前窗口的剩余比例与到期时间。",
-      "本站提供的是另一层信息：全局重置的历史与概率、以及「现在离上一次全局重置过了多久」。把账号里的到期时间和这里的全局记录放在一起看，就能分辨「是我自己的窗口到期」还是「今天全站真的重置了」。"
+      "本站首页显示最近一次已确认的全局重置。时间线保留了原始公告、观测时间和备用额度记录，可与账号显示的到期时间对照。"
      ]
     }
    ],
@@ -105,7 +105,7 @@
      "h2": "4. Finding your own next reset",
      "paragraphs": [
       "Your account is the authority: Settings → Usage on desktop or web, or /usage in the CLI, shows the remaining allowance and when the current window ends.",
-      "This site adds the other half: the history and probability of global resets, and how long it has been since the last one. Read together, you can tell “my window simply expired” from “everyone really did get a reset today”."
+      "The tracker shows the last confirmed global reset. Compare your account’s expiry time with announcements, observation times and banked grants in the timeline."
      ]
     }
    ],
@@ -178,8 +178,8 @@
     {
      "h2": "限额和「重置」的关系",
      "paragraphs": [
-      "日常的 5 小时窗口到期属于正常刷新，不是新闻。真正值得关注的是 OpenAI 主动发起的全局重置：它会把所有人的额度直接拉满，并且通常意味着之后几天的额度会更宽裕。",
-      "本站的概览页会同时给出「最近一次已确认全局重置」和「未来 24 / 48 小时重置概率」，时间线页则保留每一次记录，方便你判断这次「重置」是不是真的。"
+      "自己的 5 小时窗口到期时，先核对每周额度。如果你看到全局重置的消息，还要查看公告覆盖的套餐和生效状态。",
+      "本站首页显示最近一次已确认的全局重置。历史频率页统计过去有多少次重置间隔不超过 24 或 48 小时，不能据此推算个人窗口的到期时间。"
      ]
     }
    ],
@@ -250,8 +250,8 @@
     {
      "h2": "How the limit relates to a “reset”",
      "paragraphs": [
-      "Your 5-hour window expiring is routine, not news. What is worth tracking is a global reset initiated by OpenAI: it tops everyone up at once and usually means roomier limits for the following days.",
-      "The overview page shows the last verified global reset and the 24h/48h probability of the next, while the timeline keeps every record so you can check whether a “reset” really happened."
+      "When your five-hour window expires, also check your weekly allowance. For a global reset, check which plans the announcement covers and whether the reset has been confirmed.",
+      "The tracker shows the latest confirmed global reset. The history page counts past intervals of up to 24 or 48 hours. Those figures cannot tell you when your own window expires."
      ]
     }
    ],
@@ -290,7 +290,7 @@
    "title": "Codex 备用额度（banked reset）怎么用？会不会过期",
    "description": "Codex 备用额度是什么、在哪里使用、用掉一次会重置哪些限制、会不会过期，以及它和 OpenAI 全员重置、和 5 小时窗口自动刷新的区别。",
    "h1": "Codex 备用额度（banked reset）怎么用",
-   "lead": "备用额度是账号里存着的一次性重置。它不会自动生效，也不会自动过期作废——但需要你自己去用。",
+   "lead": "备用额度需要手动使用，也可能过期。先在账号用量页核对可用次数和截止时间，再决定何时使用。",
    "sections": [
     {
      "h2": "备用额度是什么",
@@ -360,7 +360,7 @@
    "title": "Codex Banked Resets: How to Redeem One and Whether They Expire",
    "description": "What a banked Codex reset is, where to redeem it, which limits it renews, whether it expires, and how it differs from a global reset and from the rolling 5-hour window.",
    "h1": "Codex banked resets, explained",
-   "lead": "A banked reset is a one-off reset stored in your account. It never applies by itself, and it does not vanish overnight — but you do have to redeem it.",
+   "lead": "A banked reset requires manual redemption and can expire. Check your account for available grants and their deadlines before deciding when to redeem one.",
    "sections": [
     {
      "h2": "What a banked reset is",
@@ -452,7 +452,7 @@
      "paragraphs": [
       "等窗口：最稳、零成本，代价是时间。把不着急的活挪到窗口刷新之后，通常比反复重试划算。",
       "用备用额度：账号里有可用重置时，可以在「设置 → 用量」里手动使用，或者在 CLI 里输入 /usage 选择 Redeem reset。一次完整重置会同时刷新 5 小时窗口和每周额度。",
-      "等全局重置：OpenAI 会不定期对所有人统一重置。本站首页给出最近一次已确认重置和未来 24 / 48 小时的概率，概率是公开信号与历史节奏的推算，不是承诺。"
+      "如果看到全局重置消息，可以在本站时间线核对公告和确认状态。历史间隔不能告诉你下次何时重置，安排任务时请按账号显示的恢复时间来计划。"
      ]
     },
     {
@@ -525,7 +525,7 @@
      "paragraphs": [
       "Wait for the window. Free and reliable; the only cost is time. Moving non-urgent work past the refresh usually beats retrying.",
       "Redeem a banked reset. If your account has one, open Settings → Usage and use the available reset, or run /usage in the CLI and choose Redeem reset. A full reset renews both the 5-hour window and the weekly allowance.",
-      "Watch for a global reset. OpenAI resets everyone from time to time; the overview page shows the last verified reset and the 24h/48h probability — an estimate from public signals and history, not a promise."
+      "Check global reset announcements and their confirmation status on the timeline. Past intervals cannot tell you when the next reset will happen. Plan around the recovery time shown in your account."
      ]
     },
     {
@@ -580,21 +580,21 @@
    "title": "怎么第一时间知道 Codex 重置了？三种提醒方式对比",
    "description": "Codex 重置没有固定时间，靠隔一会儿刷一次 X 很容易错过。对比三种提醒方式：本站浏览器通知、关注 Tibo 的 X 账号、第三方转发机器人，以及各自适合谁。",
    "h1": "怎么第一时间知道 Codex 重置了？",
-   "lead": "全局重置往往在很短时间内被用掉。与其隔一会儿刷一次，不如让提醒来找你。",
+   "lead": "能让页面保持可见时，可以用本站的浏览器通知。离开电脑后，可改看 X 原帖或团队的转发提醒。",
    "sections": [
     {
      "h2": "一、为什么值得专门设一个提醒",
      "paragraphs": [
-      "重置公告出现和额度真正生效之间通常只有很短的时间差，而额度是先到先得的体验：早半小时知道，就多半小时的窗口。",
+      "如果想知道本站何时收录了新的全局重置，可以开启浏览器通知。个人窗口到期不会触发通知。",
       "重置又没有固定时间表——可能来自故障补偿、产品发布或活动，历史上从连续几天到两周以上一次都出现过。靠猜不如靠通知。"
      ]
     },
     {
      "h2": "二、本站的浏览器通知",
      "paragraphs": [
-      "打开本站，点页头右上角的铃铛按钮，浏览器询问通知权限时选择允许，按钮状态变成「已开启」即可。之后检测到新的重置公告会弹出通知。",
-      "限制要说清楚：本站只读公开数据，没有服务端推送，通知由页面自己的轮询触发。所以需要这个页面在浏览器里保持打开（可以放在后台标签页）；关掉浏览器或设备休眠时不会响。",
-      "适合：工作时本来就开着这个页面的人。免费、不用注册、不收集账号信息。"
+      "在 Codex 首页点「浏览器通知」，按浏览器提示允许通知。页面可见时每分钟检查一次，发现最新一条重置记录发生变化时尝试提醒。",
+      "页面隐藏时会跳过检查。切换到其他标签页、关闭页面或让设备休眠，都可能错过即时提醒。",
+      "适合工作时让追踪器保持可见的人，无需注册。"
      ]
     },
     {
@@ -622,11 +622,11 @@
    "faq": [
     {
      "q": "本站的通知需要注册账号吗？",
-     "a": "不需要，也不会上传任何账号信息。通知只在你的浏览器本地授权和存储。"
+     "a": "不需要。通知权限和开关保存在浏览器中。"
     },
     {
      "q": "关掉网页还会收到提醒吗？",
-     "a": "不会。通知依赖页面自身的轮询，页面关掉或设备休眠时不会响。这是纯静态数据站点的固有限制，我们没有隐瞒这一点。"
+     "a": "不会。提醒依赖可见页面的轮询，关闭页面后不会继续检查。"
     },
     {
      "q": "重置一般什么时候发生？",
@@ -648,21 +648,21 @@
    "title": "How to Get Notified When Codex Resets (Three Options Compared)",
    "description": "Codex resets have no schedule, so refreshing X every few minutes loses. Compare browser notifications from this site, following Tibo on X, and third-party relay bots — and who each one suits.",
    "h1": "How to get notified when Codex resets",
-   "lead": "A global reset gets used up fast. Instead of refreshing, let the alert come to you.",
+   "lead": "Use browser alerts while the tracker is visible. Away from your desk, follow the original posts on X or use a team relay.",
    "sections": [
     {
      "h2": "1. Why an alert is worth setting up",
      "paragraphs": [
-      "The gap between an announcement and the reset landing is short, and the quota experience is first come, first served: knowing half an hour earlier is half an hour more window.",
+      "Browser notifications flag new global resets in this tracker. Expiry of your personal usage window does not trigger an alert.",
       "There is no schedule either — resets have come from incident compensation, launches and events, with gaps ranging from consecutive days to a fortnight or more. Guessing is worse than being told."
      ]
     },
     {
      "h2": "2. Browser notifications from this site",
      "paragraphs": [
-      "Open the site and press the bell in the top-right of the header, then allow notifications when the browser asks; the button switches to “on” and new announcements raise a notification.",
-      "The limitation, stated plainly: this site only reads public data and has no server-side push, so alerts fire from the page’s own polling. Keep the page open in a background tab — nothing fires if the browser is closed or the device is asleep.",
-      "Best for: people who keep the page open while working. Free, no account, no personal data collected."
+      "Select Browser alerts on the Codex tracker and allow notifications in your browser. While visible, the page checks once a minute and tries to notify you if the latest reset ID changes.",
+      "The page skips checks while hidden. Switching tabs, closing the page or putting the device to sleep can delay or prevent alerts.",
+      "This works best if you can keep the tracker visible while working. No sign-up is required."
      ]
     },
     {
@@ -690,11 +690,11 @@
    "faq": [
     {
      "q": "Do I need an account for the notifications?",
-     "a": "No. Nothing is uploaded; the permission and the preference live in your browser only."
+     "a": "No. Notification permissions and your alert preference stay in your browser."
     },
     {
      "q": "Will I get alerts with the page closed?",
-     "a": "No. Alerts depend on the page polling, so closing the browser or sleeping the device stops them. That is a hard limit of a static-data site, and the interface says so."
+     "a": "No. Notifications depend on polling in a visible page. Closing it stops the checks."
     },
     {
      "q": "When do resets usually happen?",
@@ -1224,8 +1224,8 @@
     {
      "h2": "二、再看有没有真的落地",
      "paragraphs": [
-      "判断标准不是「有人宣布」，而是**你自己的 /usage 有没有回到上限**。全局重置在记录侧和账号侧之间有延迟，也可能分批推送。",
-      "本站的做法是把状态拆成三段：已宣布、待确认（有信号但未见落地证据）、已确认（有可核对的落地记录）。只有已确认才计入重置次数。"
+      "请先看自己账号中的剩余额度和恢复时间。即使台账已记录一次全局重置，你的账号是否在适用范围内仍要核对原帖。",
+      "时间线把全局重置分为「已公告，待确认」和「已确认」。同一条记录会分别标出公告时间和已知的生效或观测时间，首页只统计已确认的全局重置。"
      ]
     },
     {
@@ -1253,7 +1253,7 @@
     },
     {
      "q": "这里为什么要分「已确认」和「待确认」？",
-     "a": "因为记录的价值就在于能区分「宣布了」和「真的到账」，混在一起就会给出错误的概率。"
+     "a": "预告说明计划，确认记录说明台账已有生效或观测依据。个人账号的实际变化要在用量页核对。"
     }
    ],
    "related": [
@@ -1283,8 +1283,8 @@
     {
      "h2": "2. Then check whether it actually landed",
      "paragraphs": [
-      "The test is not the announcement but whether your own /usage is back at full. There is lag between the record side and the account side, and rollouts can be staged.",
-      "This site splits the state into three: announced, pending (a signal but no landed evidence), and verified (a checkable landing record). Only verified entries count toward the reset count."
+      "Check the remaining quota and recovery time in your own account. Even if the ledger confirms a global reset, check the original post to see whether it covers your plan.",
+      "The timeline marks global resets as pending or confirmed. When available, it distinguishes the announcement time from the effective or observed time. The tracker counts only confirmed global resets."
      ]
     },
     {
@@ -1312,7 +1312,7 @@
     },
     {
      "q": "Why split verified from pending?",
-     "a": "Because the value of a record is telling 'announced' apart from 'landed'. Blending them produces wrong probabilities."
+     "a": "An announcement can describe a plan. Confirmation records the available evidence of a reset. Check your usage page for the effect on your own account."
     }
    ],
    "related": [
