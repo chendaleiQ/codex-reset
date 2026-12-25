@@ -1,11 +1,59 @@
 {
  "schema": 1,
- "updated_at": "2026-12-24T18:53:56.293Z",
+ "updated_at": "2026-12-25T06:21:27.502Z",
  "source_url": "https://agyresets.com/",
- "content_modified_at": "2026-12-24T18:53:56.293Z",
+ "content_modified_at": "2026-12-25T06:21:27.502Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
+  {
+   "id": "2136233307503525904",
+   "announced_at": "2026-12-24T22:51:24.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "unspecified"
+   ],
+   "trigger": "celebration",
+   "limit_change": null,
+   "note": null,
+   "text": "Santa is in town with gifts, resetting Gemini quota on Antigravity🎅\n\nWe’ve changed the reset system so your weekly refresh time is unchanged. So if your quota was supposed to reset in a couple days, it still will. \n\nResets should only be positive 🙂\n\nHappy holidays everyone ❤️",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2136233307503525904"
+   },
+   "sources": [
+    {
+     "id": "2136233307503525904",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2136233307503525904",
+     "posted_at": "2026-12-24T22:51:24Z",
+     "role": "primary"
+    },
+    {
+     "id": "2136234006907883978",
+     "author": "antigravity",
+     "url": "https://x.com/antigravity/status/2136234006907883978",
+     "posted_at": "2026-12-24T22:54:11Z",
+     "role": "echo"
+    },
+    {
+     "id": "2136234105159422372",
+     "author": "_anshulr",
+     "url": "https://x.com/_anshulr/status/2136234105159422372",
+     "posted_at": "2026-12-24T22:54:34Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "Santa is in town with gifts, resetting Gemini quota on Antigravity🎅\n\nWe’ve changed the reset system so your weekly refresh time is unchanged. So if your quota was supposed to reset in a couple days, it still will. \n\nResets should only be positive 🙂\n\nHappy holidays everyone ❤️",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
   {
    "id": "2129336314948681895",
    "announced_at": "2026-12-05T22:05:13.000Z",
