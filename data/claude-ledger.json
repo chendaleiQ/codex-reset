@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-25T06:21:21.594Z",
+ "updated_at": "2026-12-25T18:47:25.334Z",
  "source_url": "https://claude-resets.com/api/resets",
- "content_modified_at": "2026-12-22T19:26:45.139Z",
+ "content_modified_at": "2026-12-25T18:47:25.334Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -63,7 +63,7 @@
   {
    "id": "2120275296637321476",
    "announced_at": "2026-11-10T21:59:58.000Z",
-   "text": "One free full reset for all Pro, Max, Ultra and Team users, across all models and limits, usable until December 10 at 2:00 PM PT. Anthropic offered it to make up for recent issues that used more limits than intended, including Fable resets that did little for users who had already hit their weekly limits across all models.",
+   "text": "One free full reset for all Pro, Max, Ultra and Team users, across all models and limits, usable until December 10 at 2:00 PM PT. Anthropic offered it to make up for recently fixed issues that used more limits than intended, and because the Fable resets did little for users who had already hit their weekly limits across all models.",
    "source": {
     "author": "ClaudeDevs",
     "url": "https://x.com/ClaudeDevs/status/2120275296637321476"
@@ -74,14 +74,14 @@
    "kind": "banked",
    "usable_until": "2026-12-10T22:00:00Z",
    "sources": [],
-   "text_zh": "所有 Pro、Max、Ultra 和 Team 用户可免费获得一次完整重置，适用于所有模型和限额，可使用至 12 月 10 日下午 2:00 PT。Anthropic 提供此重置是为了补偿近期导致使用量超过预期限额的问题，包括对已在所有模型上达到每周限额的用户帮助不大的 Fable 重置。",
+   "text_zh": "一个免费的完整重置供所有 Pro、Max、Ultra 和 Team 用户使用，适用于所有型号和限制，有效期至 2026 年 12 月 10 日下午 2 点（PST）。Anthropic 为此提供此举是为了弥补最近修复的问题导致实际使用的限制超过了预期，以及 Fable 重置对已达到所有型号周限的用户帮助不大。",
    "text_en": null,
    "note_zh": null,
    "note_en": null,
    "mentioned_times": [
     {
      "raw": "until December 10 at 2:00 PM PT",
-     "label_zh": "12 月 10 日下午 2:00 PT",
+     "label_zh": "12 月 10 日下午 2 点（PST）",
      "label_en": "December 10 at 2:00 PM PT",
      "iso": "2026-12-10T22:00:00.000Z",
      "end_iso": null,
@@ -137,7 +137,7 @@
   {
    "id": "2102438800836489554",
    "announced_at": "2026-09-22T16:44:06.000Z",
-   "text": "Launched Opus 5.5 with 20% higher 5-hour session limits, and gave Pro, Max and Team users a banked reset to apply any time until October 22.",
+   "text": "Launched Opus 5.5 with 20% higher 5-hour session limits, and gave Pro, Max and Team users a banked reset to apply any time until October 22 at 9am PT.",
    "source": {
     "author": "ClaudeDevs",
     "url": "https://x.com/ClaudeDevs/status/2102438800836489554"
@@ -146,20 +146,20 @@
     "Pro, Max + Team"
    ],
    "kind": "banked",
-   "usable_until": "2026-10-22T23:59:59Z",
+   "usable_until": "2026-10-22T16:00:00Z",
    "sources": [],
-   "text_zh": "推出 Opus 5.5，5 小时会话限额提高 20%，并向 Pro、Max 和 Team 用户发放可随时使用至 10 月 22 日的备用重置。",
+   "text_zh": "推出 Opus 5.5，5 小时会话限制提高 20%，并为 Pro、Max 和 Team 用户提供备用重置，可在 2026 年 10 月 22 日上午 9 点（PDT）前随时使用。",
    "text_en": null,
    "note_zh": null,
    "note_en": null,
    "mentioned_times": [
     {
-     "raw": "until October 22",
-     "label_zh": "10 月 22 日",
-     "label_en": "October 22",
-     "iso": "2026-10-22T07:00:00.000Z",
+     "raw": "until October 22 at 9am PT",
+     "label_zh": "10 月 22 日上午 9 点（PDT）",
+     "label_en": "October 22 at 9am PT",
+     "iso": "2026-10-22T16:00:00.000Z",
      "end_iso": null,
-     "precision": "day",
+     "precision": "hour",
      "field": "text",
      "span_zh": null,
      "span_en": null
