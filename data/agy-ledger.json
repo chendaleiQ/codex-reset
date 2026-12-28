@@ -1,11 +1,52 @@
 {
  "schema": 1,
- "updated_at": "2026-12-27T18:07:10.718Z",
+ "updated_at": "2026-12-28T22:38:14.459Z",
  "source_url": "https://agyresets.com/",
- "content_modified_at": "2026-12-25T06:21:27.502Z",
+ "content_modified_at": "2026-12-28T22:38:14.459Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
+  {
+   "id": "2137657618319728735",
+   "announced_at": "2026-12-28T21:11:06.000Z",
+   "kind": "unspecified",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "all"
+   ],
+   "trigger": "celebration",
+   "limit_change": null,
+   "note": null,
+   "text": "Resetting Gemini quota again for all Antigravity users without changing weekly refresh time!\n\nWant to give you all one final push with Neon and Helium for the end of the year!\n\nOnce again, very thankful to all our users for building with us and trusting us 🙂",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2137657618319728735"
+   },
+   "sources": [
+    {
+     "id": "2137657618319728735",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2137657618319728735",
+     "posted_at": "2026-12-28T21:11:06Z",
+     "role": "primary"
+    },
+    {
+     "id": "2137659122913022246",
+     "author": "_anshulr",
+     "url": "https://x.com/_anshulr/status/2137659122913022246",
+     "posted_at": "2026-12-28T21:17:05Z",
+     "role": "echo"
+    }
+   ],
+   "text_zh": "再次为所有 Antigravity 用户重置 Gemini 配额，且不更改每周刷新时间！\n\n想在年底前为大家带来 Neon 和 Helium 的最后一次推动！\n\n再次感谢所有用户与我们一起构建并信任我们 🙂",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
   {
    "id": "2136233307503525904",
    "announced_at": "2026-12-24T22:51:24.000Z",
