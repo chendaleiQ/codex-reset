@@ -149,12 +149,14 @@ function checkTranslationFixtures(dir, origin) {
   const { renderDocument, renderTopic, sitemapXml } = require(path.join(dir, 'seo/render'));
   const archive = renderTopic({origin, page:'archive/2026-01', locale:'en'});
   assert.match(archive, /January 2026 .*confirmed global resets: 1, banked grants: 0, pending global resets: 1/);
+  assert.ok(archive.includes('Jan 1, 2026, 2:00 AM</time> (UTC+8) · 2025-12-31 18:00 UTC'));
+  assert.ok(archive.includes('id="event-r"') && archive.includes('href="/en/timeline#latest"'));
   const map = sitemapXml(origin, {agy:'2031-02-13', claude:'2031-02-15'});
   for (const [slug, day] of [['agy-gemini-reset','2031-02-13'], ['claude-code-reset','2031-02-15'],
     ['codex-reset-probability','2031-02-15'], ['codex-5-hour-limit','2026-12-29'], ['codex-http-429','2026-12-29']]) {
     for (const prefix of ['', '/en']) assert.ok(map.includes(`<loc>${origin}${prefix}/guide/${slug}</loc><lastmod>${day}</lastmod>`));
   }
-  assert.ok(map.includes(`<loc>${origin}/archive/2026-01</loc><lastmod>2026-12-24</lastmod>`));
+  assert.ok(map.includes(`<loc>${origin}/archive/2026-01</loc><lastmod>2026-12-29</lastmod>`));
   const timeline = renderTopic({origin, page:'timeline', locale:'en'});
   const summary = timeline.split('id="latest"')[1].split('</table>')[0];
   assert.match(summary, /href="#event-r">Confirmed global reset/);
@@ -448,6 +450,7 @@ async function checkSeo(base, stateDir) {
 
     const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
     assert.ok(title?.trim() && !titles.has(title), 'unique title for ' + route);
+    if (tracker === 'codex') assert.ok(title.includes(en ? 'Codex Reset Tracker' : 'Codex 额度重置追踪'));
     titles.add(title);
     const metaTags = tags(head, 'meta');
     checkTheme(metaTags, agy, claude);
@@ -599,6 +602,12 @@ async function checkSeo(base, stateDir) {
         return `${y}-${m}` === month;
       });
       assert.ok(monthEvents.length > 0, slug + ' has events');
+      assert.ok(html.includes(`href="${prefix}/timeline#latest"`));
+      for (const event of monthEvents) {
+        assert.ok(html.includes(`id="event-${esc(event.id)}"`));
+        const utc = new Date(event.at).toISOString().slice(0,16).replace('T', ' ');
+        assert.ok(html.includes(`datetime="${event.at}"`) && html.includes(utc + ' UTC'));
+      }
       const confirmed = monthEvents.filter(row => row.kind === 'reset' && row.state === 'confirmed').length;
       const grants = monthEvents.filter(row => row.kind === 'banked').length;
       assert.ok(meta.description.includes(prefix ? `confirmed global resets: ${confirmed}, banked grants: ${grants}`

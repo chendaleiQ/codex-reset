@@ -224,7 +224,7 @@ function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) 
   const name = trackersMeta[tracker].name;
   const title = claude ? t('Claude Code 配额何时重置？最新公告与备用额度', 'Claude Code Usage Reset: Last Reset, History and Banked Grants') : agy
     ? t('Antigravity Gemini 配额何时重置？最新公告与历史', 'Antigravity Gemini Usage Reset: Last Reset and History')
-    : t('OpenAI Codex 上次何时重置？全局额度重置记录', 'OpenAI Codex Usage Reset: Last Reset and History');
+    : t('OpenAI Codex 额度重置追踪｜最近一次全局重置时间与历史记录', 'OpenAI Codex Reset Tracker | Latest Global Reset and History');
   const description = trackerSummary(data, locale);
   const time = timeFormatter(locale, now), {latest_reset: last, stats} = data;
   const label = !last ? t('等待首条记录','Awaiting first record') : claude && last.kind === 'banked'

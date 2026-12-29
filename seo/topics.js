@@ -9,7 +9,7 @@ const about = 'about';
 const status = 'status';
 const editorialDate = '2026-12-24';
 // Editorial revisions stay independent of the collector's heartbeat.
-const revised = new Set(['codex', timeline, about, 'guide/codex-reset-probability',
+const revised = new Set(['codex', timeline, about, 'archive', 'guide/codex-reset-probability',
   ...Object.keys(guides).map(slug => 'guide/' + slug)]);
 // Related tools for guides on public announcements.
 const guideLinks = {
@@ -62,12 +62,13 @@ function archiveMonths(events = codexTimelinePayload().events) {
     byMonth.get(month).push(event);
   }
   const day = at => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(at));
+  const revision = copyDate('archive');
   return [...byMonth.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([id, events]) => {
       const ordered = events.slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
       const last = day(ordered[0].at);
-      return {id, events: ordered, lastmod: last > editorialDate ? last : editorialDate};
+      return {id, events: ordered, lastmod: last > revision ? last : revision};
     });
 }
 const archiveId = slug => /^archive\/(\d{4}-\d{2})$/.test(slug) ? slug.slice('archive/'.length) : null;
@@ -76,7 +77,10 @@ function timeBasis(event, t) {
   return confirmedReset(event) && event.effective_at ? t('生效', 'Effective')
     : confirmedReset(event) && event.observed_at ? t('观测', 'Observed') : t('记录', 'Recorded');
 }
-function eventRow(event, locale, t, linkable = false) {
+function utcMinute(at) {
+  return new Date(at).toISOString().slice(0,16).replace('T', ' ');
+}
+function eventRow(event, locale, t) {
   const basis = timeBasis(event, t);
   const kind = event.kind === 'banked' ? t('备用额度', 'Banked grant') : t('全局重置', 'Global reset');
   const state = event.state === 'confirmed' ? t('已确认', 'Confirmed') : t('已公告，待确认', 'Announced, pending confirmation');
@@ -84,9 +88,8 @@ function eventRow(event, locale, t, linkable = false) {
   const sourceUrl = event.quote_source_url || event.source_url;
   const source = /^https?:\/\//i.test(sourceUrl) ? ' · <a href="' + esc(sourceUrl) + '">' + t('来源', 'Source') + '</a>' : '';
   const posted = event.announced_at && Date.parse(event.at) !== Date.parse(event.announced_at)
-    ? ` · ${t('公告', 'Announced')} ${esc(beijingTime(event.announced_at, locale))}` : '';
-  const anchor = linkable ? ` id="event-${esc(event.id)}"` : '';
-  return `<li${anchor}><strong>${kind} · ${state}</strong><br>${basis} <time datetime="${esc(event.at)}">${esc(beijingTime(event.at, locale))}</time>${posted}<p>${esc(quote)}${source}</p></li>`;
+    ? ` · ${t('公告', 'Announced')} ${esc(beijingTime(event.announced_at, locale))} (UTC+8)` : '';
+  return `<li id="event-${esc(event.id)}"><strong>${kind} · ${state}</strong><br>${basis} <time datetime="${esc(event.at)}">${esc(beijingTime(event.at, locale))}</time> (UTC+8) · ${utcMinute(event.at)} UTC${posted}<p>${esc(quote)}${source}</p></li>`;
 }
 
 // Use the same ledger snapshot as the rows below. A grant may be newer than
@@ -98,7 +101,7 @@ function latestEvents(events, locale, t) {
     [t('待确认的重置公告', 'Pending reset announcement'), events.find(e => e.kind === 'reset' && !confirmedReset(e))],
   ];
   const rows = latest.filter(([, e]) => e).map(([label, event]) => {
-    const utc = new Date(event.at).toISOString().slice(0,16).replace('T', ' ');
+    const utc = utcMinute(event.at);
     const ref = '#event-' + encodeURIComponent(event.id);
     return `<tr><td><a href="${esc(ref)}">${label}</a></td><td>${timeBasis(event,t)}</td><td>${esc(beijingTime(event.at,locale))}</td><td>${utc}</td></tr>`;
   });
@@ -131,7 +134,7 @@ function archiveContent(month, locale, url) {
   const [year, mm] = month.split('-');
   const period = t(`${year}年${+mm}月`, new Intl.DateTimeFormat('en', {timeZone: 'Asia/Shanghai', month: 'long', year: 'numeric'})
     .format(new Date(Date.UTC(+year, +mm - 1, 1))));
-  const title = t(`${period} Codex 重置记录`, `Codex resets in ${period}`);
+  const title = t(`${period} Codex 额度重置记录｜北京时间与 UTC 对照`, `Codex Reset History for ${period} | UTC and Beijing Time`);
   const description = eventSummary(entry.events, period, locale);
   const prefix = en ? '/en' : '';
   const rows = entry.events.map(event => eventRow(event, locale, t)).join('');
@@ -143,7 +146,7 @@ function archiveContent(month, locale, url) {
     ? t(`本月首条确认记录在 ${dates.at(-1)}，末条在 ${dates[0]}。`, `The first confirmed global reset in this month’s records was at ${dates.at(-1)} and the last at ${dates[0]}.`)
     : dates.length ? t(`本月唯一一条已确认的全局重置记录在 ${dates[0]}。`, `The only confirmed global reset on file for this month was at ${dates[0]}.`)
       : t('本月台账未收录已确认的全局重置。备用额度需单独核对适用账号。', 'No confirmed global reset is on file for this month. Check each banked grant for eligibility.');
-  const body = `<p>${esc(range)}</p><p><a href="${prefix}/timeline">${t('完整时间线', 'Full timeline')}</a> · <a href="${prefix}/guide/${resets.length ? 'codex-reset-announcement' : 'codex-banked-reset'}">${resets.length ? t('公告与生效的区别', 'Announcement vs. effective time') : t('如何使用备用额度', 'Redeeming banked resets')}</a></p>`
+  const body = `<p>${esc(range)}</p><p><a href="${prefix}/timeline#latest">${t('查看最近一次全局重置和备用额度发放', 'Check the latest global reset and banked grant')}</a> · <a href="${prefix}/timeline">${t('完整时间线', 'Full timeline')}</a> · <a href="${prefix}/guide/${resets.length ? 'codex-reset-announcement' : 'codex-banked-reset'}">${resets.length ? t('公告与生效的区别', 'Announcement vs. effective time') : t('如何使用备用额度', 'Redeeming banked resets')}</a></p>`
     + `<h2>${t('按北京时间倒序排列', 'Newest first, Beijing time')}</h2><ol>${rows}</ol>`
     + (nav ? `<p>${t('其他月份', 'Other months')} · ${nav}</p>` : '');
   return {title, description, heading: title, body,
@@ -372,7 +375,7 @@ function topicContent(id, locale, url) {
   const months = archiveMonths(events);
   const period = months.length ? `${months.at(-1).id} – ${months[0].id}` : t('完整历史', 'Full history');
   const description = eventSummary(events, period, locale);
-  const rows = events.map(event => eventRow(event, locale, t, true)).join('');
+  const rows = events.map(event => eventRow(event, locale, t)).join('');
   const prefix = en ? '/en' : '';
   const monthLinks = months.map(entry => `<a href="${prefix}/archive/${entry.id}">${entry.id} (${entry.events.length})</a>`).join(' · ');
   return {title, description, heading: title,
