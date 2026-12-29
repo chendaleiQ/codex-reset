@@ -206,12 +206,19 @@ function checkTranslationFixtures(dir, origin) {
   const same = {...observed, id:'same', announced_at:at, observed_at:start};
   const bank = {...observed, id:'grant', kind:'banked', at:end, quote_source_url:url+'2'};
   const preview = {...observed, id:'pending', state:'preview', at:winter, source_url:'javascript:alert(1)'};
+  const zones = locale => renderTopic({origin, page:'time-zones', locale});
   const fixtureTopic = locale => renderTopic({origin, page:'timeline', locale});
   const fixtureHome = locale => renderDocument({origin, tracker:'codex', locale});
   write('ledger.json', {events:[preview, bank, observed, same], updated_at:winter});
   const observedTimeline = fixtureTopic('en');
   for (const [locale, prefix] of [['zh-CN',''], ['en','/en']]) {
     const html = fixtureTopic(locale);
+    assert.ok(html.includes(`href="${prefix}/time-zones"`));
+    const comparison = zones(locale);
+    assert.ok(comparison.includes(`href="${prefix}/timeline#event-obs"`));
+    assert.ok(comparison.includes(`href="${url}"`));
+    assert.ok(comparison.includes(prefix ? '1 of 2 confirmed' : '2 条同时有公告与观测时间的已确认 Codex 全局重置记录中，1 条跨日'));
+    assert.doesNotMatch(comparison, /javascript:|event-pending|event-grant/);
     assert.ok(html.includes(`href="${prefix}/guide/reset-api#resets"`));
     assert.ok(html.includes('href="/feed.xml"'));
     const coverage = renderTopic({origin, page:'status', locale});
@@ -236,12 +243,24 @@ function checkTranslationFixtures(dir, origin) {
   write('ledger.json', {events:[{...observed, effective_at:'2026-01-01T16:02:00Z'}]});
   for (const page of [fixtureHome('en'), fixtureTopic('en')]) assert.ok(page.includes('took effect on Jan 2, 2026, 12:02 AM'));
   assert.ok(fixtureTopic('en').includes('observed on Jan 2, 2026, 12:05 AM (both UTC+8)'));
+  // Midnight in New York and Los Angeles shifts one hour in summer.
+  const pair = (id, date, hour) => ({...observed, id, at:date + 'T12:00:00Z',
+    announced_at:date + 'T0' + (hour - 1) + ':59:00Z', observed_at:date + 'T0' + hour + ':01:00Z'});
+  for (const [date, count] of [['2026-01-01', 0], ['2026-07-01', 1]]) {
+    write('ledger.json', {events:[pair('ny', date, 4), pair('la', date, 7),
+      {...same, observed_at:null, effective_at:start}, bank, preview]});
+    const page = zones('en');
+    assert.ok(page.includes('3 confirmed global reset records. We excluded 1 for missing timestamps'));
+    assert.deepEqual([...page.matchAll(/<td>(\d+) \/ 2<\/td>/g)].map(m => Number(m[1])), [0,0,0,count,count]);
+  }
   write('ledger.json', {events:[preview, bank]});
   assert.ok(fixtureTopic('en').includes('No confirmed Codex global reset is on file'));
   assert.ok(fixtureHome('en').includes('No OpenAI Codex quota reset is on file'));
   write('ledger.json', {events:[]});
   assert.doesNotMatch(fixtureTopic('en'), /Ledger synced|1970|temporalCoverage|"citation"|<table>|NaN|undefined/);
   assert.ok(fixtureTopic('zh-CN').includes('无法比较日期'));
+  assert.doesNotMatch(zones('en'), /<table>|0 of 0|1970|NaN|undefined/);
+  assert.ok(zones('zh-CN').includes('暂无同时有公告与观测时间'));
   const emptyStatus = renderTopic({origin, page:'status', locale:'en'});
   assert.ok(emptyStatus.includes('A date comparison is unavailable.'));
   assert.doesNotMatch(emptyStatus, /#event-|1970|NaN|undefined/);
@@ -520,7 +539,7 @@ async function checkSeo(base, stateDir) {
     for (const term of claude ? ['Claude Code'] : agy ? ['Antigravity','Gemini'] : ['OpenAI','Codex']) {
       assert.ok(title.includes(term) && meta.description.includes(term), route + ' ' + term);
     }
-    for (const slug of ['/timeline','/guide/codex-5-hour-limit','/guide/reset-api']) {
+    for (const slug of ['/timeline','/time-zones','/guide/codex-5-hour-limit','/guide/reset-api']) {
       assert.ok(tags(html, 'a').some(link => link.href === (en ? '/en' : '') + slug));
     }
     assert.equal(meta['og:url'], base + route);
@@ -631,8 +650,12 @@ async function checkSeo(base, stateDir) {
     assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'));
     assert.ok(!descriptions.has(meta.description), route + ' unique description');
     descriptions.add(meta.description);
-    assert.ok(html.includes(`</h1><p>${meta.description}</p>`), route + ' visible answer');
-    assert.equal(html.split(`<p>${meta.description}</p>`).length - 1, 1, route + ' single lead');
+    const lead = html.match(/<\/h1><p>(.*?)<\/p>/s)?.[1];
+    if (slug === '/time-zones') {
+      assert.ok(lead.startsWith(meta.description + ' <a href="/timeline.csv"'));
+      assert.ok(lead.includes('cross_day_beijing') && lead.includes(prefix ? 'blank' : '空白'));
+    } else assert.equal(lead, meta.description, route + ' visible answer');
+    assert.equal(html.split(`<p>${lead}</p>`).length - 1, 1, route + ' single lead');
     for (const node of graph.filter(node => node.description)) assert.equal(esc(node.description), meta.description);
     if (slug === '/guide/reset-api') {
       assert.equal(meta.robots, 'index, follow, max-image-preview:large');
@@ -650,7 +673,14 @@ async function checkSeo(base, stateDir) {
         assert.equal(examples[index], esc(`curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia${endpoint}'`));
       }
     }
-    if (slug === '/timeline') {
+    if (slug === '/time-zones') {
+      const article = graph.find(node => node['@type'] === 'Article');
+      assert.equal(article.isBasedOn, base + '/timeline.csv');
+      assert.equal(article.citation, 'https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a');
+      assert.ok(html.includes(`href="${article.citation}"`));
+      assert.ok(Buffer.byteLength(html) < 10000, 'short text-first comparison');
+      assert.doesNotMatch(html, /src="\/js\/(?:app|history)\.js/);
+    } else if (slug === '/timeline') {
       assert.ok(graph.some(node => node['@type'] === 'CollectionPage'));
       const dataset = graph.find(node => node['@type'] === 'Dataset');
       assert.equal(dataset.isAccessibleForFree, true);
@@ -728,6 +758,7 @@ async function checkSeo(base, stateDir) {
   assert.match(llms, /Codex/i);
   for (const term of ['AGY','Gemini','Antigravity','Claude Code']) assert.ok(llms.includes(term));
   for (const route of allRoutes) assert.ok(llms.includes('(' + base + route + ')'));
+  for (const prefix of ['', '/en']) assert.ok(llms.includes(base + prefix + '/time-zones'));
   assert.ok(llms.includes(base + '/en/timeline#latest'));
   assert.ok(llms.includes('(' + base + '/timeline.csv)'));
   for (const prefix of ['', '/en']) assert.ok(llms.includes(base + prefix + '/timeline#download'));

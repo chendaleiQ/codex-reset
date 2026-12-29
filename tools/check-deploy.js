@@ -22,7 +22,7 @@ const checkedAt = '2026-12-01T12:01:00.000Z';
 const pageNonces = new Set(), missingPageNonces = new Set(), sitemapNonces = new Set();
 let fault, codexStatusReads = 0;
 const guideSlugs = ['codex-reset','codex-5-hour-limit','codex-banked-reset','codex-quota-run-out','codex-reset-alert','codex-usage-limit-today','codex-weekly-limit','codex-http-429','codex-reset-time','codex-reset-announcement','codex-reset-faq','reset-api','codex-reset-probability','agy-gemini-reset','claude-code-reset'];
-const topicPaths = ['/timeline', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
+const topicPaths = ['/timeline', '/time-zones', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
 const archivePaths = ['/archive/2026-08', '/archive/2026-09'];
 const pages = ['/', '/agy', '/claude', ...topicPaths, ...archivePaths].flatMap(route => [route, '/en' + route]);
 const server = http.createServer((req, res) => {
@@ -123,7 +123,7 @@ const server = http.createServer((req, res) => {
     }).join('');
     const css = fault === 'legacy' || fault === 'pre-schema' || fault === 'unversioned-css' ? '' : '?v=' + manifest.files['public/css/style.css'].slice(0, 16);
     const markers = fault === 'legacy' ? '' : `data-release="${release}" data-status="${version}"`;
-    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="http://${req.headers.host}${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}${topic ? '<script type="application/ld+json">[{"@type":"BreadcrumbList"},{"@type":"Dataset"},{"@type":"FAQPage"},{"@type":"CollectionPage"}]</script>' : ''}</head><body><h1>Reset Tracker</h1></body></html>`);
+    return res.end(`<!doctype html><html data-tracker="${tracker}" lang="${pathname.startsWith('/en/') ? 'en' : 'zh-CN'}" ${markers}><head><title>Reset Tracker</title><link rel="canonical" href="http://${req.headers.host}${pathname}"><link rel="stylesheet" href="/css/style.css${css}">${scripts}${topic ? '<script type="application/ld+json">[{"@type":"BreadcrumbList"},{"@type":"Dataset"},{"@type":"FAQPage"},{"@type":"Article"},{"@type":"CollectionPage"}]</script>' : ''}</head><body><h1>Reset Tracker</h1></body></html>`);
   }
   res.writeHead(404);
   res.end();

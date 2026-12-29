@@ -5,11 +5,12 @@ const {confirmedReset, codexTimeBasis, crossesBeijingDay} = require('../lib/post
 const guides = require('./guides.json');
 
 const timeline = 'timeline';
+const timeZones = 'time-zones';
 const about = 'about';
 const status = 'status';
 const editorialDate = '2026-12-24';
 // Editorial revisions stay independent of the collector's heartbeat.
-const revised = new Set(['codex', timeline, about, status, 'archive', 'guide/codex-reset-probability',
+const revised = new Set(['codex', timeline, timeZones, about, status, 'archive', 'guide/codex-reset-probability',
   ...Object.keys(guides).map(slug => 'guide/' + slug)]);
 // Related tools for guides on public announcements.
 const guideLinks = {
@@ -42,7 +43,7 @@ const extraGuides = [
   {id: 'guide/agy-gemini-reset', tracker: 'agy', zhTitle: 'Antigravity Gemini 配额重置怎么看？记录与间隔说明', enTitle: 'Antigravity Gemini Quota Resets: History and Intervals Explained'},
   {id: 'guide/claude-code-reset', tracker: 'claude', zhTitle: 'Claude Code 配额重置怎么看？备用额度与限额调整', enTitle: 'Claude Code Quota Resets: Banked Grants and Limit Changes Explained'},
 ];
-const topics = [timeline, about, status, ...guideSlugs.map(slug => 'guide/' + slug), ...extraGuides.map(guideEntry => guideEntry.id)];
+const topics = [timeline, timeZones, about, status, ...guideSlugs.map(slug => 'guide/' + slug), ...extraGuides.map(guideEntry => guideEntry.id)];
 
 function beijingMonth(at) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
@@ -143,6 +144,55 @@ function dateCoverage(events) {
     if (cross) changed.push(event);
   }
   return {resets, paired, changed};
+}
+
+// Compare the same pairs everywhere. Civil dates use historical offsets, including DST.
+function timeZoneContent(locale, url, t) {
+  const {events, updated_at} = codexTimelinePayload();
+  const {resets, paired, changed} = dateCoverage(events);
+  const path = locale === 'en' ? '/en/timeline' : '/timeline';
+  const notebook = 'https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a';
+  const title = t('Codex 重置公告和观测会跨日吗？五个时区对照', 'Codex reset dates across five time zones');
+  const n = paired.length;
+  const description = n ? t(
+    `按北京时间，${n} 条同时有公告与观测时间的已确认 Codex 全局重置记录中，${changed.length} 条跨日。`,
+    `In Beijing (UTC+8), ${changed.length} of ${n} confirmed Codex global reset records with both timestamps had different announcement and observation dates.`)
+    : t('暂无同时有公告与观测时间的已确认 Codex 全局重置记录。', 'No confirmed Codex global reset record has both an announcement and an observation time.');
+  const lead = `<a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载 CSV', 'Download CSV')}</a> · <code>cross_day_beijing</code> `
+    + t('为 1 表示跨日，0 表示同日，空白表示不符合条件或缺少时间。', 'is 1 for different dates, 0 for the same date and blank for ineligible or incomplete records.');
+  const crossing = zone => {
+    const date = new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'});
+    return paired.filter(e => date.format(new Date(e.announced_at)) !== date.format(new Date(e.observed_at)));
+  };
+  const utc = crossing('UTC');
+  const zones = [
+    ['UTC', utc], [t('北京', 'Beijing') + ' (UTC+8)', changed],
+    [t('印度', 'India') + ' (UTC+5:30)', crossing('Asia/Kolkata')],
+    [t('纽约', 'New York'), crossing('America/New_York')],
+    [t('洛杉矶', 'Los Angeles'), crossing('America/Los_Angeles')],
+  ];
+  const table = n ? `<div class="table-wrap"><table><thead><tr><th>${t('时区', 'Time zone')}</th><th>${t('跨日 / 样本', 'Different dates / total')}</th></tr></thead><tbody>`
+    + zones.map(([label, rows]) => `<tr><td>${label}</td><td>${rows.length} / ${n}</td></tr>`).join('') + '</tbody></table></div>' : '';
+  // Equal totals can hide opposite date changes. Show one source in each direction when available.
+  const examples = [utc.find(e => !changed.includes(e)), changed.find(e => !utc.includes(e))].filter(Boolean);
+  const details = examples.map(e => {
+    const source = e.quote_source_url || e.source_url;
+    const link = /^https?:\/\//i.test(source) ? ` · <a href="${esc(source)}">${t('原帖','Post')}</a>` : '';
+    const result = utc.includes(e) ? t('UTC 跨日，北京同日', 'Different dates in UTC, same date in Beijing')
+      : t('UTC 同日，北京跨日', 'Same date in UTC, different dates in Beijing');
+    const stamps = format => [e.announced_at, e.observed_at].map(format).join(' → ');
+    return `<p><a href="${path}#event-${esc(encodeURIComponent(e.id))}">${esc(e.id)}</a>${link} · ${result}<br>UTC · ${stamps(utcMinute)}<br>${t('北京','Beijing')} · ${stamps(at => beijingTime(at,locale))}</p>`;
+  }).join('');
+  const method = t(
+    `共 ${resets.length} 条已确认全局重置记录，其中 ${resets.length - n} 条缺少公告或观测时间，未参与比较。首页会合并间隔不足 6 小时的重置，这里逐条计数，同一次重置可能有多条记录。观测时间不代表生效时间，也无法预测个人额度恢复。`,
+    `The ledger lists ${resets.length} confirmed global reset records. We excluded ${resets.length - n} for missing timestamps. The homepage groups resets less than six hours apart. Here each record counts, even if several describe one reset. Observation does not establish when it took effect or predict your quota refresh.`);
+  const body = table + `<p>${method}</p>`
+    + (n ? `<p>${t('将公告和观测时间分别转为当地时间，再比较日期。各地午夜不同，纽约和洛杉矶按当日夏令时规则计算。', 'Convert both timestamps to local time before comparing dates. Midnight falls at different instants. New York and Los Angeles use the daylight saving rules in effect on each date.')}</p>` : '')
+    + (details ? `<h2>${t('同一条记录，哪里跨日？公告 → 观测', 'Which dates change? Announcement → observation')}</h2>` + details : '')
+    + `<p><a href="${path}">${t('完整时间线', 'Full timeline')}</a> · <a href="${notebook}">${t('用 Python 复算', 'Reproduce in Python')}</a>`
+    + (updated_at ? ` · ${t('台账同步', 'Ledger synced')} ${utcMinute(updated_at)} UTC` : '') + '</p>';
+  return {title, description, lead, body, graph:[{'@type':'Article', headline:title, description, url, inLanguage:locale,
+    isBasedOn:new URL('/timeline.csv', url).href, citation:notebook}]};
 }
 
 function announcementGap(events, locale, t) {
@@ -428,6 +478,7 @@ function topicContent(id, locale, url) {
   const t = (zh, english) => en ? english : zh;
   const month = archiveId(id);
   if (month) return archiveContent(month, locale, url);
+  if (id === timeZones) return timeZoneContent(locale, url, t);
   if (id === about) return aboutContent(locale, url);
   if (id === status) return statusContent(locale, url);
   if (id === 'guide/codex-reset-probability') return probabilityContent(locale, url);
@@ -447,6 +498,7 @@ function topicContent(id, locale, url) {
   const monthLinks = months.map(entry => `<a href="${prefix}/archive/${entry.id}">${entry.id} (${entry.events.length})</a>`).join(' · ');
   return {title, description, heading: title,
     body: latest.body + announcementGap(events, locale, t)
+      + `<p><a href="${en ? '/en' : ''}/time-zones">${t('对照五个时区的跨日记录', 'Compare dates across five time zones')}</a></p>`
       + `<h2 id="download">${t('如何免费下载 Codex 重置历史？', 'How can I download the Codex reset history for free?')}</h2>`
       + `<p><a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载全部记录（CSV）', 'Download all records (CSV)')}</a> · <a href="/api/timeline">${t('完整台账（JSON）', 'Full ledger (JSON)')}</a> · <a href="/feed.xml">${t('订阅 Codex 公告（RSS）', 'Subscribe to Codex announcements (RSS)')}</a> · <a href="${prefix}/guide/reset-api#resets">${t('免费只读 API 与历史记录示例', 'Free read-only API and reset history examples')}</a></p>`
       + `<p>${t('无需注册或密钥。CSV 按时间从早到晚，每条公开记录一行，附原帖链接。同一轮可能有多条记录。只看已确认的全局重置，请筛选', 'No account or API key is required. The CSV lists one public record per row, oldest first, with source links. Several rows can refer to the same reset. To isolate confirmed global resets, filter for')} <code>kind=reset</code> ${t('和', 'and')} <code>state=confirmed</code>${t('。','.')}</p>`
@@ -462,4 +514,4 @@ function topicContent(id, locale, url) {
           {'@type':'DataDownload', encodingFormat:'application/json', contentUrl:new URL('/api/timeline', url).href},
         ]}]};
 }
-module.exports = {copyDate, trackerSummary, topics, timeline, guide, guideSlugs, about, status, extraGuides, archiveId, archiveMonths, topicContent};
+module.exports = {copyDate, trackerSummary, topics, timeline, timeZones, guide, guideSlugs, about, status, extraGuides, archiveId, archiveMonths, topicContent};

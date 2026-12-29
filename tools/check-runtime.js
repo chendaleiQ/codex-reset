@@ -349,7 +349,7 @@ if (process.env.FIXTURE_FAST_TIMEOUT) AbortSignal.timeout = ms => timeout(ms ===
             assert.ok(xml.includes('<loc>' + base + slug + '</loc><lastmod>' + date), slug);
           }
         }
-        checkModified(afterMap, fixtureDate, ['/', '/timeline']);
+        checkModified(afterMap, fixtureDate, ['/', '/timeline', '/time-zones']);
         const beijingMonth = at => {
           const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
             .formatToParts(new Date(at));
