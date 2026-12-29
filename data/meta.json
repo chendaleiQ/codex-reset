@@ -1,10 +1,10 @@
 {
  "schema": 1,
- "updated_at": "2026-12-28T06:52:23.435Z",
+ "updated_at": "2026-12-29T07:20:36.427Z",
  "coverage": {
   "first_event": "2025-09-17T04:02:52Z",
-  "last_event": "2026-12-28T00:02:32.000Z",
-  "resets": 68,
+  "last_event": "2026-12-28T23:32:02.000Z",
+  "resets": 69,
   "banked": 15
  },
  "sources": [
