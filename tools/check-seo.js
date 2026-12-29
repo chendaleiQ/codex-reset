@@ -652,7 +652,16 @@ async function checkSeo(base, stateDir) {
     }
     if (slug === '/timeline') {
       assert.ok(graph.some(node => node['@type'] === 'CollectionPage'));
-      assert.equal(graph.find(node => node['@type'] === 'Dataset').distribution.contentUrl, base + '/api/timeline');
+      const dataset = graph.find(node => node['@type'] === 'Dataset');
+      assert.equal(dataset.isAccessibleForFree, true);
+      assert.deepEqual(dataset.distribution, [
+        {'@type':'DataDownload', encodingFormat:'text/csv', contentUrl:base + '/timeline.csv'},
+        {'@type':'DataDownload', encodingFormat:'application/json', contentUrl:base + '/api/timeline'},
+      ]);
+      assert.equal(html.split('id="download"').length, 2);
+      assert.ok(tags(html,'a').some(link => link.href === '/timeline.csv' && link.download === 'codex-reset-timeline.csv'));
+      assert.ok(tags(html,'a').some(link => link.href === '/api/timeline'));
+      for (const name of ['kind=reset', 'state=confirmed', 'cross_day_beijing']) assert.ok(html.includes(name));
       assert.deepEqual(tags(html,'time').map(tag => tag.datetime), history.map(row => row.at).reverse());
       assert.ok(html.includes('id="latest"'));
       const rows = [...html.matchAll(/<li id="event-[^"]+">([\s\S]*?)<\/li>/g)];
@@ -720,6 +729,8 @@ async function checkSeo(base, stateDir) {
   for (const term of ['AGY','Gemini','Antigravity','Claude Code']) assert.ok(llms.includes(term));
   for (const route of allRoutes) assert.ok(llms.includes('(' + base + route + ')'));
   assert.ok(llms.includes(base + '/en/timeline#latest'));
+  assert.ok(llms.includes('(' + base + '/timeline.csv)'));
+  for (const prefix of ['', '/en']) assert.ok(llms.includes(base + prefix + '/timeline#download'));
   for (const prefix of ['', '/en']) assert.ok(llms.includes(base + prefix + '/timeline#announcement-gap'));
   assert.ok(llms.includes('(' + base + '/openapi.json)'));
   const codexFeed = await read('/feed.xml', /rss/);

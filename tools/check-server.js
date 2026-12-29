@@ -79,7 +79,36 @@ async function checkHttp(base, stateDir) {
     assert.match(feed.headers.get('content-type'), /application\/rss\+xml;\s*charset=utf-8/i);
     assert.match(await feed.text(), /<rss\b/);
   }
-  assert.ok(Array.isArray((await json('/api/timeline')).events));
+  const ledger = await json('/api/timeline');
+  assert.ok(Array.isArray(ledger.events));
+  const download = await request('/timeline.csv', 200);
+  assert.equal(download.headers.get('content-type'), 'text/csv; charset=utf-8');
+  assert.equal(download.headers.get('content-disposition'), 'attachment; filename="codex-reset-timeline.csv"');
+  assert.equal(download.headers.get('cache-control'), 'no-store');
+  assert.equal(download.headers.get('cloudflare-cdn-cache-control'), 'no-store');
+  assert.equal(download.headers.get('x-robots-tag'), 'noindex');
+  const head = await request('/timeline.csv', 200, {method:'HEAD'});
+  assert.equal(head.headers.get('content-disposition'), download.headers.get('content-disposition'));
+  assert.equal(await head.text(), '');
+  assert.equal((await request('/timeline.csv', 405, {method:'POST'})).headers.get('allow'), 'GET, HEAD');
+  const viaFile = (await download.text()).split('\r\n');
+  assert.equal(viaFile.pop(), '');
+  assert.equal(viaFile.shift(), 'id,kind,state,time_basis,event_at_utc,event_at_beijing,announced_at_utc,effective_at_utc,observed_at_utc,cross_day_beijing,source_url,quote_source_url,ledger_updated_at_utc');
+  assert.equal(viaFile.length, ledger.events.length);
+  const utc = value => value ? new Date(value).toISOString() : '';
+  const localDate = value => new Date(Date.parse(value) + 28800000).toISOString().slice(0,10);
+  for (const [i, e] of ledger.events.entries()) {
+    const cells = viaFile[i].split(',');
+    const reset = e.kind === 'reset' && e.state === 'confirmed';
+    assert.deepEqual(cells.slice(0,3), [e.id,e.kind,e.state]);
+    assert.equal(cells[3], reset && e.effective_at ? 'effective' : reset && e.observed_at ? 'observed' : 'recorded');
+    assert.equal(cells[4], utc(e.at));
+    assert.ok(cells[5].endsWith('+08:00') && utc(cells[5]) === cells[4]);
+    assert.deepEqual(cells.slice(6,9), [e.announced_at,e.effective_at,e.observed_at].map(utc));
+    assert.equal(cells[9], reset && e.announced_at && e.observed_at
+      ? (localDate(e.announced_at) === localDate(e.observed_at) ? '0' : '1') : '');
+    assert.deepEqual(cells.slice(10), [e.source_url || '',e.quote_source_url || '',utc(ledger.updated_at)]);
+  }
   for (const route of ['/api/v1/status', '/api/v1/resets', '/api/reset-requests']) {
     assert.equal((await json(route + '?tracker=foo', 400)).error, 'invalid_tracker');
   }
@@ -174,6 +203,31 @@ async function checkFutureLedger() {
       assert.equal(data.stats.last_reset_at, at);
       const timeline = await (await fetch(base + '/api/timeline')).json();
       assert.equal(timeline.events.find(row => row.id === id).at, at);
+      // The CSV must reflect the runtime ledger, including changes after startup.
+      const csv = async () => (await (await fetch(base + '/timeline.csv')).text()).trimEnd().split('\r\n');
+      const announced_at = '2026-01-01T15:55:00Z', observed_at = '2026-01-01T16:05:00Z';
+      const pair = {at:observed_at, announced_at, observed_at, kind:'reset', state:'confirmed',
+        quote:'PRIVATE', quote_zh:'PRIVATE', source_url:'https://x.com/thsottiaux/status/2'};
+      fs.writeFileSync(ledgerFile, JSON.stringify({events:[
+        {...pair, id:'same', announced_at:observed_at},
+        {...pair, id:'observed'},
+        {...pair, id:'effective', effective_at:'2026-01-01T15:58:00Z'},
+        {...pair, id:'pending', state:'announced'},
+        {...pair, id:'grant', kind:'banked'},
+        {...pair, id:' =cmd,\r\n@bad', source_url:'https://x.com/thsottiaux/status/3?secret=PRIVATE', quote_source_url:'=cmd'},
+      ]}));
+      const actual = await csv();
+      assert.equal(actual.length, 7);
+      assert.doesNotMatch(actual.join(''), /PRIVATE|@bad|=cmd/);
+      const rows = actual.slice(1).map(line => line.split(','));
+      assert.ok(rows.every(row => row.length === 13));
+      assert.deepEqual(rows.map(row => [row[0], row[3], row[9]]), [
+        ['effective','effective','1'], ['same','observed','0'], ['observed','observed','1'],
+        ['pending','recorded',''], ['grant','recorded',''], ['','observed','1'],
+      ]);
+      assert.deepEqual(rows.at(-1).slice(10), ['', '', '']);
+      fs.writeFileSync(ledgerFile, '{"events":[]}');
+      assert.deepEqual(await csv(), [actual[0]]);
     }, {DATA_DIR: dir});
     console.log(`PASS: mutable-ledger HTTP contract after appending ${id} in a temporary copy`);
   } finally {

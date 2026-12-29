@@ -1,7 +1,7 @@
 'use strict';
 const {codexTimelinePayload, getTracker, TRACKER_IDS} = require('../lib/trackers');
 const {esc} = require('./html');
-const {confirmedReset} = require('../lib/post-time');
+const {confirmedReset, codexTimeBasis, crossesBeijingDay} = require('../lib/post-time');
 const guides = require('./guides.json');
 
 const timeline = 'timeline';
@@ -75,8 +75,9 @@ function archiveMonths(events = codexTimelinePayload().events) {
 const archiveId = slug => /^archive\/(\d{4}-\d{2})$/.test(slug) ? slug.slice('archive/'.length) : null;
 
 function timeBasis(event, t) {
-  return confirmedReset(event) && event.effective_at ? t('生效', 'Effective')
-    : confirmedReset(event) && event.observed_at ? t('观测', 'Observed') : t('记录', 'Recorded');
+  const basis = codexTimeBasis(event);
+  return basis === 'effective' ? t('生效', 'Effective')
+    : basis === 'observed' ? t('观测', 'Observed') : t('记录', 'Recorded');
 }
 function utcMinute(at) {
   return new Date(at).toISOString().slice(0,16).replace('T', ' ');
@@ -134,12 +135,13 @@ function latestEvents(events, updatedAt, locale, t) {
 }
 
 function dateCoverage(events) {
-  // Compare the two recorded instants, even when the timeline sorts by a
-  // separate effective time. Never impute missing observations from row.at.
   const resets = events.filter(confirmedReset);
-  const paired = resets.filter(e => e.announced_at && e.observed_at);
-  const day = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
-  const changed = paired.filter(e => day.format(new Date(e.announced_at)) !== day.format(new Date(e.observed_at)));
+  const paired = [], changed = [];
+  for (const event of resets) {
+    const cross = crossesBeijingDay(event);
+    if (cross !== null) paired.push(event);
+    if (cross) changed.push(event);
+  }
   return {resets, paired, changed};
 }
 
@@ -445,12 +447,19 @@ function topicContent(id, locale, url) {
   const monthLinks = months.map(entry => `<a href="${prefix}/archive/${entry.id}">${entry.id} (${entry.events.length})</a>`).join(' · ');
   return {title, description, heading: title,
     body: latest.body + announcementGap(events, locale, t)
-      + `<p><a href="/feed.xml">${t('订阅 Codex 公告（RSS）', 'Subscribe to Codex announcements (RSS)')}</a> · <a href="${prefix}/guide/reset-api#resets">${t('免费只读 API 与历史记录示例', 'Free read-only API and reset history examples')}</a></p>`
+      + `<h2 id="download">${t('如何免费下载 Codex 重置历史？', 'How can I download the Codex reset history for free?')}</h2>`
+      + `<p><a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载全部记录（CSV）', 'Download all records (CSV)')}</a> · <a href="/api/timeline">${t('完整台账（JSON）', 'Full ledger (JSON)')}</a> · <a href="/feed.xml">${t('订阅 Codex 公告（RSS）', 'Subscribe to Codex announcements (RSS)')}</a> · <a href="${prefix}/guide/reset-api#resets">${t('免费只读 API 与历史记录示例', 'Free read-only API and reset history examples')}</a></p>`
+      + `<p>${t('无需注册或密钥。CSV 按时间从早到晚，每条公开记录一行，附原帖链接。同一轮可能有多条记录。只看已确认的全局重置，请筛选', 'No account or API key is required. The CSV lists one public record per row, oldest first, with source links. Several rows can refer to the same reset. To isolate confirmed global resets, filter for')} <code>kind=reset</code> ${t('和', 'and')} <code>state=confirmed</code>${t('。','.')}</p>`
+      + `<p>${t('事件时间同时列出 UTC 和北京时间，time_basis 标明生效、观测或记录。复算上面的跨日比例时，在 cross_day_beijing 列统计 1（跨日）与 0（同日）。空白表示不适用或缺少时间，跳过不计。', 'Event times appear in UTC and Beijing time. The time_basis field distinguishes effective, observed and recorded times. To repeat the comparison above, count 1 (different dates) and 0 (same date) in cross_day_beijing. Skip blanks for missing or inapplicable pairs.')}</p>`
       + `<h2>${t('按月查看记录', 'Browse records by month')}</h2><p>${monthLinks}</p>`
-      + `<p>${t('按北京时间（UTC+8）归档。全局重置优先按生效或观测时间排序，其他事件按记录时间排序。括号内为记录条数，首页会合并同一轮的重置。', 'All dates use Beijing time (UTC+8). Global resets use the effective or observed time when available. Other events use the recorded time. Monthly counts include every record. The tracker groups resets from the same wave.')} <a href="${prefix}/about">${t('统计方法', 'Counting rules')}</a> · <a href="/api/timeline">${t('下载完整记录', 'Download all records')} (JSON)</a></p>`
+      + `<p>${t('按北京时间（UTC+8）归档。全局重置优先按生效或观测时间排序，其他事件按记录时间排序。括号内为记录条数，首页会合并同一轮的重置。', 'All dates use Beijing time (UTC+8). Global resets use the effective or observed time when available. Other events use the recorded time. Monthly counts include every record. The tracker groups resets from the same wave.')} <a href="${prefix}/about">${t('统计方法', 'Counting rules')}</a></p>`
       + `<h2>${t('重置与备用额度公告', 'Reset and banked grant announcements')}</h2><ol>${rows}</ol>`,
     graph: [{'@type': 'CollectionPage', name: title, url, description, inLanguage: locale},
       {'@type': 'Dataset', name: title, url, description, inLanguage: locale, ...coverage(events),
-        ...(latest.citations.length ? {citation:latest.citations} : {}), distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL('/api/timeline', url).href}}]};
+        ...(latest.citations.length ? {citation:latest.citations} : {}), isAccessibleForFree:true,
+        distribution: [
+          {'@type':'DataDownload', encodingFormat:'text/csv', contentUrl:new URL('/timeline.csv', url).href},
+          {'@type':'DataDownload', encodingFormat:'application/json', contentUrl:new URL('/api/timeline', url).href},
+        ]}]};
 }
 module.exports = {copyDate, trackerSummary, topics, timeline, guide, guideSlugs, about, status, extraGuides, archiveId, archiveMonths, topicContent};

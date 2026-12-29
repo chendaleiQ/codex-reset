@@ -26,6 +26,15 @@
 
 查阅公告时核对原帖、事件类型、时间依据和确认状态。时间线逐条展示记录，首页统计会合并短时间内的多条公告，两个数可能不同。AGY 允许上游的 `celebration` 标签，Claude 维持原有类型限制。部署后核对 `/__health` 的各路成功时间与失败次数，避免只验证网页可打开。双语 `/llms.txt` 指向实时页面，目录本身不证明 AI 已引用。
 
+## Codex 历史数据下载
+
+[中文下载说明](https://codex-reset.opentunnel.asia/timeline#download)与[英文下载说明](https://codex-reset.opentunnel.asia/en/timeline#download)共用一个 [CSV](https://codex-reset.opentunnel.asia/timeline.csv)。它与 JSON 来自同一公开台账，按事件时间升序排列。下载文件只含事件标识、类型、状态、时间、跨日判定和原帖地址，不含推文正文或账户用量。提供免费下载，不代表取得原帖转载许可。
+
+- `event_at_utc` 与 `event_at_beijing` 表示同一时刻。已确认的全局重置优先使用生效时间，其次是观测时间，缺失时取记录时间。其他事件取记录时间。`time_basis` 对应 `effective`、`observed` 或 `recorded`。台账同步时间另列为 `ledger_updated_at_utc`。
+- `announced_at_utc`、`effective_at_utc`、`observed_at_utc` 保留各自的时间，缺测留空。已确认全局重置的公告和观测时间都存在时，`cross_day_beijing` 为 1 表示跨日，0 表示同日。空白记录不计入这项统计。
+- `source_url` 为记录来源，存在单独的引用原帖时另列 `quote_source_url`。只导出可核对的 X 或 Twitter 帖子固定链接。用 `id` 定位时间线的 `#event-<id>`。同一轮重置可能有多条记录。
+- `GET /timeline.csv` 和 `HEAD /timeline.csv` 由现有 Nginx 默认代理转交应用，下载响应标记 `noindex` 和 `no-store`。CSV 和 JSON 都列为时间线 Dataset 的分发格式，站点地图仍只列网页。
+
 ## 中英文搜索与引用
 
 - 公开事件由 [最新分类记录](https://codex-reset.opentunnel.asia/timeline#latest) 和 [Latest by type](https://codex-reset.opentunnel.asia/en/timeline#latest) 给出。按台账事件区分已确认重置、已确认备用次数、待确认公告，标明生效、观测或记录时间。点击分类跳到具体原帖记录。Codex RSS 的事件链接指向英文时间线，保留原帖地址作为 GUID。

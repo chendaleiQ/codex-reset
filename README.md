@@ -2,6 +2,22 @@
 
 [中文站](https://codex-reset.opentunnel.asia/?utm_source=github) · [English site](https://codex-reset.opentunnel.asia/en/?utm_source=github) · [订阅 Codex RSS / Subscribe](https://codex-reset.opentunnel.asia/feed.xml)
 
+[免费下载 Codex 重置历史 CSV](https://codex-reset.opentunnel.asia/timeline?utm_source=github#download) · [Download Codex reset history and check the fields](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github#download)
+
+The [live CSV](https://codex-reset.opentunnel.asia/timeline.csv) lists one row per public event. Filter for `kind=reset` and `state=confirmed` to exclude banked grants and pending announcements. Check `time_basis` before quoting the timestamp. Multiple posts can describe the same reset.
+
+CSV 每条公告一行。只比较同时记录公告和观测时间的已确认全局重置时，`cross_day_beijing` 为 1 表示跨日，0 表示同日，空白不参与计算。可用下面的命令复算网页上的比例。
+
+```sh
+curl -fsSL https://codex-reset.opentunnel.asia/timeline.csv -o codex-reset-timeline.csv
+python3 - <<'PY'
+import csv
+with open("codex-reset-timeline.csv", encoding="utf-8-sig", newline="") as f:
+    pairs = [r["cross_day_beijing"] for r in csv.DictReader(f) if r["cross_day_beijing"] in ("0", "1")]
+print(f"Different dates in UTC+8: {pairs.count('1')} of {len(pairs)}" if pairs else "No paired timestamps")
+PY
+```
+
 想知道 Codex 上次全局重置的时间？在[重置时间线](https://codex-reset.opentunnel.asia/timeline?utm_source=github#latest)核对确认状态和原帖。留意[公告和观测跨日的记录](https://codex-reset.opentunnel.asia/timeline?utm_source=github#announcement-gap)，观测时间可能晚于实际生效时间。查个人恢复时间，请打开 ChatGPT「设置 → 用量」或在 Codex CLI 输入 `/status`。
 
 Check the [last confirmed global Codex reset](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github#latest) against the original post. [Compare announcement and observation dates](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github#announcement-gap) for events with both timestamps. A reset may have taken effect before it was observed. For your own reset time, open Settings → Usage in ChatGPT or run `/status` in Codex CLI.

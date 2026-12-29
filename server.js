@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const trackers = require('./lib/trackers');
+const {timelineCsv} = require('./lib/timeline-csv');
 const {initializeDataDir, dataFile} = require('./lib/data-store');
 const pleas = require('./lib/pleas');
 const {topics, timeline, guide, archiveId, archiveMonths} = require('./seo/topics');
@@ -133,6 +134,12 @@ const server = http.createServer(async (req, res) => {
         uptime_seconds: Math.floor(process.uptime()), dataset: datasets.codex, release,
       });
       return json(200, payload);
+    }
+    if (pathname === '/timeline.csv') {
+      return send(200, 'text/csv; charset=utf-8', timelineCsv(trackers.codexTimelinePayload()), {
+        'content-disposition': 'attachment; filename="codex-reset-timeline.csv"',
+        'cache-control': 'no-store', 'cloudflare-cdn-cache-control': 'no-store', 'x-robots-tag': 'noindex',
+      });
     }
     if (pathname === '/api/timeline') return json(200, trackers.codexTimelinePayload());
     if (counter || pathname === '/api/v1/status' || pathname === '/api/v1/resets') {
