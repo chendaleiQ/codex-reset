@@ -158,7 +158,8 @@ function timeZoneContent(locale, url, t) {
     `按北京时间，${n} 条同时有公告与观测时间的已确认 Codex 全局重置记录中，${changed.length} 条跨日。`,
     `In Beijing (UTC+8), ${changed.length} of ${n} confirmed Codex global reset records with both timestamps had different announcement and observation dates.`)
     : t('暂无同时有公告与观测时间的已确认 Codex 全局重置记录。', 'No confirmed Codex global reset record has both an announcement and an observation time.');
-  const lead = `<a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载 CSV', 'Download CSV')}</a> · <code>cross_day_beijing</code> `
+  const csvUrl = new URL('/timeline.csv', url).href;
+  const lead = `<a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载 CSV', 'Download CSV')} · ${esc(csvUrl)}</a> · <code>cross_day_beijing</code> `
     + t('为 1 表示跨日，0 表示同日，空白表示不符合条件或缺少时间。', 'is 1 for different dates, 0 for the same date and blank for ineligible or incomplete records.');
   const crossing = zone => {
     const date = new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'});
@@ -192,7 +193,7 @@ function timeZoneContent(locale, url, t) {
     + `<p><a href="${path}">${t('完整时间线', 'Full timeline')}</a> · <a href="${notebook}">${t('用 Python 复算', 'Reproduce in Python')}</a>`
     + (updated_at ? ` · ${t('台账同步', 'Ledger synced')} ${utcMinute(updated_at)} UTC` : '') + '</p>';
   return {title, description, lead, body, graph:[{'@type':'Article', headline:title, description, url, inLanguage:locale,
-    isBasedOn:new URL('/timeline.csv', url).href, citation:notebook}]};
+    isBasedOn:csvUrl, citation:notebook}]};
 }
 
 function announcementGap(events, locale, t) {

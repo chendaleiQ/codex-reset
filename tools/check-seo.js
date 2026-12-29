@@ -676,6 +676,7 @@ async function checkSeo(base, stateDir) {
     if (slug === '/time-zones') {
       const article = graph.find(node => node['@type'] === 'Article');
       assert.equal(article.isBasedOn, base + '/timeline.csv');
+      assert.ok(lead.replace(/<[^>]+>/g, '').includes(article.isBasedOn), 'plain-text readers can copy the CSV URL');
       assert.equal(article.citation, 'https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a');
       assert.ok(html.includes(`href="${article.citation}"`));
       assert.ok(Buffer.byteLength(html) < 10000, 'short text-first comparison');
