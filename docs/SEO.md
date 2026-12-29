@@ -9,6 +9,7 @@
 | OpenAI Codex 全局额度重置公告 | `/` | `/en/` |
 | Antigravity 的 Gemini 配额动态 | `/agy` | `/en/agy` |
 | Claude Code 配额重置与备用额度 | `/claude` | `/en/claude` |
+| Codex 公告截止时间和观测差值、本站采集实录 | `/reset-deadlines` | `/en/reset-deadlines` |
 | Codex 公告与观测跨日比较（五个时区） | `/time-zones` | `/en/time-zones` |
 | Codex 完整历史时间线（北京时间） | `/timeline` | `/en/timeline` |
 | 关于本站（来源、方法、局限） | `/about` | `/en/about` |

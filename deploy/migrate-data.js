@@ -64,6 +64,17 @@ function candidate(source, ledger, config, meta) {
 }
 
 function covers(candidate, current, config) {
+  // Pending notices are not in published. Keep their live collection history
+  // even if a separate archive has a newer reset or has reused the same ID.
+  if (config.tracker === 'codex' && candidate !== current) {
+    for (const [id, row] of current.all) {
+      if (!row.first_collected_at && !row.first_confirmed_at) continue;
+      const next = candidate.all.get(id);
+      if (!next || next.kind !== row.kind || (row.first_confirmed_at && next.state !== 'confirmed')) return false;
+      const posts = [row.source_url, row.quote_source_url].map(statusId).filter(Boolean);
+      if (![next.source_url, next.quote_source_url].some(url => posts.includes(statusId(url)))) return false;
+    }
+  }
   for (const [id, row] of current.published) {
     const next = candidate.published.get(id);
     if (!next) return false;
@@ -105,6 +116,15 @@ function choose(config, snapshots) {
   if (!chosen) throw new Error(`${config.tracker}: no complete snapshot covers the host and active container histories`);
   const rows = chosen.ledger[config.rows].map(row => {
     const next = {...row};
+    if (config.tracker === 'codex') {
+      // Only live snapshots can supply these times. A changed quote or a
+      // newer archive must not reset them or invent a confirmation time.
+      for (const field of ['first_collected_at', 'first_confirmed_at']) {
+        const live = existing.find(version => version.all.get(row.id)?.[field]);
+        if (live) next[field] = live.all.get(row.id)[field];
+        else delete next[field];
+      }
+    }
     for (const version of candidates.filter(value => value !== chosen)) {
       const previous = version.all.get(config.key(row));
       if (!previous || !config.sameTranslationSource(previous, row)) continue;

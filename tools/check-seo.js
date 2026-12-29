@@ -221,8 +221,8 @@ function checkTranslationFixtures(dir, origin) {
     // A different live ledger must not change the dated, reproducible sample.
     const [live, snapshot] = comparison.split('<h2 id="snapshot-2026-12-29">');
     assert.ok(live.includes('/timeline.csv') && !live.includes('CodexReset 2026-12-29'));
-    assert.match(snapshot, prefix ? /11 confirmed.*CodexReset snapshot dated 2026-12-29.*5 records in Beijing and 3 in New York/ :
-      /CodexReset 2026-12-29.*11 条.*北京时间有 5 条跨日，按纽约时间有 3 条跨日/);
+    assert.match(snapshot, prefix ? /11 confirmed.*CodexReset snapshot dated 2026-12-29.*6 records in Beijing and 4 in New York/ :
+      /CodexReset 2026-12-29.*11 条.*北京时间有 6 条跨日，按纽约时间有 4 条跨日/);
     assert.ok(snapshot.includes('<code>timeline.csv</code>'));
     assert.ok(snapshot.includes('href="https://codex-reset.com/api/timeline"'));
     assert.doesNotMatch(comparison, /javascript:|event-pending|event-grant/);
@@ -633,7 +633,7 @@ async function checkSeo(base, stateDir) {
     const links = tags(html,'link');
     const slug = route.replace(/^\/en\//, '/');
     const prefix = route.startsWith('/en/') ? '/en' : '';
-    if (slug === '/about' || slug === '/time-zones') {
+    if (slug === '/about' || slug === '/time-zones' || slug === '/reset-deadlines') {
       const content = html.split('<article class="plain">')[1].split('</article>')[0];
       for (const signal of ['@thsottiaux', 'codex-reset.com', prefix ? 'sync observation times' : '观测时间同步自',
         prefix ? 'unofficial project' : '非官方项目']) assert.ok(content.includes(signal), route);
@@ -685,13 +685,22 @@ async function checkSeo(base, stateDir) {
         assert.equal(examples[index], esc(`curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia${endpoint}'`));
       }
     }
-    if (slug === '/time-zones') {
+    if (slug === '/reset-deadlines') {
+      assert.ok(graph.some(node=>node['@type']==='Article' && node.citation.length===8));
+      const data = graph.find(node=>node['@type']==='Dataset');
+      assert.equal(data.distribution.length,2);
+      for (const entry of data.distribution) assert.ok(html.includes('>' + entry.contentUrl + '</a>'));
+      assert.ok(html.includes('11,511') && html.includes('−01:26:01') && html.includes('+00:02:32'));
+      assert.ok(html.includes(prefix ? '12-27 00:00:00' : '12-27 08:00:00'));
+      assert.ok(html.includes('first_collected_at') && html.includes('first_confirmed_at'));
+    } else if (slug === '/time-zones') {
+      assert.ok(html.includes(`href="${prefix}/reset-deadlines"`));
       const article = graph.find(node => node['@type'] === 'Article');
       assert.equal(article.isBasedOn, base + '/timeline.csv');
       assert.ok(lead.replace(/<[^>]+>/g, '').includes(article.isBasedOn), 'plain-text readers can copy the CSV URL');
       assert.equal(article.citation, 'https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a');
       assert.ok(html.includes(`href="${article.citation}"`));
-      const pinned = article.citation + '/8a022ce447f11880d8093fd0dd143724e4420547';
+      const pinned = article.citation + '/14a4ef95f8f1aea3d7470635342eff088b719b78';
       for (const file of ['codex-reset-2026-12-29-csv', 'codex-timezones-ipynb']) {
         assert.ok(html.includes(`href="${pinned}#file-${file}"`), route + ' pinned ' + file);
       }

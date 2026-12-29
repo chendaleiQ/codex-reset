@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const trackers = require('./lib/trackers');
+const {downloads} = require('./seo/reset-deadlines');
 const {timelineCsv} = require('./lib/timeline-csv');
 const {initializeDataDir, dataFile} = require('./lib/data-store');
 const pleas = require('./lib/pleas');
@@ -134,6 +135,11 @@ const server = http.createServer(async (req, res) => {
         uptime_seconds: Math.floor(process.uptime()), dataset: datasets.codex, release,
       });
       return json(200, payload);
+    }
+    if (downloads.has(pathname)) {
+      return send(200, 'text/csv; charset=utf-8', downloads.get(pathname), {
+        'content-disposition': `attachment; filename="${pathname.slice(1)}"`, 'x-robots-tag': 'noindex',
+      });
     }
     if (pathname === '/timeline.csv') {
       return send(200, 'text/csv; charset=utf-8', timelineCsv(trackers.codexTimelinePayload()), {

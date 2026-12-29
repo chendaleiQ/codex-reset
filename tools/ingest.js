@@ -1055,6 +1055,20 @@ function recordCheck(tracker, error = null) {
   });
 }
 
+// The Git archive runs a separate collector. Only the live ledger can attest
+// to when this site first collected a row or saw it become confirmed.
+function recordCodexCollection(previous, ledger) {
+  if (fs.realpathSync(dataFile('.')) === fs.realpathSync(path.join(ROOT, 'data'))) return;
+  const before = new Map(previous.events.map(row => [row.id, row]));
+  for (const row of ledger.events) {
+    const old = before.get(row.id);
+    if (!old) row.first_collected_at = ledger.updated_at;
+    if (row.state === 'confirmed' && (!old || codexPending(old))) {
+      row.first_confirmed_at ??= ledger.updated_at;
+    }
+  }
+}
+
 async function collectTracker(tracker, options) {
   const {apply, agyBaseUrl} = options;
   const codex = tracker === 'codex';
@@ -1072,6 +1086,7 @@ async function collectTracker(tracker, options) {
       const ledger = codex ? {...previous, events: result.events,
         updated_at: changed || needsHeartbeat ? new Date(now).toISOString() : previous.updated_at} : result.ledger;
       if (apply) {
+        if (codex && changed) recordCodexCollection(previous, ledger);
         ledger.content_modified_at = changed ? ledger.updated_at : previous.content_modified_at || previous.updated_at;
         saveLedger(tracker, ledger, {writeLedger: changed || needsHeartbeat});
         recordCheck(tracker);

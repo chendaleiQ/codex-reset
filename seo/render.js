@@ -8,6 +8,7 @@ const {
   voidTag = (name, attrs) => `<${name}${Object.entries(attrs).map(([k,v]) => ` ${k}="${esc(v)}"`).join('')}>`,
   tag = (name, attrs, body) => voidTag(name, attrs) + body + `</${name}>`,
 } = require('./html');
+const {deadlines, downloads} = require('./reset-deadlines');
 const {copyDate, trackerSummary, topics, timeline, timeZones, guideSlugs, about, status, extraGuides, archiveMonths, topicContent} = require('./topics');
 const guidesData = require('./guides.json');
 const {getTracker, TRACKER_IDS} = require('../lib/trackers');
@@ -95,7 +96,7 @@ ${themeColors(meta)}
 <link rel="canonical" href="${esc(url)}">
 ${[...locales, 'x-default'].map(lang => voidTag('link', {rel:'alternate', hreflang:lang, href:origin + route(page, lang)})).join('\n')}
 <link rel="alternate" type="application/rss+xml" title="${meta.name}" href="${feed(id)}">
-<meta property="og:type" content="${page.startsWith('guide/') || page === timeZones ? 'article' : 'website'}">
+<meta property="og:type" content="${page.startsWith('guide/') || page === timeZones || page === deadlines ? 'article' : 'website'}">
 <meta property="og:site_name" content="${meta.name}">
 <meta property="og:locale" content="${locale === 'en' ? 'en_US' : 'zh_CN'}">
 <meta property="og:title" content="${esc(title)}">
@@ -285,9 +286,11 @@ const robotsTxt = origin => `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: 
 function topicLinks(locale, page) {
   const en = locale === 'en';
   const guideLink = slug => `<a href="${route('guide/' + slug,locale)}">${esc(guidesData[slug][en ? 'en' : 'zh'].title)}</a>`;
-  if (page === timeZones) return ['codex-5-hour-limit','reset-api'].map(guideLink).join(' · ');
+  const study = `<a href="${route(deadlines,locale)}">${en ? 'Reset deadlines vs observations' : '公告截止时间与实际观测对照'}</a>`;
+  if (page === timeZones) return [study, ...['codex-5-hour-limit','reset-api'].map(guideLink)].join(' · ');
   return [`<a href="${route(timeline,locale)}" data-visit="history">${en ? 'Codex reset timeline' : 'Codex 重置历史时间线'}</a>`,
     `<a href="${route(timeZones,locale)}">${en ? 'Reset dates across five time zones' : '五个时区的重置日期对照'}</a>`,
+    ...(page === deadlines ? [] : [study]),
     `<a href="${route(about,locale)}">${en ? 'About this tracker' : '关于本站'}</a>`,
     `<a href="${route(status,locale)}">${en ? 'Data status' : '服务状态'}</a>`,
     ...extraGuides.map(entry => `<a href="${route(entry.id,locale)}">${esc(en ? entry.enTitle : entry.zhTitle)}</a>`),
@@ -335,6 +338,8 @@ function llmsTxt(origin) {
     pair(status, '数据覆盖与更新情况', 'Ledger coverage and updates'),
     pair(status + '#codex-coverage', '最新确认重置、双时间记录与缺测条数', 'Last confirmed reset, paired timestamps and missing data'),
     pair(timeline, 'Codex 逐条公告与时间线（北京时间）', 'Codex event timeline (UTC+8)'),
+    pair(deadlines, '2026 年 12 月 Codex 重置截止时间、观测差值与本站采集实录', 'December 2026 Codex deadlines, observation offsets and collection logs'),
+    ...[...downloads.keys()].map(path => `- [${path.slice(1)}](${origin}${path})`),
     pair(timeZones, '五个时区公告和观测跨日数、样本与 CSV', 'Announcement vs observation dates across five time zones, counts and CSV'),
     pair(timeline + '#latest', '按类型核对最新记录、时间依据和原帖', 'Latest events by type, timestamp basis and sources (UTC and UTC+8)'),
     pair(timeline + '#download', '免费下载历史记录与筛选方法', 'Free historical records and filters') + ` · [CSV](${origin}/timeline.csv)`,

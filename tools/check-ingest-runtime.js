@@ -109,8 +109,17 @@ global.fetch = (url, options) => {
       const compareAgy = (await agyStatus()).data;
       assert.equal(compareAgy.latest_reset.announced_at, agyHistory[0].announced_at);
 
+      const original = read('ledger');
+      const preview = await ingest(['--only', 'codex', '--no-ai']);
+      assert.equal(preview.status, 0, preview.output);
+      assert.deepEqual(read('ledger'), original);
       await collect('codex');
-      assert.equal(read('ledger').events.at(-1).state, 'announced');
+      const pending = read('ledger');
+      assert.deepEqual(pending.events[0], original.events[0]);
+      assert.equal(pending.events.at(-1).state, 'announced');
+      assert.equal(pending.events.at(-1).first_collected_at, pending.updated_at);
+      assert.equal(pending.events.at(-1).first_confirmed_at, undefined);
+      assert.equal(new Date(pending.updated_at).toISOString(), pending.updated_at);
       codexPost.confirmed = true;
       codexPost.observed_at = observedAt;
       delete codexPost.effective_at;
@@ -137,6 +146,14 @@ global.fetch = (url, options) => {
       }
 
       const legacy = read('ledger');
+      assert.equal(legacy.events.at(-1).first_collected_at, pending.updated_at);
+      assert.equal(legacy.events.at(-1).first_confirmed_at, legacy.updated_at);
+      assert.deepEqual(legacy.events[0], original.events[0]);
+      await collect('codex', '--force-touch');
+      assert.deepEqual(read('ledger').events, legacy.events, 'heartbeats leave first collection times intact');
+      const publicRow = (await json('/api/timeline')).events.at(-1);
+      assert.equal(publicRow.first_collected_at, pending.updated_at);
+      assert.equal(publicRow.first_confirmed_at, legacy.updated_at);
       assert.equal(legacy.events.at(-1).effective_at, null);
       assert.equal(legacy.events.at(-1).at, observedAt);
       assert.equal(legacy.events.at(-1).date, '2025-12-06');
@@ -252,6 +269,8 @@ global.fetch = (url, options) => {
           assert.equal(ledger.events.length, 2);
           const reset = ledger.events.at(-1);
           assert.equal(reset.state, 'confirmed');
+          assert.equal(reset.first_collected_at, ledger.updated_at);
+          assert.equal(reset.first_confirmed_at, ledger.updated_at);
           assert.equal(reset.effective_at, landed.effective_at);
           assert.equal(reset.observed_at, landed.observed_at);
           assert.equal(reset.at, effectiveAt);
@@ -283,6 +302,8 @@ global.fetch = (url, options) => {
           const [reset] = ledger.events;
           assert.equal(reset.id, 'r002');
           assert.equal(reset.state, 'confirmed');
+          assert.equal(reset.first_collected_at, undefined, 'old announcements have no known collection time');
+          assert.equal(reset.first_confirmed_at, ledger.updated_at);
           assert.equal(reset.effective_at, null);
           assert.equal(reset.observed_at, confirmedAt);
           assert.equal(reset.at, confirmedAt);
@@ -300,6 +321,7 @@ global.fetch = (url, options) => {
       for (const budget of [false, true]) {
         const backlog = Array.from({length: 11}, (_, i) => row('r' + String(i + 1).padStart(3, '0'),
           new Date(Date.parse(olderAt) + i * day).toISOString()));
+        Object.assign(backlog[0], {first_collected_at: announcedAt, first_confirmed_at: observedAt});
         saveCodex(backlog);
         modelBatches = [];
         const waitModel = () => new Promise(resolve => { answerModel = resolve; });
@@ -318,6 +340,9 @@ global.fetch = (url, options) => {
         assert.deepEqual(modelBatches[1], ['r011']);
         const during = read('ledger').events;
         assert.equal(during.filter(event => event.quote_zh).length, 10, 'batch one is on disk before batch two returns');
+        assert.equal(during[0].first_collected_at, announcedAt);
+        assert.equal(during[0].first_confirmed_at, observedAt);
+        assert.ok(during.at(-1).first_collected_at);
         assert.equal(during.at(-1).quote, 'New concurrent announcement.');
         if (!budget) second.fail();
         const unfinished = await translating;

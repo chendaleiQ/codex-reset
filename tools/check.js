@@ -573,6 +573,33 @@ function checkTrackers(tmp) {
   assert.match(map.months[0], /'25/);
   assert.equal(map.cells.reduce((n,c) => n + c.count, 0), 3);
   assert.deepEqual(Object.keys(fixture.datasetsSummary({now})), ['codex','agy','claude']);
+  const legacy = [
+    ['r058', '2113492502355562875', '2026-10-23T17:40:51.000Z', '2026-10-23T04:47:34.010Z'],
+    ['r059', '2114200291319124163', '2026-10-25T06:10:01.000Z', '2026-10-25T03:40:04.049Z'],
+    ['r060', '2114588174249071102', '2026-10-26T06:08:46.000Z', '2026-10-26T05:21:22.546Z'],
+  ];
+  const originals = legacy.map(([id, post, observed_at]) => ({
+    ...event(id, observed_at), observed_at, source_url: 'https://x.com/thsottiaux/status/' + post,
+  }));
+  write('ledger.json', {events:originals});
+  const timeline = fixture.codexTimelinePayload({now});
+  assert.deepEqual(timeline.events, originals.map((row, i) => ({...row, announced_at:legacy[i][3]})));
+  const csv = require('../lib/timeline-csv').timelineCsv(timeline).trim().split('\r\n').slice(1);
+  assert.deepEqual(csv.map(line => line.split(',')[9]), ['1','0','0']);
+  const restored = fixture.resetsPayload('codex', {now}).data;
+  assert.deepEqual(restored.map(r => [r.id, r.reset_at, r.announced_at]),
+    legacy.map(([id, , observed, posted]) => [id, observed, posted]).reverse());
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'data/ledger.json'), 'utf8')).events, originals);
+
+  const earlier = '2026-10-22T00:00:00.000Z';
+  for (const change of [{kind:'banked'}, {state:'announced'}, {id:'other'}, {observed_at:null},
+    {announced_at:earlier}, {at:earlier, announced_at:earlier, observed_at:earlier},
+    {quote_source_url:originals[1].source_url}, {source_url:originals[1].source_url},
+    {source_url:originals[0].source_url.replace('x.com', 'example.com')}]) {
+    const row = {...originals[0], ...change};
+    write('ledger.json', {events:[row]});
+    assert.deepEqual(fixture.codexTimelinePayload({now}).events, [row]);
+  }
   assert.ok(trackers.statusPayload('codex').data.stats.total > 50);
   assert.equal(trackers.resetsPayload('agy').data.length, trackers.statusPayload('agy').data.stats.total);
 }

@@ -38,6 +38,36 @@ async function checkMigration() {
     assert.deepEqual(readJson(dataFile('agy-ledger.json')), localAgy, 'retain the most complete AGY host snapshot');
     assert.equal(readJson(dataFile('meta.json')).coverage.last_event, next);
 
+    const stamps = {first_collected_at: next, first_confirmed_at: newer};
+    const collected = {...event, ...stamps};
+    const pending = {...event, state: 'announced', first_collected_at: next};
+    const withEvent = row => ({...active, events: [...codex.events, row]});
+    const updated = {...active, updated_at: newer, events: [...codex.events, {...event, quote: 'Updated reset'}]};
+    writeJson('ledger.json', withEvent(collected));
+    await migrate(exportActive(updated, agy));
+    assert.deepEqual(readJson(dataFile('ledger.json')).events.at(-1), {...updated.events.at(-1), ...stamps},
+      'host collection times survive a changed quote in a newer active export');
+    writeJson('ledger.json', updated);
+    await migrate(exportActive(withEvent(collected), agy));
+    assert.deepEqual(readJson(dataFile('ledger.json')).events.at(-1), {...updated.events.at(-1), ...stamps},
+      'an active export can preserve collection times when the host lacks them');
+    writeJson('ledger.json', withEvent(pending));
+    await migrate(exportActive(updated, agy));
+    assert.deepEqual(readJson(dataFile('ledger.json')).events.at(-1), {...updated.events.at(-1), first_collected_at: next},
+      'a snapshot upgrade cannot establish the first confirmation time');
+    const reusedId = {...event, source_url: 'https://x.com/thsottiaux/status/700003', quote_source_url: null};
+    writeJson('ledger.json', withEvent(pending));
+    await assert.rejects(migrate(exportActive(withEvent(reusedId), agy)), /no complete snapshot/);
+    assert.deepEqual(readJson(dataFile('ledger.json')).events.at(-1), pending,
+      'do not transfer a pending notice timestamp to another post with the same ID');
+
+    const stampedSeedRow = {...codex.events[0], first_confirmed_at: next};
+    writeJson('ledger.json', {...codex, updated_at: stampedSeedRow.at, events: [stampedSeedRow]});
+    await migrate({});
+    const fromImage = readJson(dataFile('ledger.json'));
+    assert.equal(fromImage.events.length, codex.events.length);
+    assert.deepEqual(fromImage.events[0], stampedSeedRow, 'image migration keeps confirmation-only live evidence');
+
     const partial = {...codex, updated_at: newer, events: [{...codex.events[0], quote_zh: 'fixture preserved host translation'}]};
     writeJson('ledger.json', partial);
     const activeWithoutTranslation = {...active, events: active.events.map((row, index) =>

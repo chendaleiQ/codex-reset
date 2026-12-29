@@ -22,7 +22,7 @@ const checkedAt = '2026-12-01T12:01:00.000Z';
 const pageNonces = new Set(), missingPageNonces = new Set(), sitemapNonces = new Set();
 let fault, codexStatusReads = 0;
 const guideSlugs = ['codex-reset','codex-5-hour-limit','codex-banked-reset','codex-quota-run-out','codex-reset-alert','codex-usage-limit-today','codex-weekly-limit','codex-http-429','codex-reset-time','codex-reset-announcement','codex-reset-faq','reset-api','codex-reset-probability','agy-gemini-reset','claude-code-reset'];
-const topicPaths = ['/timeline', '/time-zones', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
+const topicPaths = ['/timeline', '/time-zones', '/reset-deadlines', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
 const archivePaths = ['/archive/2026-08', '/archive/2026-09'];
 const pages = ['/', '/agy', '/claude', ...topicPaths, ...archivePaths].flatMap(route => [route, '/en' + route]);
 const server = http.createServer((req, res) => {

@@ -112,7 +112,7 @@ async function verifyDeployment(manifest, base = 'https://codex-reset.opentunnel
     if (pageRelease) assert.ok(root.includes(`data-release="${manifest.id}"`), `${route}: stale HTML release`);
     const topic = [...topicPages, ...archivePages].some(path => route === path || route === '/en' + path);
     if (topic) {
-      const second = route.endsWith('/time-zones') ? 'Article' : route.endsWith('/timeline') ? 'Dataset' : /\/archive\/\d{4}-\d{2}$/.test(route) ? 'CollectionPage' : 'FAQPage';
+      const second = route.endsWith('/reset-deadlines') ? 'Dataset' : route.endsWith('/time-zones') ? 'Article' : route.endsWith('/timeline') ? 'Dataset' : /\/archive\/\d{4}-\d{2}$/.test(route) ? 'CollectionPage' : 'FAQPage';
       for (const type of ['BreadcrumbList', second]) {
         assert.ok(html.includes('"@type":"' + type + '"'), route + ': ' + type);
       }

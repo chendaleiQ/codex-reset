@@ -81,6 +81,36 @@ async function checkHttp(base, stateDir) {
   }
   const ledger = await json('/api/timeline');
   assert.ok(Array.isArray(ledger.events));
+  async function frozenCsv(path, columns) {
+    const response = await request(path, 200);
+    assert.equal(response.headers.get('content-type'), 'text/csv; charset=utf-8');
+    assert.equal(response.headers.get('content-disposition'), 'attachment; filename="' + path.slice(1) + '"');
+    assert.equal((await (await request(path, 200, {method:'HEAD'})).text()), '');
+    const rows = (await response.text()).trimEnd().split('\r\n').map(line=>line.split(','));
+    assert.ok(rows.every(row => row.length === columns && row.every(cell => !/^[=+@]/.test(cell))));
+    return rows.slice(1);
+  }
+  const study = await frozenCsv('/codex-deadlines-2026-12.csv', 10);
+  assert.deepEqual(study.map(row=>row[8]), ['', '', '2', '-7438', '6552', '-5161', '152', '-1678']);
+  assert.equal(study[5][6], '2026-12-27T08:00:00+08:00');
+  for (const row of study) {
+    if (['approximate','end_of_day'].includes(row[2])) {
+      assert.deepEqual(row.slice(3,7),['','','','']);
+    } else {
+      assert.equal(Date.parse(row[4]),Date.parse(row[5]));
+      assert.equal(Date.parse(row[6]),Date.parse(row[5]));
+      assert.equal(Date.parse(row[7])-Date.parse(row[5]),Number(row[8])*1000);
+    }
+    assert.match(row[9], /^https:\/\/x\.com\/thsottiaux\/status\/\d+$/);
+  }
+  const checks = await frozenCsv('/codex-collection-2026-12.csv', 7);
+  const length = value => value ? value.split('|').length : 0;
+  assert.equal(checks.length,8);
+  for (const [,minutes,total,gaps,repeated] of checks) {
+    assert.equal(+minutes + length(gaps),1440);
+    assert.equal(+minutes + length(repeated),+total);
+  }
+  assert.deepEqual([1,2,5,6].map(i=>checks.reduce((n,row)=>n+(i<3 ? +row[i] : length(row[i])),0)),[11511,11513,4,2]);
   const download = await request('/timeline.csv', 200);
   assert.equal(download.headers.get('content-type'), 'text/csv; charset=utf-8');
   assert.equal(download.headers.get('content-disposition'), 'attachment; filename="codex-reset-timeline.csv"');

@@ -4,13 +4,16 @@ const {esc} = require('./html');
 const {confirmedReset, codexTimeBasis, crossesBeijingDay} = require('../lib/post-time');
 const guides = require('./guides.json');
 
+const {deadlines, deadlineContent} = require('./reset-deadlines');
+const notebook = 'https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a';
+const revision = notebook + '/14a4ef95f8f1aea3d7470635342eff088b719b78';
 const timeline = 'timeline';
 const timeZones = 'time-zones';
 const about = 'about';
 const status = 'status';
 const editorialDate = '2026-12-24';
 // Editorial revisions stay independent of the collector's heartbeat.
-const revised = new Set(['codex', timeline, timeZones, about, status, 'archive', 'guide/codex-reset-probability',
+const revised = new Set(['codex', timeline, timeZones, deadlines, about, status, 'archive', 'guide/codex-reset-probability',
   ...Object.keys(guides).map(slug => 'guide/' + slug)]);
 // Related tools for guides on public announcements.
 const guideLinks = {
@@ -43,7 +46,7 @@ const extraGuides = [
   {id: 'guide/agy-gemini-reset', tracker: 'agy', zhTitle: 'Antigravity Gemini 配额重置怎么看？记录与间隔说明', enTitle: 'Antigravity Gemini Quota Resets: History and Intervals Explained'},
   {id: 'guide/claude-code-reset', tracker: 'claude', zhTitle: 'Claude Code 配额重置怎么看？备用额度与限额调整', enTitle: 'Claude Code Quota Resets: Banked Grants and Limit Changes Explained'},
 ];
-const topics = [timeline, timeZones, about, status, ...guideSlugs.map(slug => 'guide/' + slug), ...extraGuides.map(guideEntry => guideEntry.id)];
+const topics = [timeline, timeZones, deadlines, about, status, ...guideSlugs.map(slug => 'guide/' + slug), ...extraGuides.map(guideEntry => guideEntry.id)];
 
 function beijingMonth(at) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit'})
@@ -154,15 +157,15 @@ function codexSources(t, linked = false) {
 }
 
 // Keep the quoted result and both files pinned to the same revision, independent of the live ledger.
-function timeZoneSnapshot(t, notebook) {
-  const revision = notebook + '/8a022ce447f11880d8093fd0dd143724e4420547';
+function timeZoneSnapshot(t) {
   const csv = `<a href="${revision}#file-codex-reset-2026-12-29-csv">${t('固定版 CSV', 'snapshot CSV')}</a>`;
   const code = `<a href="${revision}#file-codex-timezones-ipynb">${t('复算笔记本', 'notebook')}</a>`;
   return `<h2 id="snapshot-2026-12-29">${t('引用固定样本', 'Cite the fixed sample')}</h2>`
-    + `<p>${t('CodexReset 2026-12-29（北京时间）快照中，11 条已确认的全局重置记录同时有公告和观测时间，其中按北京时间有 5 条跨日，按纽约时间有 3 条跨日。',
-      'Of the 11 confirmed global reset records with both timestamps in the CodexReset snapshot dated 2026-12-29 (Beijing time), announcement and observation dates differed for 5 records in Beijing and 3 in New York.')}</p>`
+    + `<p>${t('CodexReset 2026-12-29（北京时间）快照中，11 条已确认的全局重置记录同时有公告和观测时间，其中按北京时间有 6 条跨日，按纽约时间有 4 条跨日。',
+      'Of the 11 confirmed global reset records with both timestamps in the CodexReset snapshot dated 2026-12-29 (Beijing time), announcement and observation dates differed for 6 records in Beijing and 4 in New York.')}</p>`
     + `<p>${t(`将${csv}另存为 <code>timeline.csv</code>，与${code}放在同一目录后运行。`,
       `Save the ${csv} as <code>timeline.csv</code> next to the ${code}, then run all cells.`)}</p>`
+    + `<p>${t('第二版根据原帖修正 r058、r059 和 r060 的公告时间。首版误用了观测时间。','Revision 2 restores post times for r058, r059 and r060. The first export used observation times in both fields.')}</p>`
     + `<p>${codexSources(t, true)}</p>`;
 }
 
@@ -171,7 +174,6 @@ function timeZoneContent(locale, url, t) {
   const {events, updated_at} = codexTimelinePayload();
   const {resets, paired, changed} = dateCoverage(events);
   const path = locale === 'en' ? '/en/timeline' : '/timeline';
-  const notebook = 'https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a';
   const title = t('Codex 重置公告和观测会跨日吗？五个时区对照', 'Codex reset dates across five time zones');
   const n = paired.length;
   const description = n ? t(
@@ -212,7 +214,7 @@ function timeZoneContent(locale, url, t) {
     + (details ? `<h2>${t('同一条记录，哪里跨日？公告 → 观测', 'Which dates change? Announcement → observation')}</h2>` + details : '')
     + `<p><a href="${path}">${t('完整时间线', 'Full timeline')}</a> · <a href="${notebook}">${t('用 Python 复算', 'Reproduce in Python')}</a>`
     + (updated_at ? ` · ${t('台账同步', 'Ledger synced')} ${utcMinute(updated_at)} UTC` : '') + '</p>'
-    + timeZoneSnapshot(t, notebook);
+    + timeZoneSnapshot(t);
   return {title, description, lead, body, graph:[{'@type':'Article', headline:title, description, url, inLanguage:locale,
     isBasedOn:csvUrl, citation:notebook}]};
 }
@@ -500,6 +502,7 @@ function topicContent(id, locale, url) {
   const t = (zh, english) => en ? english : zh;
   const month = archiveId(id);
   if (month) return archiveContent(month, locale, url);
+  if (id === deadlines) return deadlineContent(locale, url, t, codexSources(t, true), revision);
   if (id === timeZones) return timeZoneContent(locale, url, t);
   if (id === about) return aboutContent(locale, url);
   if (id === status) return statusContent(locale, url);
