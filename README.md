@@ -2,9 +2,9 @@
 
 [中文站](https://codex-reset.opentunnel.asia/?utm_source=github) · [English site](https://codex-reset.opentunnel.asia/en/?utm_source=github) · [订阅 Codex RSS / Subscribe](https://codex-reset.opentunnel.asia/feed.xml)
 
-想知道 Codex 最近一次公开重置何时生效？在[重置时间线](https://codex-reset.opentunnel.asia/timeline?utm_source=github)核对公告原文和确认状态，或查看[重置规则](https://codex-reset.opentunnel.asia/guide/codex-reset?utm_source=github)。本站无法读取个人额度。查自己何时恢复，请打开 ChatGPT「设置 → 用量」或在 Codex CLI 输入 `/status`。
+想知道 Codex 上次全局重置的时间？在[重置时间线](https://codex-reset.opentunnel.asia/timeline?utm_source=github#latest)核对确认状态和原帖。留意[公告和观测跨日的记录](https://codex-reset.opentunnel.asia/timeline?utm_source=github#announcement-gap)，观测时间可能晚于实际生效时间。查个人恢复时间，请打开 ChatGPT「设置 → 用量」或在 Codex CLI 输入 `/status`。
 
-Check the [Codex reset timeline](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github) for confirmed events and original announcements. The [reset guide](https://codex-reset.opentunnel.asia/en/guide/codex-reset?utm_source=github) explains which limits a global reset can cover. For your own reset time, open Settings → Usage in ChatGPT or run `/status` in Codex CLI.
+Check the [last confirmed global Codex reset](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github#latest) against the original post. [Compare announcement and observation dates](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github#announcement-gap) for events with both timestamps. A reset may have taken effect before it was observed. For your own reset time, open Settings → Usage in ChatGPT or run `/status` in Codex CLI.
 
 本站独立运营，与 OpenAI、Anthropic 和 Google 均无隶属关系。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告，Claude Code 数据来自 [Claude Resets 公开 API](https://claude-resets.com/api/resets)。
 

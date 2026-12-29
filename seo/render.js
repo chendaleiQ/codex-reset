@@ -333,6 +333,7 @@ function llmsTxt(origin) {
     pair(status, '数据覆盖与更新情况', 'Ledger coverage and updates'),
     pair(timeline, 'Codex 逐条公告与时间线（北京时间）', 'Codex event timeline (UTC+8)'),
     pair(timeline + '#latest', '按类型核对最新记录、时间依据和原帖', 'Latest events by type, timestamp basis and sources (UTC and UTC+8)'),
+    pair(timeline + '#announcement-gap', '公告与观测跨日统计（按北京时间）', 'Announcement and observation dates compared in Beijing time'),
     '全局重置只覆盖活动指定的账号和限额。观测时间可能晚于生效时间。请按 #event- 开头的记录锚点核对原帖。',
     'Global resets apply to selected accounts and limits. An observation may follow the effective time. Use the #event- links to check individual records.',
     '',

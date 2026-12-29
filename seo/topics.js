@@ -93,23 +93,62 @@ function eventRow(event, locale, t) {
   return `<li id="event-${esc(event.id)}"><strong>${kind} · ${state}</strong><br>${basis} <time datetime="${esc(event.at)}">${esc(beijingTime(event.at, locale))}</time> (UTC+8) · ${utcMinute(event.at)} UTC${posted}<p>${esc(quote)}${source}</p></li>`;
 }
 
+function resetAnswer(event, at, locale, t) {
+  const stamp = beijingTime(at, locale);
+  const when = t(`北京时间 ${stamp}`, `${stamp} (UTC+8)`);
+  if (event.effective_at) return t(`最新确认的 OpenAI Codex 全局重置生效时间为${when}。`,
+    `The latest confirmed OpenAI Codex global reset took effect on ${when}.`);
+  if (event.observed_at) return t(`最新确认的 OpenAI Codex 全局重置观测时间为${when}，实际生效可能更早。`,
+    `The latest confirmed OpenAI Codex global reset was observed on ${when}. It may have taken effect earlier.`);
+  return t(`最新确认的 OpenAI Codex 全局重置记录时间为${when}，确切生效时间未知。`,
+    `The latest confirmed OpenAI Codex global reset was recorded on ${when}. The exact reset time is unknown.`);
+}
+
 // Use the same ledger snapshot as the rows below. A grant may be newer than
 // the last reset and an announced reset may still be pending.
-function latestEvents(events, locale, t) {
+function latestEvents(events, updatedAt, locale, t) {
+  const reset = events.find(confirmedReset);
   const latest = [
-    [t('已确认的全局重置', 'Confirmed global reset'), events.find(confirmedReset)],
+    [t('已确认的全局重置', 'Confirmed global reset'), reset],
     [t('备用重置发放记录', 'Banked reset record'), events.find(e => e.kind === 'banked' && e.state === 'confirmed')],
     [t('待确认的重置公告', 'Pending reset announcement'), events.find(e => e.kind === 'reset' && !confirmedReset(e))],
   ];
+  const citations = new Set();
   const rows = latest.filter(([, e]) => e).map(([label, event]) => {
-    const utc = utcMinute(event.at);
     const ref = '#event-' + encodeURIComponent(event.id);
-    return `<tr><td><a href="${esc(ref)}">${label}</a></td><td>${timeBasis(event,t)}</td><td>${esc(beijingTime(event.at,locale))}</td><td>${utc}</td></tr>`;
+    const url = event.quote_source_url || event.source_url;
+    const source = /^https?:\/\//i.test(url);
+    if (source) citations.add(url);
+    const link = source ? ` · <a href="${esc(url)}">${t('原帖', 'Post')}</a>` : '';
+    return `<tr><td><a href="${esc(ref)}">${label}</a>${link}</td><td>${timeBasis(event,t)}</td><td>${esc(beijingTime(event.at,locale))}</td><td>${utcMinute(event.at)}</td></tr>`;
   });
-  if (!rows.length) return '';
-  return `<h2 id="latest">${t('最近一次 Codex 全局重置和备用重置分别是什么时候？', 'When were the latest Codex resets and banked grants?')}</h2>`
-    + `<div class="table-wrap" tabindex="0"><table><thead><tr><th>${t('各类最新记录', 'Latest by type')}</th><th>${t('时间依据', 'Time basis')}</th><th>${t('北京时间', 'Beijing')} (UTC+8)</th><th>UTC</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
-    + `<p>${t('点开记录可核对原帖。观测时间可能晚于实际生效时间。活动只覆盖指定账号和限额，个人恢复时间请查用量页。', 'Follow a record to its source. An observation can be later than the actual reset. Offers cover selected accounts and allowances. Check Usage for your own refresh time.')} <a href="${locale === 'en' ? '/en' : ''}/guide/codex-reset">${t('如何区分三种重置？','How the three types of reset work')}</a></p>`;
+  const answer = reset ? resetAnswer(reset, reset.at, locale, t)
+    : t('本站尚未收录已确认的 Codex 全局重置，无法据此判断账号是否已恢复。', 'No confirmed Codex global reset is on file. Your account may still have refreshed.');
+  const sync = updatedAt ? t(`台账同步于北京时间 ${beijingTime(updatedAt,locale)}。`, `Ledger synced at ${utcMinute(updatedAt)} UTC.`) : '';
+  const usage = '<a href="https://chatgpt.com/codex/settings/usage">' + t('个人用量页', 'your Usage page') + '</a>';
+  const body = `<h2 id="latest">${t('Codex 上次全局重置是什么时候？', 'When was the last Codex global reset?')}</h2>`
+    + `<p>${esc(answer)} ${esc(sync)}</p>`
+    + (rows.length ? `<div class="table-wrap" tabindex="0"><table><thead><tr><th>${t('各类最新记录', 'Latest by type')}</th><th>${t('时间依据', 'Time basis')}</th><th>${t('北京时间', 'Beijing')} (UTC+8)</th><th>UTC</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '')
+    + `<p>${t(`备用重置需另行兑换，预告仍待确认。活动只覆盖指定账号和限额。登录${usage}，查看各项限额的恢复时间。`, `Banked resets require redemption. Announcements alone do not confirm a reset. Eligibility varies. Sign in to ${usage} to check when each limit refreshes.`)} <a href="${locale === 'en' ? '/en' : ''}/guide/codex-reset">${t('如何区分三种重置？','How the three types of reset work')}</a></p>`;
+  return {body, citations: [...citations]};
+}
+
+function announcementGap(events, locale, t) {
+  // Compare the two recorded instants, even when the timeline sorts by a
+  // separate effective time. Never impute missing observations from row.at.
+  const paired = events.filter(e => confirmedReset(e) && e.announced_at && e.observed_at);
+  const heading = `<h2 id="announcement-gap">${t('为什么公告和重置记录会差一天？', 'Why can the announcement and reset fall on different dates?')}</h2>`;
+  if (!paired.length) return heading + `<p>${t('暂无同时记录公告和观测时间的已确认全局重置，无法比较日期。', 'No confirmed global reset has both an announcement and an observation time on file.')}</p>`;
+  const day = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
+  const changed = paired.filter(e => day.format(new Date(e.announced_at)) !== day.format(new Date(e.observed_at)));
+  const count = t(`公告可能早于实际重置。按北京时间对比，${paired.length} 条同时有公告与观测时间的已确认全局重置记录中，有 ${changed.length} 条跨日。`,
+    `A reset can be announced in advance. Of ${paired.length} confirmed global reset records with both timestamps, ${changed.length} had different announcement and observation dates in Beijing (UTC+8).`);
+  const example = changed[0] || paired[0];
+  const stamp = at => esc(beijingTime(at, locale));
+  const record = `<a href="#event-${esc(encodeURIComponent(example.id))}">${esc(example.id)}</a>`;
+  const detail = t(`例如 ${record}，公告发于 ${stamp(example.announced_at)}，观测时间为 ${stamp(example.observed_at)}（均为北京时间）。这段间隔不能用来推算个人恢复时间。`,
+    `For example, ${record} was announced on ${stamp(example.announced_at)} and observed on ${stamp(example.observed_at)} (both UTC+8). This gap cannot predict your account’s refresh time.`);
+  return heading + `<p>${count} ${detail}</p>`;
 }
 
 // Timeline and archives count ledger rows, including multiple notices for one reset.
@@ -231,9 +270,9 @@ function trackerSummary(data, locale) {
   const name = id === 'codex' ? 'OpenAI Codex' : id === 'agy' ? 'Antigravity Gemini' : 'Claude Code';
   if (!last) return t(`本站暂无可核对的 ${name} 配额重置记录。未收录公告无法证明今天没有重置，请在账号中核对个人用量。`,
     `No ${name} quota reset is on file. Missing announcements cannot rule out a reset. Check your account for personal usage.`);
+  if (id === 'codex') return resetAnswer(data.latestCodexEvent, stats.last_reset_at, locale, t)
+    + t('适用范围以公告为准，个人恢复时间请查「用量」。', ' Eligibility varies. Check Usage for your own refresh time.');
   const at = beijingTime(stats.last_reset_at, locale);
-  if (id === 'codex') return t(`本站最近一次确认的 OpenAI Codex 全局重置记录在北京时间 ${at}。活动只覆盖指定账号和限额，个人恢复时间请查「用量」。`,
-    `Latest confirmed OpenAI Codex global reset on file: ${at} (UTC+8). Eligibility varies by offer. Check Usage for your own reset time.`);
   const banked = last.kind === 'banked';
   const plans = last.plans.filter(k => !['', 'none', 'unspecified'].includes(k)).map(k => ({
     all:t('全部用户','all users'), paid:t('付费用户','paid users'), 'affected users':t('受影响用户','affected users'), 'paid plans':t('付费套餐','paid plans'),
@@ -376,7 +415,9 @@ function topicContent(id, locale, url) {
   if (id.startsWith('guide/')) return guideContent(id.slice('guide/'.length), locale, url);
   // Timeline (id === timeline)
   const title = t('Codex 重置记录与日历 · 北京时间完整历史', 'Codex Usage Reset History · Full Timeline in Beijing Time');
-  const events = codexTimelinePayload().events.slice().reverse();
+  const snapshot = codexTimelinePayload();
+  const events = snapshot.events.slice().reverse();
+  const latest = latestEvents(events, snapshot.updated_at, locale, t);
   const months = archiveMonths(events);
   const period = months.length ? `${months.at(-1).id} – ${months[0].id}` : t('完整历史', 'Full history');
   const description = eventSummary(events, period, locale);
@@ -384,11 +425,13 @@ function topicContent(id, locale, url) {
   const prefix = en ? '/en' : '';
   const monthLinks = months.map(entry => `<a href="${prefix}/archive/${entry.id}">${entry.id} (${entry.events.length})</a>`).join(' · ');
   return {title, description, heading: title,
-    body: latestEvents(events, locale, t)
+    body: latest.body + announcementGap(events, locale, t)
+      + `<p><a href="/feed.xml">${t('订阅 Codex 公告（RSS）', 'Subscribe to Codex announcements (RSS)')}</a> · <a href="${prefix}/guide/reset-api#resets">${t('免费只读 API 与历史记录示例', 'Free read-only API and reset history examples')}</a></p>`
       + `<h2>${t('按月查看记录', 'Browse records by month')}</h2><p>${monthLinks}</p>`
       + `<p>${t('按北京时间（UTC+8）归档。全局重置优先按生效或观测时间排序，其他事件按记录时间排序。括号内为记录条数，首页会合并同一轮的重置。', 'All dates use Beijing time (UTC+8). Global resets use the effective or observed time when available. Other events use the recorded time. Monthly counts include every record. The tracker groups resets from the same wave.')} <a href="${prefix}/about">${t('统计方法', 'Counting rules')}</a> · <a href="/api/timeline">${t('下载完整记录', 'Download all records')} (JSON)</a></p>`
       + `<h2>${t('重置与备用额度公告', 'Reset and banked grant announcements')}</h2><ol>${rows}</ol>`,
     graph: [{'@type': 'CollectionPage', name: title, url, description, inLanguage: locale},
-      {'@type': 'Dataset', name: title, url, description, inLanguage: locale, ...coverage(events), distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL('/api/timeline', url).href}}]};
+      {'@type': 'Dataset', name: title, url, description, inLanguage: locale, ...coverage(events),
+        ...(latest.citations.length ? {citation:latest.citations} : {}), distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL('/api/timeline', url).href}}]};
 }
 module.exports = {copyDate, trackerSummary, topics, timeline, guide, guideSlugs, about, status, extraGuides, archiveId, archiveMonths, topicContent};

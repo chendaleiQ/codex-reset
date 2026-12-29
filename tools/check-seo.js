@@ -162,6 +162,7 @@ function checkTranslationFixtures(dir, origin) {
   assert.match(summary, /href="#event-r">Confirmed global reset/);
   assert.match(summary, /href="#event-s">Pending reset announcement/);
   assert.doesNotMatch(summary, /Banked reset record/);
+  assert.match(summary, /recorded on Jan 1, 2026, 2:00 AM .*exact reset time is unknown/);
   assert.ok(summary.includes('2025-12-31 18:00') && summary.includes('Jan 1, 2026, 2:00 AM'));
   for (const route of routes.filter(route => !route.endsWith('/claude'))) {
     const en = route.startsWith('/en/'), agy = route.endsWith('/agy'), tracker = agy ? 'agy' : 'codex';
@@ -197,6 +198,51 @@ function checkTranslationFixtures(dir, origin) {
   const frequency = renderTopic({origin, page:'guide/codex-reset-probability', locale:'en'});
   assert.doesNotMatch(frequency, /—%|null%|NaN/);
   assert.match(frequency, /no complete Codex reset intervals/);
+
+  // A later grant or preview must not supersede a confirmed global reset.
+  // UTC dates can agree even when the two instants fall on different Beijing days.
+  const observed = {id:'obs', kind:'reset', state:'confirmed', quote, source_url:url,
+    at:start, announced_at:'2026-01-01T15:55:00Z', observed_at:'2026-01-01T16:05:00Z'};
+  const same = {...observed, id:'same', announced_at:at, observed_at:start};
+  const bank = {...observed, id:'grant', kind:'banked', at:end, quote_source_url:url+'2'};
+  const preview = {...observed, id:'pending', state:'preview', at:winter, source_url:'javascript:alert(1)'};
+  const fixtureTopic = locale => renderTopic({origin, page:'timeline', locale});
+  const fixtureHome = locale => renderDocument({origin, tracker:'codex', locale});
+  write('ledger.json', {events:[preview, bank, observed, same], updated_at:winter});
+  const observedTimeline = fixtureTopic('en');
+  for (const [locale, prefix] of [['zh-CN',''], ['en','/en']]) {
+    const html = fixtureTopic(locale);
+    assert.ok(html.includes(`href="${prefix}/guide/reset-api#resets"`));
+    assert.ok(html.includes('href="/feed.xml"'));
+  }
+  const overview = observedTimeline.split('id="latest"')[1].split('id="announcement-gap"')[0];
+  assert.ok(overview.includes('observed on Jan 2, 2026, 12:05 AM (UTC+8)'));
+  assert.ok(overview.includes('Ledger synced at 2026-01-03 00:00 UTC'));
+  assert.ok(overview.includes('href="https://chatgpt.com/codex/settings/usage"'));
+  assert.ok(overview.includes('href="#event-grant"') && overview.includes('href="#event-pending"'));
+  assert.ok(overview.includes('href="' + url + '2"') && !observedTimeline.includes('javascript:'));
+  const graph = JSON.parse(observedTimeline.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])['@graph'];
+  assert.deepEqual(graph.find(node => node['@type'] === 'Dataset').citation, [url, url+'2']);
+  assert.ok(observedTimeline.includes('Of 2 confirmed global reset records with both timestamps, 1 had different'));
+  assert.ok(observedTimeline.includes('href="#event-obs">obs</a> was announced on Jan 1, 2026, 11:55 PM'));
+  assert.ok(fixtureTopic('zh-CN').includes('有 1 条跨日'));
+  assert.ok(fixtureHome('zh-CN').includes('观测时间为北京时间 2026年1月2日 00:05'));
+  assert.ok(fixtureHome('en').includes('observed on Jan 2, 2026, 12:05 AM (UTC+8)'));
+  write('ledger.json', {events:[{...observed, effective_at:'2026-01-01T16:02:00Z'}]});
+  for (const page of [fixtureHome('en'), fixtureTopic('en')]) assert.ok(page.includes('took effect on Jan 2, 2026, 12:02 AM'));
+  assert.ok(fixtureTopic('en').includes('observed on Jan 2, 2026, 12:05 AM (both UTC+8)'));
+  write('ledger.json', {events:[preview, bank]});
+  assert.ok(fixtureTopic('en').includes('No confirmed Codex global reset is on file'));
+  assert.ok(fixtureHome('en').includes('No OpenAI Codex quota reset is on file'));
+  write('ledger.json', {events:[]});
+  assert.doesNotMatch(fixtureTopic('en'), /Ledger synced|1970|temporalCoverage|"citation"|<table>|NaN|undefined/);
+  assert.ok(fixtureTopic('zh-CN').includes('无法比较日期'));
+  for (const prefix of ['', '/en']) {
+    const map = sitemapXml(origin, {codex:'2031-02-17', agy:'2031-02-18'});
+    for (const pathname of ['/', '/timeline']) {
+      assert.ok(map.includes(`<loc>${origin}${prefix}${pathname}</loc><lastmod>2031-02-17</lastmod>`));
+    }
+  }
 
   const {format} = require(path.join(dir, 'public/js/post-text'));
   const legacy = {text:'4pm PST or 4pm PST? <x> & "y"', text_zh:' 下午 4 点还是下午 4 点（PST）？<甲> & 乙 ',
@@ -666,6 +712,7 @@ async function checkSeo(base, stateDir) {
   for (const term of ['AGY','Gemini','Antigravity','Claude Code']) assert.ok(llms.includes(term));
   for (const route of allRoutes) assert.ok(llms.includes('(' + base + route + ')'));
   assert.ok(llms.includes(base + '/en/timeline#latest'));
+  for (const prefix of ['', '/en']) assert.ok(llms.includes(base + prefix + '/timeline#announcement-gap'));
   assert.ok(llms.includes('(' + base + '/openapi.json)'));
   const codexFeed = await read('/feed.xml', /rss/);
   const latest = JSON.parse(await read('/api/v1/resets?tracker=codex', /json/)).data[0];

@@ -29,6 +29,8 @@
 ## 中英文搜索与引用
 
 - 公开事件由 [最新分类记录](https://codex-reset.opentunnel.asia/timeline#latest) 和 [Latest by type](https://codex-reset.opentunnel.asia/en/timeline#latest) 给出。按台账事件区分已确认重置、已确认备用次数、待确认公告，标明生效、观测或记录时间。点击分类跳到具体原帖记录。Codex RSS 的事件链接指向英文时间线，保留原帖地址作为 GUID。
+- 首页和时间线在初始 HTML 中标明最新已确认全局重置的时间依据。首页按合并后的重置统计，时间线按单条记录分别展示重置、备用和待确认公告，保留对应原帖及个人用量页入口。台账同步时间取 `updated_at`，不能当成重置生效时间，也不用于替代站点地图的内容修改时间。
+- [公告与观测跨日对照](https://codex-reset.opentunnel.asia/timeline#announcement-gap) 和 [英文对照](https://codex-reset.opentunnel.asia/en/timeline#announcement-gap) 从同一份台账计算。可下载 `/api/timeline`，只保留 `kind=reset`、`state=confirmed` 且同时有 `announced_at`、`observed_at` 的记录，比较两个时间在 Asia/Shanghai 的日期。统计单位是记录，缺少任一时间就跳过，不用 `at`、生效时间或原帖时间补齐。示例链接回具体事件，这一差值不能预测个人恢复时间。
 - 12 篇静态指南的可见编辑日期、Article 的 dateModified 和 sitemap 同源。文末列出参考资料，登录入口不当作结构化引用。涉及账号差异时以 [OpenAI 重置规则](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex) 和实际用量页为准。
 - 公开 GitHub 仓库的中英文链接带 `utm_source=github`，规范网址、语言链接和站点地图保持干净。搜索引擎提交只用规范网址。定期核实 Google、Bing、百度各站点权限、地图处理和点击，另查真实回答引用。
 
