@@ -146,6 +146,26 @@ function dateCoverage(events) {
   return {resets, paired, changed};
 }
 
+const observationSite = 'codex-reset.com';
+function codexSources(t, linked = false) {
+  const source = linked ? `<a href="https://${observationSite}/api/timeline">${observationSite}</a>` : observationSite;
+  return t(`Codex 公告见 @thsottiaux 的 X 原帖，观测时间同步自 ${source} 的公开时间线。本站是非官方项目，整理记录并比较各时区的日期，不实测个人额度。`,
+    `Codex announcements come from @thsottiaux on X. We sync observation times from the public timeline at ${source}. This unofficial project organizes records and compares dates across time zones. We do not measure personal quotas.`);
+}
+
+// Keep the quoted result and both files pinned to the same revision, independent of the live ledger.
+function timeZoneSnapshot(t, notebook) {
+  const revision = notebook + '/8a022ce447f11880d8093fd0dd143724e4420547';
+  const csv = `<a href="${revision}#file-codex-reset-2026-12-29-csv">${t('固定版 CSV', 'snapshot CSV')}</a>`;
+  const code = `<a href="${revision}#file-codex-timezones-ipynb">${t('复算笔记本', 'notebook')}</a>`;
+  return `<h2 id="snapshot-2026-12-29">${t('引用固定样本', 'Cite the fixed sample')}</h2>`
+    + `<p>${t('CodexReset 2026-12-29（北京时间）快照中，11 条已确认的全局重置记录同时有公告和观测时间，其中按北京时间有 5 条跨日，按纽约时间有 3 条跨日。',
+      'Of the 11 confirmed global reset records with both timestamps in the CodexReset snapshot dated 2026-12-29 (Beijing time), announcement and observation dates differed for 5 records in Beijing and 3 in New York.')}</p>`
+    + `<p>${t(`将${csv}另存为 <code>timeline.csv</code>，与${code}放在同一目录后运行。`,
+      `Save the ${csv} as <code>timeline.csv</code> next to the ${code}, then run all cells.`)}</p>`
+    + `<p>${codexSources(t, true)}</p>`;
+}
+
 // Compare the same pairs everywhere. Civil dates use historical offsets, including DST.
 function timeZoneContent(locale, url, t) {
   const {events, updated_at} = codexTimelinePayload();
@@ -159,7 +179,7 @@ function timeZoneContent(locale, url, t) {
     `In Beijing (UTC+8), ${changed.length} of ${n} confirmed Codex global reset records with both timestamps had different announcement and observation dates.`)
     : t('暂无同时有公告与观测时间的已确认 Codex 全局重置记录。', 'No confirmed Codex global reset record has both an announcement and an observation time.');
   const csvUrl = new URL('/timeline.csv', url).href;
-  const lead = `<a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载 CSV', 'Download CSV')} · ${esc(csvUrl)}</a> · <code>cross_day_beijing</code> `
+  const lead = `<a href="/timeline.csv" download="codex-reset-timeline.csv">${t('下载最新 CSV', 'Download live CSV')} · ${esc(csvUrl)}</a> · <code>cross_day_beijing</code> `
     + t('为 1 表示跨日，0 表示同日，空白表示不符合条件或缺少时间。', 'is 1 for different dates, 0 for the same date and blank for ineligible or incomplete records.');
   const crossing = zone => {
     const date = new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'});
@@ -191,7 +211,8 @@ function timeZoneContent(locale, url, t) {
     + (n ? `<p>${t('将公告和观测时间分别转为当地时间，再比较日期。各地午夜不同，纽约和洛杉矶按当日夏令时规则计算。', 'Convert both timestamps to local time before comparing dates. Midnight falls at different instants. New York and Los Angeles use the daylight saving rules in effect on each date.')}</p>` : '')
     + (details ? `<h2>${t('同一条记录，哪里跨日？公告 → 观测', 'Which dates change? Announcement → observation')}</h2>` + details : '')
     + `<p><a href="${path}">${t('完整时间线', 'Full timeline')}</a> · <a href="${notebook}">${t('用 Python 复算', 'Reproduce in Python')}</a>`
-    + (updated_at ? ` · ${t('台账同步', 'Ledger synced')} ${utcMinute(updated_at)} UTC` : '') + '</p>';
+    + (updated_at ? ` · ${t('台账同步', 'Ledger synced')} ${utcMinute(updated_at)} UTC` : '') + '</p>'
+    + timeZoneSnapshot(t, notebook);
   return {title, description, lead, body, graph:[{'@type':'Article', headline:title, description, url, inLanguage:locale,
     isBasedOn:csvUrl, citation:notebook}]};
 }
@@ -256,14 +277,14 @@ function aboutContent(locale, url) {
   const en = locale === 'en';
   const t = (zh, english) => en ? english : zh;
   const title = t('关于本站 — 数据来源、统计方法与局限', 'About — Sources, Method and Limitations');
-  const description = t('Reset Tracker 的数据来源、统计口径与局限：Codex 公告来自 @thsottiaux 的公开 X 原帖，AGY 与 Claude 数据来自公开接口；本站不读取个人账号配额，与 OpenAI、Anthropic、Google 无隶属关系。', 'How Reset Tracker works: Codex announcements come from @thsottiaux on X, AGY and Claude data from public APIs. The site never reads personal account quota and is unaffiliated with OpenAI, Anthropic or Google.');
+  const description = t(`Reset Tracker 整理 @thsottiaux 的 X 公告和 ${observationSite} 的观测时间。AGY 与 Claude 数据来自公开接口。本站不读取个人账号配额，与 OpenAI、Anthropic、Google 无隶属关系。`, `Reset Tracker combines @thsottiaux’s X posts with observation times from ${observationSite}. AGY and Claude data come from public APIs. We never read personal quotas and are unaffiliated with OpenAI, Anthropic or Google.`);
   const faq = [
     [t('本站的数据从哪里来？', 'Where does the data come from?'),
-      t('Codex 追踪 @thsottiaux 在 X 上公开的公告；Antigravity（Gemini）数据同步自 agyresets.com 公开接口，Claude Code 数据来自 claude-resets.com 公开 API。每条记录都保留原帖链接，可以回去核对。', 'Codex announcements are @thsottiaux’s public X posts. Antigravity (Gemini) data syncs from the agyresets.com public API and Claude Code data from the claude-resets.com public API. Every record links back to its original post.')],
+      codexSources(t) + t('Antigravity（Gemini）和 Claude Code 数据分别来自 agyresets.com 和 claude-resets.com 的公开接口。', ' Antigravity (Gemini) and Claude Code data come from the public APIs at agyresets.com and claude-resets.com, respectively.')],
     [t('平均间隔是怎么算的？', 'How is the average interval calculated?'),
       t('把相邻两条计入统计的记录相隔的时间相加，再除以间隔数。Codex 用重置时间，AGY 和 Claude Code 用公告时间。当前仍在等待的时间不计入平均值。', 'Add the gaps between consecutive counted records and divide by the number of gaps. Codex uses reset times. AGY and Claude Code use announcement times. The current unfinished wait is excluded from the average.')],
     [t('本站能查到我个人账号的剩余额度吗？', 'Can this site see my personal quota?'),
-      t('不能。本站只记录公开公告。个人限额和刷新时间请在 ChatGPT「设置 → 用量」或 Codex CLI 的 /status 中查看。', 'No. The tracker only records public announcements. Check Settings → Usage in ChatGPT or run /status in Codex CLI for personal limits and refresh times.')],
+      t('不能。个人限额和刷新时间请在 ChatGPT「设置 → 用量」或 Codex CLI 的 /status 中查看。', 'No. Check Settings → Usage in ChatGPT or run /status in Codex CLI for personal limits and refresh times.')],
   ];
   const prefix = en ? '/en' : '';
   const body = `<h2>${t('统计方法', 'Counting rules')}</h2>`
