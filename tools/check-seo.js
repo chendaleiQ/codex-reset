@@ -586,6 +586,7 @@ async function checkSeo(base, stateDir) {
       for (const id of ['access','status','resets']) assert.ok(article.includes(`<h2 id="${id}">`), route);
       assert.ok(article.includes(prefix ? 'ongoing free access' : '持续免费开放'));
       assert.ok(article.includes(prefix ? 'credit card' : '银行卡'));
+      assert.ok(article.includes('href="/openapi.json"'));
       const examples = [...article.matchAll(/<pre><code>(.*?)<\/code><\/pre>/gs)].map(match => match[1]);
       assert.equal(examples.length, 3);
       const sample = JSON.parse(examples[1].replaceAll('&quot;', '"')).data.latest_reset;
@@ -665,6 +666,7 @@ async function checkSeo(base, stateDir) {
   for (const term of ['AGY','Gemini','Antigravity','Claude Code']) assert.ok(llms.includes(term));
   for (const route of allRoutes) assert.ok(llms.includes('(' + base + route + ')'));
   assert.ok(llms.includes(base + '/en/timeline#latest'));
+  assert.ok(llms.includes('(' + base + '/openapi.json)'));
   const codexFeed = await read('/feed.xml', /rss/);
   const latest = JSON.parse(await read('/api/v1/resets?tracker=codex', /json/)).data[0];
   assert.ok(codexFeed.includes(`<link>${base}/en/timeline#event-${latest.id}</link>`));

@@ -1,0 +1,638 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Reset Tracker",
+    "version": "1.0.0",
+    "description": "Read public quota reset announcements for Codex, Gemini in Antigravity and Claude Code. Reset Tracker is independent of OpenAI, Google and Anthropic. Ongoing free access requires no account, key or payment card. No unlimited request or uptime guarantee. This service cannot read or change personal quotas. Source content retains its original rights.",
+    "contact": {
+      "name": "Reset Tracker",
+      "url": "https://codex-reset.opentunnel.asia/"
+    },
+    "x-logo": {
+      "url": "https://codex-reset.opentunnel.asia/icon-512.png"
+    },
+    "x-providerName": "codex-reset.opentunnel.asia",
+    "x-source": "https://github.com/chendaleiQ/codex-reset"
+  },
+  "externalDocs": {
+    "description": "Usage terms, examples and data sources",
+    "url": "https://codex-reset.opentunnel.asia/en/guide/reset-api"
+  },
+  "servers": [
+    {
+      "url": "https://codex-reset.opentunnel.asia"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/api/v1/status": {
+      "get": {
+        "operationId": "getResetStatus",
+        "summary": "Get the latest reset and pending notices",
+        "description": "Read data.latest_reset and data.stats. A scheduled reset or active watch is provisional. A Claude banked grant can be the most recent event.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tracker"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public JSON response. The example shows selected fields from a historical snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                },
+                "example": {
+                  "meta": {
+                    "api_version": "v1",
+                    "tracker": "codex",
+                    "updated_at": "2026-12-28T23:34:01.857Z",
+                    "content_version": "c31782126e479503a36da622752366090f923c32e20f9bbdd6fa87cf374ab4e2",
+                    "generated_at": "2026-12-29T04:02:56.269Z"
+                  },
+                  "data": {
+                    "tracker": "codex",
+                    "updated_at": "2026-12-28T23:34:01.857Z",
+                    "latest_reset": {
+                      "id": "r069",
+                      "announced_at": "2026-12-28T23:03:48.000Z",
+                      "posted_at": "2026-12-28T23:03:48.171Z",
+                      "reset_at": "2026-12-28T23:32:02.000Z",
+                      "author": "thsottiaux",
+                      "url": "https://x.com/thsottiaux/status/2137685978311720999"
+                    },
+                    "stats": {
+                      "total": 69,
+                      "last_reset_at": "2026-12-28T23:32:02.000Z",
+                      "days_since_last": 0,
+                      "avg_interval_days": 6.9,
+                      "median_interval_days": 3.3,
+                      "longest_gap_days": 68
+                    },
+                    "scheduled_reset": null,
+                    "active_watch": null,
+                    "content_version": "c31782126e479503a36da622752366090f923c32e20f9bbdd6fa87cf374ab4e2"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidTracker"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/resets": {
+      "get": {
+        "operationId": "listResets",
+        "summary": "List reset history",
+        "description": "Returns the full history newest first. The example shows one row only. Codex groups confirmed notices within six hours of the first counted reset. Adding banked grants may make the array longer than stats.total.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tracker"
+          },
+          {
+            "$ref": "#/components/parameters/IncludeBanked"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public JSON response. The example shows selected fields from a historical snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                },
+                "example": {
+                  "meta": {
+                    "api_version": "v1",
+                    "tracker": "codex",
+                    "updated_at": "2026-12-28T23:34:01.857Z",
+                    "content_version": "c31782126e479503a36da622752366090f923c32e20f9bbdd6fa87cf374ab4e2",
+                    "generated_at": "2026-12-29T04:02:58.811Z"
+                  },
+                  "stats": {
+                    "total": 69,
+                    "last_reset_at": "2026-12-28T23:32:02.000Z",
+                    "days_since_last": 0,
+                    "avg_interval_days": 6.9,
+                    "median_interval_days": 3.3,
+                    "longest_gap_days": 68
+                  },
+                  "data": [
+                    {
+                      "id": "r069",
+                      "announced_at": "2026-12-28T23:03:48.000Z",
+                      "posted_at": "2026-12-28T23:03:48.171Z",
+                      "reset_at": "2026-12-28T23:32:02.000Z",
+                      "author": "thsottiaux",
+                      "url": "https://x.com/thsottiaux/status/2137685978311720999"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidTracker"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Tracker": {
+        "name": "tracker",
+        "in": "query",
+        "description": "Omit for Codex. Use agy for Gemini in Antigravity or claude for Claude Code. Values are case sensitive.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "agy",
+            "claude"
+          ],
+          "default": "codex"
+        }
+      },
+      "IncludeBanked": {
+        "name": "include_banked",
+        "in": "query",
+        "description": "Only the literal value 1 adds Codex banked grants. Omit to exclude them. Has no effect on AGY or Claude.",
+        "schema": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ],
+          "default": 0
+        }
+      }
+    },
+    "responses": {
+      "InvalidTracker": {
+        "description": "Unknown or empty tracker.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "invalid_tracker"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Unsupported HTTP method. The server accepts GET and HEAD.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "method_not_allowed"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "internal_error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Tracker": {
+        "type": "string",
+        "enum": [
+          "codex",
+          "agy",
+          "claude"
+        ]
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "api_version",
+          "tracker",
+          "updated_at",
+          "content_version",
+          "generated_at"
+        ],
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "enum": [
+              "v1"
+            ]
+          },
+          "tracker": {
+            "$ref": "#/components/schemas/Tracker"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Ledger update time, if known."
+          },
+          "content_version": {
+            "type": "string",
+            "description": "Opaque identifier for public event content. Compare values only for the same tracker."
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time the server generated this response."
+          }
+        }
+      },
+      "Stats": {
+        "type": "object",
+        "required": [
+          "total",
+          "last_reset_at",
+          "days_since_last",
+          "avg_interval_days",
+          "median_interval_days",
+          "longest_gap_days"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Counted events. Excludes Codex banked grants even when requested. Claude includes banked grants."
+          },
+          "last_reset_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Latest counted event time. AGY and Claude use the announcement time."
+          },
+          "days_since_last": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "avg_interval_days": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "median_interval_days": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "longest_gap_days": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Rounded longest gap, including the current wait. Interval statistics are null with fewer than two events."
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
+      "TimeMention": {
+        "type": "object",
+        "description": "A time mentioned in the post or note. It may describe a deadline.",
+        "properties": {
+          "raw": {
+            "type": "string"
+          },
+          "label_zh": {
+            "type": "string",
+            "nullable": true
+          },
+          "label_en": {
+            "type": "string",
+            "nullable": true
+          },
+          "iso": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "end_iso": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "precision": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "span_zh": {
+            "type": "string",
+            "nullable": true
+          },
+          "span_en": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Notice": {
+        "type": "object",
+        "nullable": true,
+        "description": "Provider-specific pending or provisional notice. Check the original source before treating it as confirmed.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "announced_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "description": "Public event. Use the original post to check eligibility. Times are RFC 3339 timestamps.",
+        "required": [
+          "id",
+          "announced_at",
+          "author",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "announced_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Announcement time recorded by the tracker."
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Codex source post time. Falls back to announced_at if unavailable."
+          },
+          "reset_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Confirmed Codex global resets only. Effective time, observation time or ledger timestamp, in that order."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Absent on confirmed Codex resets. Codex grants use banked. Claude uses reset or banked. AGY uses unspecified, rate_limit or weekly."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "announced",
+              "preview"
+            ],
+            "description": "Only present on Codex banked grants."
+          },
+          "usable_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Redemption deadline when supplied by Claude."
+          },
+          "author": {
+            "type": "string"
+          },
+          "author_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Original public post."
+          },
+          "text": {
+            "type": "string"
+          },
+          "text_zh": {
+            "type": "string",
+            "nullable": true
+          },
+          "text_en": {
+            "type": "string",
+            "nullable": true
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trigger": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "note_zh": {
+            "type": "string",
+            "nullable": true
+          },
+          "note_en": {
+            "type": "string",
+            "nullable": true
+          },
+          "mentioned_times": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeMention"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          }
+        }
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "meta",
+          "data"
+        ],
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "tracker",
+              "updated_at",
+              "latest_reset",
+              "stats",
+              "scheduled_reset",
+              "active_watch",
+              "content_version"
+            ],
+            "properties": {
+              "tracker": {
+                "$ref": "#/components/schemas/Tracker"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "latest_reset": {
+                "description": "Latest counted event, or null if the ledger is empty. For Codex this is a confirmed global reset.",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  {
+                    "type": "object",
+                    "nullable": true,
+                    "enum": [
+                      null
+                    ]
+                  }
+                ]
+              },
+              "stats": {
+                "$ref": "#/components/schemas/Stats"
+              },
+              "scheduled_reset": {
+                "$ref": "#/components/schemas/Notice"
+              },
+              "active_watch": {
+                "$ref": "#/components/schemas/Notice"
+              },
+              "content_version": {
+                "type": "string",
+                "description": "Opaque identifier for public event content. Compare values only for the same tracker."
+              }
+            }
+          }
+        }
+      },
+      "History": {
+        "type": "object",
+        "required": [
+          "meta",
+          "stats",
+          "data"
+        ],
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

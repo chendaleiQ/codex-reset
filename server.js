@@ -134,6 +134,13 @@ const server = http.createServer(async (req, res) => {
       });
       return json(200, payload);
     }
+    // Browser-based API editors can import the public definition. This header
+    // does not apply to the live data, counters or health endpoints.
+    if (pathname === '/openapi.json') {
+      return json(200, require('./public/openapi.json'), {
+        'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300',
+      });
+    }
     if (pathname === '/api/timeline') return json(200, trackers.codexTimelinePayload());
     if (counter || pathname === '/api/v1/status' || pathname === '/api/v1/resets') {
       if (post && !sameOrigin(req)) throw bad(403, 'cross_origin_write');

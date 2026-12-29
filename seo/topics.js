@@ -207,7 +207,10 @@ function guideContent(slug, locale, url) {
       : destination && guides[destination.slice(6)][en ? 'en' : 'zh'].title;
   const action = destination ? `<p><a href="${en ? '/en' : ''}/${destination === 'codex' ? '' : destination}${destination === timeline ? '#latest' : ''}">${esc(anchor)}</a></p>` : '';
   const date = copyDate('guide/' + slug);
-  const body = `<p>${esc(article.lead)}</p>${action}${sections}`
+  const definition = slug === 'reset-api'
+    ? `<p><a href="/openapi.json">${t('获取 OpenAPI 3.0.3 接口定义（JSON）', 'Get the OpenAPI 3.0.3 definition (JSON)')}</a></p>`
+    : '';
+  const body = `<p>${esc(article.lead)}</p>${definition}${action}${sections}`
     + (faq.length ? '<h2 id="faq">' + t('常见问题', 'Frequently asked questions') + '</h2>' + faq.map(item => `<h3>${esc(item.q)}</h3><p>${esc(item.a)}</p>`).join('') : '')
     + `<h2 id="sources">${t('参考资料', 'References')}</h2><p>${t('正文更新于', 'Guide updated')} <time datetime="${date}">${date}</time></p>`
     + (sources.length ? `<ul>${sources.map(source => `<li><a href="${esc(source.url)}">${esc(source.label)}</a></li>`).join('')}</ul>` : '')

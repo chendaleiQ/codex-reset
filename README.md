@@ -79,6 +79,10 @@ VPS 每分钟采集一次并更新运行时目录。GitHub Actions 的 Ingest �
 
 [只读 API 文档](https://codex-reset.opentunnel.asia/guide/reset-api?utm_source=github) · [Read-only API reference](https://codex-reset.opentunnel.asia/en/guide/reset-api?utm_source=github)
 
+将 [OpenAPI 3.0.3 定义](https://codex-reset.opentunnel.asia/openapi.json) 导入 API 客户端即可查看请求参数和响应示例。仅定义文件允许跨域读取。
+
+Import the [OpenAPI definition](public/openapi.json) into an API client to inspect the operations and response examples. For browser apps, call the data endpoints from your own backend.
+
 `GET /api/v1/status` 与 `GET /api/v1/resets` 持续免费开放，无需账号、密钥或银行卡。请按需调用，避免密集轮询。两个接口只提供公开事件，无法读取个人额度。
 
 Both endpoints offer ongoing free access with no trial period, account, API key or credit card. See the [access policy](https://codex-reset.opentunnel.asia/en/guide/reset-api?utm_source=github#access) for usage limits and terms.

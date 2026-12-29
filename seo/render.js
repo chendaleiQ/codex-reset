@@ -344,6 +344,7 @@ function llmsTxt(origin) {
     ...archiveMonths().map(({id}) => pair('archive/' + id, id + ' 中文', id + ' English')),
     '',
     '## JSON',
+    `- [OpenAPI 3.0.3 · Read-only API definition](${origin}/openapi.json)`,
     ...TRACKER_IDS.map(id => `- ${trackers[id]} · [Status](${origin}/api/v1/status?tracker=${id}) · [Announcements](${origin}/api/v1/resets?tracker=${id})`),
     '',
   ].join('\n');
