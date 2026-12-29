@@ -36,6 +36,8 @@
 
 ## 上线后五步检查与推送
 
+数据状态页的 `#codex-coverage` 展示最新确认记录、公告与观测都有时间戳的记录数及被排除的记录数，适合先核对简短摘要。该段与时间线中的日期比较使用同一统计函数。同页下表按追踪器口径合并同一轮重置。核对引用时记录台账同步时间，并区分指定网址测试和无提示搜索。
+
 1. 完成获授权的部署后，用本次打包生成的 RELEASE.json 执行 `node tools/verify-deployment.js /实际路径/RELEASE.json`。确认全部页面返回 200，旧预测入口与未知 guide 返回 301，两份地图一致。
 2. 在 Cloudflare 检查两条 sitemap 路径的缓存规则，清除旧副本。分别用 `curl -sSI https://codex-reset.opentunnel.asia/sitemap.xml` 和同域的 `/sitemap-main.xml` 核对 Cache-Control、Age、CF-Cache-Status；若 nginx 静态直出，检查其响应头与 Node 的五分钟缓存相符。
 3. 用 `node tools/submit-indexnow.js --dry-run --changed-on 2026-12-24` 预览线上 `/sitemap-main.xml`，将日期换成实际内容更新日。确认筛出的 `lastmod` 和网址后，保留同一日期，把 `--dry-run` 换成 `--submit` 执行一次。无匹配时不会提交。不带日期的默认预览使用本地生成器，不带日期的正式提交会推送整份线上地图。可用 `--sitemap` 指定同一份地图预览和提交。

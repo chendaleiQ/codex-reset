@@ -331,6 +331,7 @@ function llmsTxt(origin) {
     '## 数据与口径 · Data and methodology',
     pair(about, '各追踪器的来源与计数规则', 'Sources and counting rules by tracker'),
     pair(status, '数据覆盖与更新情况', 'Ledger coverage and updates'),
+    pair(status + '#codex-coverage', '最新确认重置、双时间记录与缺测条数', 'Last confirmed reset, paired timestamps and missing data'),
     pair(timeline, 'Codex 逐条公告与时间线（北京时间）', 'Codex event timeline (UTC+8)'),
     pair(timeline + '#latest', '按类型核对最新记录、时间依据和原帖', 'Latest events by type, timestamp basis and sources (UTC and UTC+8)'),
     pair(timeline + '#announcement-gap', '公告与观测跨日统计（按北京时间）', 'Announcement and observation dates compared in Beijing time'),

@@ -214,6 +214,11 @@ function checkTranslationFixtures(dir, origin) {
     const html = fixtureTopic(locale);
     assert.ok(html.includes(`href="${prefix}/guide/reset-api#resets"`));
     assert.ok(html.includes('href="/feed.xml"'));
+    const coverage = renderTopic({origin, page:'status', locale});
+    assert.ok(coverage.includes('id="codex-coverage"'));
+    assert.ok(coverage.includes(`href="${prefix}/timeline#announcement-gap"`));
+    assert.ok(coverage.includes(`href="${prefix}/timeline#event-obs"`));
+    assert.ok(coverage.includes(locale === 'en' ? 'for 1 of those 2' : '有 1 条跨日'));
   }
   const overview = observedTimeline.split('id="latest"')[1].split('id="announcement-gap"')[0];
   assert.ok(overview.includes('observed on Jan 2, 2026, 12:05 AM (UTC+8)'));
@@ -237,6 +242,9 @@ function checkTranslationFixtures(dir, origin) {
   write('ledger.json', {events:[]});
   assert.doesNotMatch(fixtureTopic('en'), /Ledger synced|1970|temporalCoverage|"citation"|<table>|NaN|undefined/);
   assert.ok(fixtureTopic('zh-CN').includes('无法比较日期'));
+  const emptyStatus = renderTopic({origin, page:'status', locale:'en'});
+  assert.ok(emptyStatus.includes('A date comparison is unavailable.'));
+  assert.doesNotMatch(emptyStatus, /#event-|1970|NaN|undefined/);
   for (const prefix of ['', '/en']) {
     const map = sitemapXml(origin, {codex:'2031-02-17', agy:'2031-02-18'});
     for (const pathname of ['/', '/timeline']) {

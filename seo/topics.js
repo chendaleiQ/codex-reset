@@ -9,7 +9,7 @@ const about = 'about';
 const status = 'status';
 const editorialDate = '2026-12-24';
 // Editorial revisions stay independent of the collector's heartbeat.
-const revised = new Set(['codex', timeline, about, 'archive', 'guide/codex-reset-probability',
+const revised = new Set(['codex', timeline, about, status, 'archive', 'guide/codex-reset-probability',
   ...Object.keys(guides).map(slug => 'guide/' + slug)]);
 // Related tools for guides on public announcements.
 const guideLinks = {
@@ -133,14 +133,20 @@ function latestEvents(events, updatedAt, locale, t) {
   return {body, citations: [...citations]};
 }
 
-function announcementGap(events, locale, t) {
+function dateCoverage(events) {
   // Compare the two recorded instants, even when the timeline sorts by a
   // separate effective time. Never impute missing observations from row.at.
-  const paired = events.filter(e => confirmedReset(e) && e.announced_at && e.observed_at);
-  const heading = `<h2 id="announcement-gap">${t('为什么公告和重置记录会差一天？', 'Why can the announcement and reset fall on different dates?')}</h2>`;
-  if (!paired.length) return heading + `<p>${t('暂无同时记录公告和观测时间的已确认全局重置，无法比较日期。', 'No confirmed global reset has both an announcement and an observation time on file.')}</p>`;
+  const resets = events.filter(confirmedReset);
+  const paired = resets.filter(e => e.announced_at && e.observed_at);
   const day = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
   const changed = paired.filter(e => day.format(new Date(e.announced_at)) !== day.format(new Date(e.observed_at)));
+  return {resets, paired, changed};
+}
+
+function announcementGap(events, locale, t) {
+  const {paired, changed} = dateCoverage(events);
+  const heading = `<h2 id="announcement-gap">${t('为什么公告和重置记录会差一天？', 'Why can the announcement and reset fall on different dates?')}</h2>`;
+  if (!paired.length) return heading + `<p>${t('暂无同时记录公告和观测时间的已确认全局重置，无法比较日期。', 'No confirmed global reset has both an announcement and an observation time on file.')}</p>`;
   const count = t(`公告可能早于实际重置。按北京时间对比，${paired.length} 条同时有公告与观测时间的已确认全局重置记录中，有 ${changed.length} 条跨日。`,
     `A reset can be announced in advance. Of ${paired.length} confirmed global reset records with both timestamps, ${changed.length} had different announcement and observation dates in Beijing (UTC+8).`);
   const example = changed[0] || paired[0];
@@ -318,8 +324,21 @@ function statusContent(locale, url) {
     [t('为什么找不到某次重置记录？', 'Why is a particular reset missing?'),
       t('本站只收录能在公开渠道核实的公告，并保留原帖链接。没有公开来源的事件无法确认，也不会编造补录；如你有原帖链接，可以对照时间线查看状态标注。', 'Only announcements verifiable in public channels are recorded, each with its original post. Events without a public source cannot be confirmed and are never invented to fill gaps.')],
   ];
-  const body = `<h2>${t('台账覆盖与更新', 'Ledger coverage and freshness')}</h2>`
+  const {events, updated_at} = codexTimelinePayload();
+  const {resets, paired, changed} = dateCoverage(events);
+  const last = resets.at(-1);
+  const timelinePath = en ? '/en/timeline' : '/timeline';
+  const asOf = updated_at ? t(`台账同步于北京时间 ${beijingTime(updated_at, locale)}。`, `Ledger synced at ${utcMinute(updated_at)} UTC.`) : '';
+  const dates = paired.length
+    ? t(`时间线有 ${resets.length} 条已确认的全局重置记录。其中 ${paired.length} 条同时有公告和观测时间，按北京时间比较有 ${changed.length} 条跨日。其余 ${resets.length - paired.length} 条缺少至少一个时间，未参与比较。`,
+      `Of ${resets.length} confirmed global reset records, ${paired.length} have both announcement and observation times. The two dates differ in Beijing (UTC+8) for ${changed.length} of those ${paired.length}. The other ${resets.length - paired.length} lack at least one timestamp and are excluded.`)
+    : t('暂无同时记录公告与观测时间的已确认全局重置，无法比较日期。', 'No confirmed global reset has both timestamps. A date comparison is unavailable.');
+  const body = `<h2 id="codex-coverage">${t('哪些 Codex 记录可以比较日期？', 'Which Codex records have comparable dates?')}</h2>`
+    + (last ? `<p>${esc(resetAnswer(last, last.at, locale, t))} ${esc(asOf)} <a href="${timelinePath}#event-${esc(encodeURIComponent(last.id))}">${t('核对这条记录', 'Check this record')}</a></p>` : '')
+    + `<p>${esc(dates)} <a href="${timelinePath}#announcement-gap">${t('查看跨日算例', 'Compare the dates')}</a> · <a href="https://gist.github.com/chendaleiQ/6a8453f5c3bf41e51458f9e765634d3a">${t('用 Python 复算', 'Reproduce with Python')}</a></p>`
+    + `<h2>${t('台账覆盖与更新', 'Ledger coverage and freshness')}</h2>`
     + `<p>${t('均为北京时间（UTC+8）。Codex 统计已确认的全局重置，AGY 和 Claude Code 按公告时间统计，Claude Code 含备用额度发放。', 'All times use Beijing time (UTC+8). Codex counts confirmed global resets. AGY and Claude Code use announcement times. Claude Code includes banked grants.')} <a href="${en ? '/en' : ''}/about">${t('统计方法', 'Counting rules')}</a></p>`
+    + `<p>${t('下表把同一轮的 Codex 重置合并计数，上面的日期对比保留每条记录。', 'This table groups Codex resets in the same wave. The date comparison above counts individual records.')}</p>`
     + `<div class="table-wrap" tabindex="0"><table><thead><tr><th>${t('追踪对象', 'Tracker')}</th><th>${t('计入条数', 'Count')}</th><th>${t('最早记录', 'Earliest record')}</th><th>${t('最近记录', 'Latest record')}</th><th>${t('台账写入时间', 'Ledger updated')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
     + faqBody(t('常见问题', 'Frequently asked questions'), faq);
   return {title, description, heading: title, body, graph: faqGraph(title, description, url, locale, faq)};
