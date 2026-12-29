@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const {withServer} = require('./check-server');
 const {TRACKER_IDS} = require('../lib/trackers');
 const spec = require('../public/openapi.json');
@@ -47,9 +48,15 @@ async function checkOpenApi(base) {
     assert.match(response.headers.get('content-type'), /^application\/json\b/);
     assert.equal(response.headers.get('access-control-allow-origin'), '*');
     assert.equal(response.headers.get('x-robots-tag'), 'noindex');
-    if (method === 'GET') assert.deepEqual(await response.json(), spec);
-    else assert.equal(await response.text(), '');
+    if (method === 'GET') {
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.deepEqual(bytes, fs.readFileSync(require.resolve('../public/openapi.json')));
+      assert.deepEqual(JSON.parse(bytes.toString('utf8')), spec);
+    } else assert.equal(await response.text(), '');
   }
+  const probe = await fetch(base + '/openapi.json?_verify_release=test');
+  assert.match(probe.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(Buffer.from(await probe.arrayBuffer()), fs.readFileSync(require.resolve('../public/openapi.json')));
   assert.equal(spec.openapi, '3.0.3');
   assert.equal(spec.servers[0].url, origin);
   assert.equal(spec.externalDocs.url, origin + '/en/guide/reset-api');
