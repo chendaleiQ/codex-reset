@@ -1,6 +1,12 @@
 # Reset Tracker · Codex、AGY 与 Claude
 
-查看最近一次公开的配额重置、两次重置平均相隔多久，以及每次公告的原文。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告。Claude Code 数据来自 [Claude Resets 公开 API](https://claude-resets.com/api/resets)。本站与 OpenAI、Anthropic 和 Google 均无隶属关系，也不读取个人账号配额。
+[中文站](https://codex-reset.opentunnel.asia/?utm_source=github) · [English site](https://codex-reset.opentunnel.asia/en/?utm_source=github) · [订阅 Codex RSS / Subscribe](https://codex-reset.opentunnel.asia/feed.xml)
+
+想知道 Codex 最近一次公开重置何时生效？在[重置时间线](https://codex-reset.opentunnel.asia/timeline?utm_source=github)核对公告原文和确认状态，或查看[重置规则](https://codex-reset.opentunnel.asia/guide/codex-reset?utm_source=github)。本站无法读取个人额度。查自己何时恢复，请打开 ChatGPT「设置 → 用量」或在 Codex CLI 输入 `/status`。
+
+Check the [Codex reset timeline](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github) for confirmed events and original announcements. The [reset guide](https://codex-reset.opentunnel.asia/en/guide/codex-reset?utm_source=github) explains which limits a global reset can cover. For your own reset time, open Settings → Usage in ChatGPT or run `/status` in Codex CLI.
+
+本站独立运营，与 OpenAI、Anthropic 和 Google 均无隶属关系。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告，Claude Code 数据来自 [Claude Resets 公开 API](https://claude-resets.com/api/resets)。
 
 ## 本地运行
 
@@ -18,7 +24,7 @@ node server.js --port 4173
 | Claude Code | `/claude` | `/en/claude` | `/claude/feed.xml` |
 | Antigravity / Gemini | `/agy` | `/en/agy` | `/agy/feed.xml` |
 
-切换语言时保留当前追踪对象。每页依次显示最近重置、可选预告、三项统计、按所选时区划分的日期热图和公告列表。按月归档（`/archive/YYYY-MM`）、指南文章（`/guide/<slug>`）与关于页（`/about`）都是正式服务端渲染页面；旧的预测类页面（rhythm、status、vigil、plan）会跳转到对应语言的 Codex 首页。
+切换语言时保留当前追踪对象。每页依次显示最近重置、可选预告、三项统计、按所选时区划分的日期热图和公告列表。按月归档（`/archive/YYYY-MM`）、指南文章（`/guide/<slug>`）、数据状态页（`/status`）与关于页（`/about`）均由服务端渲染。旧的预测类页面（rhythm、vigil、plan）会跳转到对应语言的 Codex 首页。
 
 ## 数据如何到达页面
 
@@ -85,7 +91,7 @@ VPS 每分钟采集一次并更新运行时目录。GitHub Actions 的 Ingest �
 ```sh
 npm run check          # JS 语法、运行时外部请求检查、统计、存储与离线采集用例
 npm run check:server   # 本地 HTTP 接口、计数写入、错误及重定向
-npm run check:seo      # 四个页面的 SSR、搜索元数据及站点地图
+npm run check:seo      # 中英文页面的 SSR、搜索元数据及站点地图
 npm run check:deploy   # 在本机模拟成功发布及错误的发布包
 ```
 

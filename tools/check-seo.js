@@ -151,10 +151,16 @@ function checkTranslationFixtures(dir, origin) {
   assert.match(archive, /January 2026 .*confirmed global resets: 1, banked grants: 0, pending global resets: 1/);
   const map = sitemapXml(origin, {agy:'2031-02-13', claude:'2031-02-15'});
   for (const [slug, day] of [['agy-gemini-reset','2031-02-13'], ['claude-code-reset','2031-02-15'],
-    ['codex-reset-probability','2031-02-15'], ['codex-5-hour-limit','2026-12-24'], ['codex-http-429','2026-12-11']]) {
+    ['codex-reset-probability','2031-02-15'], ['codex-5-hour-limit','2026-12-29'], ['codex-http-429','2026-12-29']]) {
     for (const prefix of ['', '/en']) assert.ok(map.includes(`<loc>${origin}${prefix}/guide/${slug}</loc><lastmod>${day}</lastmod>`));
   }
   assert.ok(map.includes(`<loc>${origin}/archive/2026-01</loc><lastmod>2026-12-24</lastmod>`));
+  const timeline = renderTopic({origin, page:'timeline', locale:'en'});
+  const summary = timeline.split('id="latest"')[1].split('</table>')[0];
+  assert.match(summary, /href="#event-r">Confirmed global reset/);
+  assert.match(summary, /href="#event-s">Pending reset announcement/);
+  assert.doesNotMatch(summary, /Banked reset record/);
+  assert.ok(summary.includes('2025-12-31 18:00') && summary.includes('Jan 1, 2026, 2:00 AM'));
   for (const route of routes.filter(route => !route.endsWith('/claude'))) {
     const en = route.startsWith('/en/'), agy = route.endsWith('/agy'), tracker = agy ? 'agy' : 'codex';
     const html = renderDocument({origin, tracker, locale:en ? 'en' : 'zh-CN', now:Date.UTC(2026, 0, 4)});
@@ -575,8 +581,10 @@ async function checkSeo(base, stateDir) {
       assert.ok(graph.some(node => node['@type'] === 'CollectionPage'));
       assert.equal(graph.find(node => node['@type'] === 'Dataset').distribution.contentUrl, base + '/api/timeline');
       assert.deepEqual(tags(html,'time').map(tag => tag.datetime), history.map(row => row.at).reverse());
-      const rows = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)];
+      assert.ok(html.includes('id="latest"'));
+      const rows = [...html.matchAll(/<li id="event-[^"]+">([\s\S]*?)<\/li>/g)];
       for (const [i, event] of [...history].reverse().entries()) {
+        assert.ok(rows[i][0].startsWith(`<li id="event-${esc(event.id)}">`));
         const source = event.quote_source_url || event.source_url;
         const links = tags(rows[i][1], 'a').map(tag => tag.href);
         assert.deepEqual(links, /^https?:\/\//i.test(source) ? [esc(source)] : [], slug + ' ' + event.id);
@@ -600,6 +608,16 @@ async function checkSeo(base, stateDir) {
       assert.deepEqual(tags(html, 'time').map(tag => tag.datetime), monthEvents.map(row => row.at), slug + ' times');
     } else {
       assert.ok(graph.some(node => node['@type'] === 'Article'));
+      const entry = require('../seo/guides.json')[slug.slice('/guide/'.length)];
+      if (entry) {
+        const article = graph.find(node => node['@type'] === 'Article');
+        assert.equal(article.dateModified, '2026-12-29');
+        assert.ok(html.includes(`<time datetime="${article.dateModified}">${article.dateModified}</time>`));
+        assert.ok(html.includes(`<h1>${esc(article.headline)}</h1>`));
+        assert.equal(article.mainEntityOfPage, base + route);
+        assert.ok(article.citation.length && article.citation.every(url => /^https:\/\//.test(url) && html.includes(`href="${esc(url)}"`)));
+        assert.ok(html.includes('id="faq"') && html.includes('id="sources"'));
+      }
       const questions = graph.find(node => node['@type'] === 'FAQPage').mainEntity;
       assert.ok(questions.length >= 3);
       for (const q of questions) assert.ok(html.includes('<h3>' + esc(q.name) + '</h3><p>' + esc(q.acceptedAnswer.text) + '</p>'), slug + ' faq ' + q.name);
@@ -622,6 +640,11 @@ async function checkSeo(base, stateDir) {
   assert.match(llms, /Codex/i);
   for (const term of ['AGY','Gemini','Antigravity','Claude Code']) assert.ok(llms.includes(term));
   for (const route of allRoutes) assert.ok(llms.includes('(' + base + route + ')'));
+  assert.ok(llms.includes(base + '/en/timeline#latest'));
+  const codexFeed = await read('/feed.xml', /rss/);
+  const latest = JSON.parse(await read('/api/v1/resets?tracker=codex', /json/)).data[0];
+  assert.ok(codexFeed.includes(`<link>${base}/en/timeline#event-${latest.id}</link>`));
+  assert.ok(codexFeed.includes(`<guid>${esc(latest.url)}</guid>`));
   for (const [feed, term] of [['/feed.xml','OpenAI Codex'],['/agy/feed.xml','Gemini in Antigravity'],['/claude/feed.xml','Claude Code']]) {
     assert.ok((await read(feed, /rss/)).includes(term));
   }

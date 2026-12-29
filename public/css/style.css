@@ -232,6 +232,7 @@ footer p+p {margin-top:7px}
 .plain ol {padding-inline-start:1.6em}
 .plain ol li {margin-top:1.25em}
 .plain ol li p {margin-top:4px}
+.plain li:target {scroll-margin-top:1em;outline:2px solid var(--ink-2);outline-offset:5px;border-radius:4px}
 .table-wrap {margin-top:16px;overflow-x:auto}
 .table-wrap table {width:100%;border-collapse:collapse;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
 .table-wrap :is(th,td) {padding:10px;text-align:start;overflow-wrap:normal;border-bottom:1px solid var(--ink-3);min-width:6em}

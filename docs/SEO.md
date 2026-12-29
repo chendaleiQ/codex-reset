@@ -21,6 +21,12 @@
 
 查阅公告时核对原帖、事件类型、时间依据和确认状态。时间线逐条展示记录，首页统计会合并短时间内的多条公告，两个数可能不同。AGY 允许上游的 `celebration` 标签，Claude 维持原有类型限制。部署后核对 `/__health` 的各路成功时间与失败次数，避免只验证网页可打开。双语 `/llms.txt` 指向实时页面，目录本身不证明 AI 已引用。
 
+## 中英文搜索与引用
+
+- 公开事件由 [最新分类记录](https://codex-reset.opentunnel.asia/timeline#latest) 和 [Latest by type](https://codex-reset.opentunnel.asia/en/timeline#latest) 给出。按台账事件区分已确认重置、已确认备用次数、待确认公告，标明生效、观测或记录时间。点击分类跳到具体原帖记录。Codex RSS 的事件链接指向英文时间线，保留原帖地址作为 GUID。
+- 11 篇静态指南的可见编辑日期、Article 的 dateModified 和 sitemap 同源。文末列出参考资料，登录入口不当作结构化引用。涉及账号差异时以 [OpenAI 重置规则](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex) 和实际用量页为准。
+- 公开 GitHub 仓库的中英文链接带 `utm_source=github`，规范网址、语言链接和站点地图保持干净。搜索引擎提交只用规范网址。定期核实 Google、Bing、百度各站点权限、地图处理和点击，另查真实回答引用。
+
 ## 上线后五步检查与推送
 
 1. 完成获授权的部署后，用本次打包生成的 RELEASE.json 执行 `node tools/verify-deployment.js /实际路径/RELEASE.json`。确认全部页面返回 200，旧预测入口与未知 guide 返回 301，两份地图一致。

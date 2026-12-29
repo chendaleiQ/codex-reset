@@ -95,7 +95,7 @@ ${themeColors(meta)}
 <link rel="canonical" href="${esc(url)}">
 ${[...locales, 'x-default'].map(lang => voidTag('link', {rel:'alternate', hreflang:lang, href:origin + route(page, lang)})).join('\n')}
 <link rel="alternate" type="application/rss+xml" title="${meta.name}" href="${feed(id)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${page.startsWith('guide/') ? 'article' : 'website'}">
 <meta property="og:site_name" content="${meta.name}">
 <meta property="og:locale" content="${locale === 'en' ? 'en_US' : 'zh_CN'}">
 <meta property="og:title" content="${esc(title)}">
@@ -237,6 +237,7 @@ function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) 
   const pleaLabel = thanks ? t('谢谢重置次数：{count}', 'Thanks: {count}') : t('求重置次数：{count}', 'Reset requests: {count}');
   const count = new Intl.NumberFormat(locale).format(plea.count);
   const source = /^https?:\/\//i.test(last?.url) ? external(last.url, '@' + last.author + t(' 原帖', ' on X')) + ' · ' : '';
+  const usage = tracker === 'codex' ? ` · <a href="${route('guide/codex-usage-limit-today', locale)}">${t('查个人剩余额度', 'How to check your usage')}</a>` : '';
   const pt = t('美国太平洋时间','Pacific time'), local = t('本地时间','Local time');
   const push = t('浏览器通知','Browser alerts'), rss = t('RSS 订阅','RSS feed'), api = '/api/v1/status?tracker=' + tracker;
   const day = n => n == null ? '—' : n + t('天', n === 1 ? ' day' : ' days');
@@ -250,7 +251,7 @@ function renderDocument({origin, tracker, locale, releaseId, now = Date.now()}) 
 <div class="masthead-icons">${languageMenu(tracker,t,locale)}
 <a class="icon-btn" href="${profile}" data-visit="subscribe" target="_blank" rel="noopener" aria-label="${t('在 X 上关注','Follow on X')} @${author}">${icon('x')}</a>
 <button class="icon-btn" type="button" data-role="theme" aria-label="${t('切换主题','Toggle theme')}">${icon('moon')}${icon('sun')}</button></div></div></header>
-<p class="explainer">${esc(description)} ${source}<a href="${route(details, locale)}">${tracker === 'codex' ? t('完整时间线','Full timeline') : t('统计说明','Counting rules')}</a></p>
+<p class="explainer">${esc(description)} ${source}<a href="${route(details, locale)}">${tracker === 'codex' ? t('完整时间线','Full timeline') : t('统计说明','Counting rules')}</a>${usage}</p>
 <div class="toolbar"><div><div class="actions">
 <button class="action push" type="button" data-role="push" aria-label="${push}" aria-pressed="false" aria-describedby="push-hint" data-hint-on="${t('通知已开启，页面可见时检查新记录。','Alerts are on while this page is visible.')}" data-hint-off="${t('通知已关闭。','Alerts are off.')}" data-hint-blocked="${t('请在浏览器设置中允许通知。','Allow notifications in your browser settings.')}" data-hint-unsupported="${t('当前浏览器不支持通知。','This browser does not support notifications.')}">${icon('push')}<span class="lbl">${push}</span></button>
 </div>
@@ -331,6 +332,9 @@ function llmsTxt(origin) {
     pair(about, '各追踪器的来源与计数规则', 'Sources and counting rules by tracker'),
     pair(status, '数据覆盖与更新情况', 'Ledger coverage and updates'),
     pair(timeline, 'Codex 逐条公告与时间线（北京时间）', 'Codex event timeline (UTC+8)'),
+    pair(timeline + '#latest', '按类型核对最新记录、时间依据和原帖', 'Latest events by type, timestamp basis and sources (UTC and UTC+8)'),
+    '全局重置只覆盖活动指定的账号和限额。观测时间可能晚于生效时间。请按 #event- 开头的记录锚点核对原帖。',
+    'Global resets apply to selected accounts and limits. An observation may follow the effective time. Use the #event- links to check individual records.',
     '',
     '## 指南 · Guides',
     ...guideSlugs.map(slug => pair('guide/' + slug, guidesData[slug].zh.title, guidesData[slug].en.title)),
@@ -352,7 +356,10 @@ function rssXml({origin, tracker}) {
 ${data.updated_at ? `<lastBuildDate>${new Date(data.updated_at).toUTCString()}</lastBuildDate>` : ''}
 ${data.resets.slice(0, 20).map(r => {
     const postedAt = r.posted_at || r.announced_at;
-    return `<item><title>${esc(name)} · ${esc(postedAt.slice(0,10))}</title><link>${esc(r.url)}</link><guid>${esc(r.url)}</guid><pubDate>${new Date(postedAt).toUTCString()}</pubDate><description>${esc(r.text)}</description></item>`;
+    // Keep original GUIDs so existing readers do not receive duplicate items.
+    const link = tracker === 'codex' ? origin + '/en/timeline#event-' + encodeURIComponent(r.id) : r.url;
+    const source = tracker === 'codex' && r.url ? '\n\nOriginal post: ' + r.url : '';
+    return `<item><title>${esc(name)} · ${esc(postedAt.slice(0,10))}</title><link>${esc(link)}</link><guid>${esc(r.url)}</guid><pubDate>${new Date(postedAt).toUTCString()}</pubDate><description>${esc(r.text + source)}</description></item>`;
   }).join('\n')}</channel></rss>`;
 }
 module.exports = {renderTopic, renderDocument, notFoundDocument, robotsTxt, sitemapXml, llmsTxt, rssXml, webManifest};
