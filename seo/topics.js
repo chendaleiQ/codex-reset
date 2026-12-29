@@ -21,6 +21,7 @@ const guideLinks = {
   'codex-reset-announcement': timeline,
   'codex-reset-time': timeline,
   'codex-reset-faq': timeline,
+  'reset-api': timeline,
 };
 function copyDate(page) {
   return revised.has(page) ? '2026-12-29' : editorialDate;
@@ -31,7 +32,7 @@ function copyDate(page) {
 const guideSlugs = [
   'codex-reset', 'codex-5-hour-limit', 'codex-banked-reset', 'codex-quota-run-out',
   'codex-reset-alert', 'codex-usage-limit-today', 'codex-weekly-limit', 'codex-http-429',
-  'codex-reset-time', 'codex-reset-announcement', 'codex-reset-faq',
+  'codex-reset-time', 'codex-reset-announcement', 'codex-reset-faq', 'reset-api',
 ];
 const guide = 'guide/codex-5-hour-limit';
 // Hand-written guides whose bodies are computed from live ledgers, so they
@@ -190,8 +191,9 @@ function guideContent(slug, locale, url) {
   const article = guides[slug]?.[en ? 'en' : 'zh'];
   if (!article) return null;
   const sections = article.sections.map(section =>
-    `<h2>${esc(section.h2)}</h2>`
+    `<h2${section.id ? ` id="${esc(section.id)}"` : ''}>${esc(section.h2)}</h2>`
     + (section.paragraphs || []).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')
+    + (section.code ? `<pre><code>${esc(section.code)}</code></pre>` : '')
     + (section.list?.length ? `<ul>${section.list.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '')
   ).join('');
   const faq = article.faq || [];

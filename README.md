@@ -8,6 +8,10 @@ Check the [Codex reset timeline](https://codex-reset.opentunnel.asia/en/timeline
 
 本站独立运营，与 OpenAI、Anthropic 和 Google 均无隶属关系。Codex 跟踪 [Tibo](https://x.com/thsottiaux) 的公告，Gemini 数据来自 [AGY Resets](https://agyresets.com/) 整理的 Antigravity 团队公告，Claude Code 数据来自 [Claude Resets 公开 API](https://claude-resets.com/api/resets)。
 
+![Codex Reset Tracker showing the latest public event, time zone switch, and history statistics](docs/reset-tracker.png)
+
+*2026-12-29 英文版截图 · Snapshot taken on 29 December 2026. [查看实时记录 / Live timeline](https://codex-reset.opentunnel.asia/en/timeline?utm_source=github)*
+
 ## 本地运行
 
 需要 Node.js 18 或更高版本，无需安装依赖或构建前端。
@@ -72,6 +76,16 @@ node tools/ingest.js --no-ai --apply                    # 只同步原文，跳�
 VPS 每分钟采集一次并更新运行时目录。GitHub Actions 的 Ingest 每 12 小时归档一次，也可手动触发。归档更新跳过应用部署。`tools/ingest.sh` 是会提交和推送的归档脚本。只想更新本地台账时，请直接运行上述 Node 命令。
 
 ## HTTP 接口
+
+[只读 API 文档](https://codex-reset.opentunnel.asia/guide/reset-api?utm_source=github) · [Read-only API reference](https://codex-reset.opentunnel.asia/en/guide/reset-api?utm_source=github)
+
+`GET /api/v1/status` 与 `GET /api/v1/resets` 持续免费开放，无需账号、密钥或银行卡。请按需调用，避免密集轮询。两个接口只提供公开事件，无法读取个人额度。
+
+Both endpoints offer ongoing free access with no trial period, account, API key or credit card. See the [access policy](https://codex-reset.opentunnel.asia/en/guide/reset-api?utm_source=github#access) for usage limits and terms.
+
+```sh
+curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia/api/v1/status'
+```
 
 只读接口支持 GET 和 HEAD。`tracker` 可取 `codex`、`agy` 或 `claude`，查询时省略默认为 `codex`，非法值返回 400。
 

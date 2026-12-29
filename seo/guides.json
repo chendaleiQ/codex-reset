@@ -1149,7 +1149,8 @@
    "related": [
     "codex-reset",
     "codex-reset-alert",
-    "codex-banked-reset"
+    "codex-banked-reset",
+    "reset-api"
    ],
    "sources": [
     {
@@ -1213,7 +1214,8 @@
    "related": [
     "codex-reset",
     "codex-reset-alert",
-    "codex-banked-reset"
+    "codex-banked-reset",
+    "reset-api"
    ],
    "sources": [
     {
@@ -1397,6 +1399,190 @@
     {
      "label": "OpenAI API error codes",
      "url": "https://developers.openai.com/api/docs/guides/error-codes"
+    }
+   ]
+  }
+ },
+ "reset-api": {
+  "zh": {
+   "title": "Codex、Gemini 与 Claude Code 重置记录 API 文档",
+   "description": "Reset Tracker 提供免费的只读 JSON API，可查询 Codex、Antigravity 中的 Gemini 和 Claude Code 的公开重置公告、历史记录及原帖链接。",
+   "h1": "重置记录 API 使用指南",
+   "lead": "本站独立维护，与 OpenAI、Google 和 Anthropic 均无隶属关系。接口只返回公开事件，无法查看或改变个人额度。",
+   "sections": [
+    {
+     "id": "access",
+     "h2": "免费访问与使用范围",
+     "paragraphs": [
+      "下列两个接口持续免费开放，无须注册账号、申请 API 密钥、绑定银行卡或订阅付费套餐。没有试用期限，也不会产生超额账单。",
+      "目前未公布固定请求配额，不承诺无限调用、实时更新或服务可用性（SLA）。请按需查询，避免密集轮询。免费读取不额外授予商业使用或转载许可，引用原帖时请核对来源和适用条款。"
+     ]
+    },
+    {
+     "id": "status",
+     "h2": "GET /api/v1/status 查询最近一次重置",
+     "paragraphs": [
+      "在终端运行这条命令。省略 tracker 时默认查询 codex。也可在路径后加 ?tracker=agy 查询 Gemini，或加 ?tracker=claude 查询 Claude Code。两个接口都用 HTTPS，GET 返回 JSON，HEAD 只返回响应头。"
+     ],
+     "code": "curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia/api/v1/status'"
+    },
+    {
+     "h2": "怎样读懂返回的时间？",
+     "paragraphs": [
+      "下面节选自一条历史响应。时间末尾的 Z 表示 UTC。原帖发于 23:03:48，本站在 23:32:02 观察到重置，两者相差约 28 分钟。"
+     ],
+     "code": "{\n  \"data\": {\n    \"latest_reset\": {\n      \"id\": \"r069\",\n      \"reset_at\": \"2026-12-28T23:32:02.000Z\",\n      \"posted_at\": \"2026-12-28T23:03:48.171Z\",\n      \"url\": \"https://x.com/thsottiaux/status/2137685978311720999\"\n    }\n  }\n}",
+     "list": [
+      "data.latest_reset 是最近一条记录，暂无记录时为 null。Codex 只取已确认的全局重置。reset_at 优先取生效时间，其次取观测时间，最后回退到台账记录时间。观测可能晚于实际生效。",
+      "posted_at 是 Codex 原帖时间，无法从原帖链接解析时回退到公告时间。url 可用于核对原文。data.scheduled_reset 为待确认预告，没有时为 null。",
+      "AGY 和 Claude 的记录使用 announced_at 表示公告时间。Claude 的 kind 为 banked 时表示备用额度，最新一条也可能是这种发放。"
+     ]
+    },
+    {
+     "id": "resets",
+     "h2": "GET /api/v1/resets 查询历史记录",
+     "paragraphs": [
+      "tracker 取值与上面相同。data 是从新到旧排列的数组，无记录时为 []。默认的 Codex 列表只含已确认的全局重置，同一轮从首条记录起不足 6 小时的公告合并计数。加上 include_banked=1 可同时取回 Codex 备用额度记录。"
+     ],
+     "code": "curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia/api/v1/resets?tracker=codex&include_banked=1'",
+     "list": [
+      "备用记录有 kind 为 banked 的标记，请核对 state 是否为 confirmed。它们没有 reset_at，也不计入 Codex 的 stats.total。即使列表第一条是备用记录，状态接口仍返回最近一次已确认的全局重置。",
+      "meta.updated_at 是台账更新时间，meta.generated_at 是响应生成时间。可比较同一追踪器的 meta.content_version，判断公开事件内容是否有变化。"
+     ]
+    },
+    {
+     "h2": "数据从哪里来？",
+     "paragraphs": [
+      "Codex 记录来自 @thsottiaux 的公开 X 公告和本站的确认记录。Gemini 公告由 AGY Resets 整理，Claude Code 公告来自 Claude Resets。查看活动范围时，请以每条公告链接中的原文为准。"
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "接口返回 400 或 405 怎么办？",
+     "a": "400 invalid_tracker 表示 tracker 无效，请省略该参数或使用小写 codex、agy、claude。405 method_not_allowed 表示请求方法不支持，请改用 GET 或 HEAD。"
+    },
+    {
+     "q": "请求被拒绝或超时怎么办？",
+     "a": "请求时使用能识别应用的 User-Agent，避免发送账号、密钥或 Cookie。遇到 429、服务异常或超时，请暂停请求，等待后再试。"
+    },
+    {
+     "q": "怎么知道我的账号什么时候恢复？",
+     "a": "全局活动可能只覆盖部分账号和限额。个人用量请在对应账号中查看。Codex 用户也可在 Codex CLI 输入 /status。"
+    }
+   ],
+   "related": [
+    "codex-reset-announcement",
+    "codex-banked-reset",
+    "codex-usage-limit-today"
+   ],
+   "sources": [
+    {
+     "label": "Reset Tracker 接口源码",
+     "url": "https://github.com/chendaleiQ/codex-reset/blob/main/lib/trackers.js"
+    },
+    {
+     "label": "Codex 公告原帖示例",
+     "url": "https://x.com/thsottiaux/status/2137685978311720999"
+    },
+    {
+     "label": "AGY Resets",
+     "url": "https://agyresets.com/"
+    },
+    {
+     "label": "Claude Resets",
+     "url": "https://claude-resets.com/api/resets"
+    }
+   ]
+  },
+  "en": {
+   "title": "Reset Tracker API docs for Codex, Gemini and Claude Code",
+   "description": "Use the free, read-only Reset Tracker JSON API to look up public reset announcements, history and source posts for Codex, Gemini in Antigravity and Claude Code.",
+   "h1": "Reset Tracker API reference",
+   "lead": "Reset Tracker is independent of OpenAI, Google and Anthropic. The API reports public events. It cannot read or change your personal quota.",
+   "sections": [
+    {
+     "id": "access",
+     "h2": "Free access and usage limits",
+     "paragraphs": [
+      "Both endpoints below offer ongoing free access. You need no account, API key, credit card or paid subscription. There is no trial period and no overage billing.",
+      "There is no published request quota. We do not guarantee unlimited calls, real-time updates or an uptime SLA. Fetch data as needed and avoid rapid polling. Free access grants no additional commercial or redistribution rights. Check the terms for each source before reusing its content."
+     ]
+    },
+    {
+     "id": "status",
+     "h2": "GET /api/v1/status for the latest reset",
+     "paragraphs": [
+      "Run this command in a terminal. Omitting tracker selects codex. Append ?tracker=agy for Gemini or ?tracker=claude for Claude Code. Both endpoints use HTTPS. GET returns JSON and HEAD returns headers only."
+     ],
+     "code": "curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia/api/v1/status'"
+    },
+    {
+     "h2": "Which timestamp should I use?",
+     "paragraphs": [
+      "Here is part of a historical response. The Z suffix means UTC. The source post appeared at 23:03:48. The tracker observed the reset at 23:32:02, about 28 minutes later."
+     ],
+     "code": "{\n  \"data\": {\n    \"latest_reset\": {\n      \"id\": \"r069\",\n      \"reset_at\": \"2026-12-28T23:32:02.000Z\",\n      \"posted_at\": \"2026-12-28T23:03:48.171Z\",\n      \"url\": \"https://x.com/thsottiaux/status/2137685978311720999\"\n    }\n  }\n}",
+     "list": [
+      "data.latest_reset holds the latest record or null. For Codex, this is a confirmed global reset. reset_at uses the effective time when known, then the observation time, then the ledger timestamp. An observation may lag the actual reset.",
+      "For Codex, posted_at is the source post time, falling back to the announcement time if the link cannot be decoded. Follow url to verify the post. data.scheduled_reset holds a pending announcement or null.",
+      "AGY and Claude records use announced_at for the announcement time. A Claude record with kind set to banked represents a banked grant. This can also be the latest record."
+     ]
+    },
+    {
+     "id": "resets",
+     "h2": "GET /api/v1/resets for reset history",
+     "paragraphs": [
+      "Use the same tracker values. The data array lists records newest first and is empty ([]) when none are available. By default, Codex returns confirmed global resets only. Notices less than six hours after the first reset in a group count once. Add include_banked=1 to include Codex banked grants."
+     ],
+     "code": "curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia/api/v1/resets?tracker=codex&include_banked=1'",
+     "list": [
+      "For a Codex row with kind set to banked, check whether state is confirmed. These rows have no reset_at and do not count toward stats.total. Even when a grant is first in the list, the status endpoint still reports the latest confirmed global reset.",
+      "meta.updated_at records when the ledger was last updated. meta.generated_at tells you when the server built this response. Compare meta.content_version for the same tracker to detect changes to public events."
+     ]
+    },
+    {
+     "h2": "Where does the data come from?",
+     "paragraphs": [
+      "The Codex ledger combines public X posts by @thsottiaux with tracker confirmations. AGY Resets compiles the Gemini announcements. Claude Code announcements come from Claude Resets. Follow the original post to check which accounts and limits an offer covers."
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "How do I fix HTTP 400 or 405?",
+     "a": "For 400 invalid_tracker, omit tracker or use lowercase codex, agy or claude. For 405 method_not_allowed, use GET or HEAD."
+    },
+    {
+     "q": "What if a request times out or gets blocked?",
+     "a": "Send a User-Agent that identifies your application. Leave out account details, keys and cookies. Back off after a timeout, HTTP 429 or server error before retrying."
+    },
+    {
+     "q": "When will my own quota refresh?",
+     "a": "A global event may cover only some accounts and limits. Check usage in your account. For Codex, you can also run /status in Codex CLI."
+    }
+   ],
+   "related": [
+    "codex-reset-announcement",
+    "codex-banked-reset",
+    "codex-usage-limit-today"
+   ],
+   "sources": [
+    {
+     "label": "Reset Tracker API implementation",
+     "url": "https://github.com/chendaleiQ/codex-reset/blob/main/lib/trackers.js"
+    },
+    {
+     "label": "Original Codex announcement for the example",
+     "url": "https://x.com/thsottiaux/status/2137685978311720999"
+    },
+    {
+     "label": "AGY Resets",
+     "url": "https://agyresets.com/"
+    },
+    {
+     "label": "Claude Resets",
+     "url": "https://claude-resets.com/api/resets"
     }
    ]
   }

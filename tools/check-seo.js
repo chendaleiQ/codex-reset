@@ -153,7 +153,7 @@ function checkTranslationFixtures(dir, origin) {
   assert.ok(archive.includes('id="event-r"') && archive.includes('href="/en/timeline#latest"'));
   const map = sitemapXml(origin, {agy:'2031-02-13', claude:'2031-02-15'});
   for (const [slug, day] of [['agy-gemini-reset','2031-02-13'], ['claude-code-reset','2031-02-15'],
-    ['codex-reset-probability','2031-02-15'], ['codex-5-hour-limit','2026-12-29'], ['codex-http-429','2026-12-29']]) {
+    ['codex-reset-probability','2031-02-15'], ['reset-api','2026-12-29'], ['codex-5-hour-limit','2026-12-29'], ['codex-http-429','2026-12-29']]) {
     for (const prefix of ['', '/en']) assert.ok(map.includes(`<loc>${origin}${prefix}/guide/${slug}</loc><lastmod>${day}</lastmod>`));
   }
   assert.ok(map.includes(`<loc>${origin}/archive/2026-01</loc><lastmod>2026-12-29</lastmod>`));
@@ -466,7 +466,7 @@ async function checkSeo(base, stateDir) {
     for (const term of claude ? ['Claude Code'] : agy ? ['Antigravity','Gemini'] : ['OpenAI','Codex']) {
       assert.ok(title.includes(term) && meta.description.includes(term), route + ' ' + term);
     }
-    for (const slug of ['/timeline','/guide/codex-5-hour-limit']) {
+    for (const slug of ['/timeline','/guide/codex-5-hour-limit','/guide/reset-api']) {
       assert.ok(tags(html, 'a').some(link => link.href === (en ? '/en' : '') + slug));
     }
     assert.equal(meta['og:url'], base + route);
@@ -558,7 +558,7 @@ async function checkSeo(base, stateDir) {
     for (const [lang, target] of [['en','/en' + slug],['zh-CN',slug],['x-default',slug]]) {
       assert.equal(links.find(l => l.hreflang === lang)?.href, base + target);
     }
-    for (const path of ['/','/agy','/claude','/timeline','/guide/codex-5-hour-limit']) {
+    for (const path of ['/','/agy','/claude','/timeline','/guide/codex-5-hour-limit','/guide/reset-api']) {
       assert.ok(tags(html,'a').some(a => a.href === prefix + path));
     }
     if (slug === '/guide/agy-gemini-reset' || slug === '/guide/claude-code-reset') {
@@ -580,6 +580,21 @@ async function checkSeo(base, stateDir) {
     assert.ok(html.includes(`</h1><p>${meta.description}</p>`), route + ' visible answer');
     assert.equal(html.split(`<p>${meta.description}</p>`).length - 1, 1, route + ' single lead');
     for (const node of graph.filter(node => node.description)) assert.equal(esc(node.description), meta.description);
+    if (slug === '/guide/reset-api') {
+      assert.equal(meta.robots, 'index, follow, max-image-preview:large');
+      const article = html.split('</article>')[0].split('<article class="plain">')[1];
+      for (const id of ['access','status','resets']) assert.ok(article.includes(`<h2 id="${id}">`), route);
+      assert.ok(article.includes(prefix ? 'ongoing free access' : '持续免费开放'));
+      assert.ok(article.includes(prefix ? 'credit card' : '银行卡'));
+      const examples = [...article.matchAll(/<pre><code>(.*?)<\/code><\/pre>/gs)].map(match => match[1]);
+      assert.equal(examples.length, 3);
+      const sample = JSON.parse(examples[1].replaceAll('&quot;', '"')).data.latest_reset;
+      assert.ok(Date.parse(sample.reset_at) > Date.parse(sample.posted_at));
+      assert.ok(article.includes(`href="${sample.url}"`));
+      for (const [index, endpoint] of [[0,'/api/v1/status'], [2,'/api/v1/resets?tracker=codex&include_banked=1']]) {
+        assert.equal(examples[index], esc(`curl -fsS --max-time 10 'https://codex-reset.opentunnel.asia${endpoint}'`));
+      }
+    }
     if (slug === '/timeline') {
       assert.ok(graph.some(node => node['@type'] === 'CollectionPage'));
       assert.equal(graph.find(node => node['@type'] === 'Dataset').distribution.contentUrl, base + '/api/timeline');

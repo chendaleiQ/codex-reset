@@ -2,7 +2,7 @@
 
 ## 正式页面
 
-站点域名为 `https://codex-reset.opentunnel.asia`。中英文各有 3 个追踪器、时间线、关于页、数据状态页、11 篇静态指南、3 篇动态指南，以及按台账月份生成的归档。归档月数随台账增长。
+站点域名为 `https://codex-reset.opentunnel.asia`。中英文各有 3 个追踪器、时间线、关于页、数据状态页、12 篇静态指南、3 篇动态指南，以及按台账月份生成的归档。归档月数随台账增长。
 
 | 内容 | 中文 | English |
 | --- | --- | --- |
@@ -12,8 +12,11 @@
 | Codex 完整历史时间线（北京时间） | `/timeline` | `/en/timeline` |
 | 关于本站（来源、方法、局限） | `/about` | `/en/about` |
 | 台账覆盖情况 | `/status` | `/en/status` |
+| 只读 API 文档与免费访问说明 | `/guide/reset-api` | `/en/guide/reset-api` |
 | 指南文章 | `/guide/<slug>` | `/en/guide/<slug>` |
 | 按月重置记录 | `/archive/YYYY-MM` | `/en/archive/YYYY-MM` |
+
+只读 API 文档使用静态指南模板。免费访问范围、状态与历史记录分别可用 `#access`、`#status`、`#resets` 定位。文档页随指南进入两份 sitemap 和 `/llms.txt`，接口本身保留 `/api/` 抓取限制和 JSON 响应的 `noindex`。
 
 每个页面直接输出可读 HTML、自指 canonical、双向语言链接和分享摘要。追踪器提供 Dataset、RSS 和 JSON。时间线展示完整 Codex 台账，并以 /api/timeline 提供下载。指南与关于页的 FAQ 与正文使用同一份问答。旧预测页（rhythm、vigil、plan）跳转至对应语言的 Codex 首页。没有台账事件的月份返回真实 404。`/guide/` 与 `/en/guide/` 直接跳转到对应语言的额度重置概览，未知指南沿用限额指南入口。
 
@@ -24,7 +27,7 @@
 ## 中英文搜索与引用
 
 - 公开事件由 [最新分类记录](https://codex-reset.opentunnel.asia/timeline#latest) 和 [Latest by type](https://codex-reset.opentunnel.asia/en/timeline#latest) 给出。按台账事件区分已确认重置、已确认备用次数、待确认公告，标明生效、观测或记录时间。点击分类跳到具体原帖记录。Codex RSS 的事件链接指向英文时间线，保留原帖地址作为 GUID。
-- 11 篇静态指南的可见编辑日期、Article 的 dateModified 和 sitemap 同源。文末列出参考资料，登录入口不当作结构化引用。涉及账号差异时以 [OpenAI 重置规则](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex) 和实际用量页为准。
+- 12 篇静态指南的可见编辑日期、Article 的 dateModified 和 sitemap 同源。文末列出参考资料，登录入口不当作结构化引用。涉及账号差异时以 [OpenAI 重置规则](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex) 和实际用量页为准。
 - 公开 GitHub 仓库的中英文链接带 `utm_source=github`，规范网址、语言链接和站点地图保持干净。搜索引擎提交只用规范网址。定期核实 Google、Bing、百度各站点权限、地图处理和点击，另查真实回答引用。
 
 ## 上线后五步检查与推送

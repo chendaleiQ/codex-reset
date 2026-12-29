@@ -21,6 +21,10 @@ const startedAt = '2026-12-01T12:00:00.000Z';
 const checkedAt = '2026-12-01T12:01:00.000Z';
 const pageNonces = new Set(), missingPageNonces = new Set(), sitemapNonces = new Set();
 let fault, codexStatusReads = 0;
+const guideSlugs = ['codex-reset','codex-5-hour-limit','codex-banked-reset','codex-quota-run-out','codex-reset-alert','codex-usage-limit-today','codex-weekly-limit','codex-http-429','codex-reset-time','codex-reset-announcement','codex-reset-faq','reset-api','codex-reset-probability','agy-gemini-reset','claude-code-reset'];
+const topicPaths = ['/timeline', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
+const archivePaths = ['/archive/2026-08', '/archive/2026-09'];
+const pages = ['/', '/agy', '/claude', ...topicPaths, ...archivePaths].flatMap(route => [route, '/en' + route]);
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const { pathname } = url;
@@ -40,10 +44,6 @@ const server = http.createServer((req, res) => {
     const host = fault === 'wrong-robots-host' && !req.headers['cache-control'] ? 'elsewhere.example' : req.headers.host;
     return res.end(`User-agent: *\nSitemap: http://${host}/sitemap.xml`);
   }
-  const guideSlugs = ['codex-reset','codex-5-hour-limit','codex-banked-reset','codex-quota-run-out','codex-reset-alert','codex-usage-limit-today','codex-weekly-limit','codex-http-429','codex-reset-time','codex-reset-announcement','codex-reset-faq','codex-reset-probability','agy-gemini-reset','claude-code-reset'];
-  const topicPaths = ['/timeline', '/about', '/status', ...guideSlugs.map(slug => '/guide/' + slug)];
-  const archivePaths = ['/archive/2026-08', '/archive/2026-09'];
-  const pages = ['/', '/agy', '/claude', ...topicPaths, ...archivePaths].flatMap(route => [route, '/en' + route]);
   const topic = [...topicPaths, ...archivePaths].some(path => pathname === path || pathname === '/en' + path);
   if (pathname === '/guide/' || pathname === '/en/guide/') {
     res.writeHead(301, {location: pathname + 'codex-reset'});
@@ -133,7 +133,7 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
     assert.equal((await verifyDeployment(manifest, base, {ingestSince:startedAt})).id, manifest.id);
-    assert.equal(pageNonces.size, 44, 'all localized pages bypass the simulated edge cache');
+    assert.equal(pageNonces.size, pages.length, 'all localized pages bypass the simulated edge cache');
     assert.equal(missingPageNonces.size, 2, 'both missing-page probes bypass the simulated edge cache');
     assert.equal(sitemapNonces.size, 2, 'both sitemaps bypass the simulated edge cache');
     fault = 'stale-ingest';
