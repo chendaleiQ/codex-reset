@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-29T07:20:36.427Z",
+ "updated_at": "2026-12-30T06:44:42.827Z",
  "timezone": "UTC",
  "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
  "events": [
@@ -1523,7 +1523,34 @@
      "span_en": null
     }
    ]
+  },
+  {
+   "kind": "reset",
+   "at": "2026-12-30T01:37:03.000Z",
+   "announced_at": "2026-12-30T01:37:03.000Z",
+   "effective_at": null,
+   "state": "confirmed",
+   "quote": "OK. We're going, will be propagated by 6pm PST. Last one for a bit, make it count and happy holidays to you all.",
+   "source_url": "https://x.com/thsottiaux/status/2138086935554113935",
+   "evidence": "public",
+   "date": "2026-12-29",
+   "id": "r070",
+   "quote_zh": "好的。我们开始，将在 PST 下午 6 点前陆续生效。暂时最后一次，请把握好，祝大家节日快乐。",
+   "quote_en": null,
+   "mentioned_times": [
+    {
+     "raw": "by 6pm PST",
+     "label_zh": "PST 下午 6 点前",
+     "label_en": "by 6pm PST",
+     "iso": "2026-12-30T02:00:00.000Z",
+     "end_iso": null,
+     "precision": "hour",
+     "field": "text",
+     "span_zh": null,
+     "span_en": null
+    }
+   ]
   }
  ],
- "content_modified_at": "2026-12-29T07:20:36.427Z"
+ "content_modified_at": "2026-12-30T06:44:42.827Z"
 }
