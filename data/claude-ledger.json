@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-28T06:52:23.847Z",
+ "updated_at": "2026-12-30T19:41:04.868Z",
  "source_url": "https://claude-resets.com/api/resets",
- "content_modified_at": "2026-12-25T18:47:25.334Z",
+ "content_modified_at": "2026-12-30T19:41:04.868Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -95,7 +95,7 @@
   {
    "id": "2119873095129550880",
    "announced_at": "2026-11-09T19:21:45.000Z",
-   "text": "Eligible paid accounts get Fable 5.2 resets. Pro and standard Team seats get one, expiring November 16, 2026 at 11:59 p.m. PT. Max, Ultra and premium seats on Team and legacy seat-based Enterprise get one to three, expiring March 8, 2027 at 11:59 p.m. PT. Paid tenure under 6 months earns one, 6–12 months earns two and over 12 months earns three. Each restores Fable usage on the weekly meter and refills the 5-hour window if available. Eligibility depends on billing and seat membership at launch.",
+   "text": "Eligible paid accounts get Fable 5.2 resets. Pro and standard Team seats get one, expiring November 16, 2026 at 11:59 p.m. PT. Max, Ultra and premium seats on Team and legacy seat-based Enterprise get one to three, expiring March 8, 2027 at 11:59 p.m. PT. Paid tenure under 6 months earns one, 6-12 months earns two and over 12 months earns three. Each restores Fable usage on the weekly meter and refills the 5-hour window if available. Eligibility depends on billing and seat membership at launch.",
    "source": {
     "author": "bcherny",
     "url": "https://x.com/bcherny/status/2119873095129550880"
@@ -105,14 +105,14 @@
    ],
    "kind": "banked",
    "sources": [],
-   "text_zh": "符合条件的付费账户可获得 Fable 5.2 重置。Pro 和标准 Team 席位各获得一次，于 2026 年 11 月 16 日晚上 11:59（PT）过期。Team 和旧版按席位计费的 Enterprise 方案中的 Max、Ultra 和高级席位可获得一到三次，于 2027 年 3 月 8 日晚上 11:59（PT）过期。付费资历不足 6 个月获得一次，6-12 个月获得两次，超过 12 个月获得三次。每次重置都会恢复 Fable 在周度计量器上的使用额度，并在可用时重置 5 小时窗口。资格取决于发布时的账单和席位成员身份。",
+   "text_zh": "符合条件的付费账户可获得 Fable 5.2 重置。Pro 和标准 Team 座位各获得一个，有效期至 2026 年 11 月 16 日 23:59 PT。Max、Ultra 和高级 Team 座位以及旧版基于座位的 Enterprise 座位各获得一到三个，有效期至 2027 年 3 月 8 日 23:59 PT。付费时长不足 6 个月获得一个，6 至 12 个月获得两个，超过 12 个月获得三个。每个重置恢复每周计量器上的 Fable 使用量，并在可用时补充 5 小时窗口。资格取决于发布时的账单和座位成员身份。",
    "text_en": null,
    "note_zh": null,
    "note_en": null,
    "mentioned_times": [
     {
      "raw": "November 16, 2026 at 11:59 p.m. PT",
-     "label_zh": "2026 年 11 月 16 日晚上 11:59（PT）",
+     "label_zh": "2026 年 11 月 16 日 23:59 PT",
      "label_en": "November 16, 2026 at 11:59 p.m. PT",
      "iso": "2026-11-17T07:59:00.000Z",
      "end_iso": null,
@@ -123,7 +123,7 @@
     },
     {
      "raw": "March 8, 2027 at 11:59 p.m. PT",
-     "label_zh": "2027 年 3 月 8 日晚上 11:59（PT）",
+     "label_zh": "2027 年 3 月 8 日 23:59 PT",
      "label_en": "March 8, 2027 at 11:59 p.m. PT",
      "iso": "2027-03-09T07:59:00.000Z",
      "end_iso": null,
