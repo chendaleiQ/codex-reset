@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-30T19:41:04.868Z",
+ "updated_at": "2026-12-31T06:42:21.030Z",
  "source_url": "https://claude-resets.com/api/resets",
- "content_modified_at": "2026-12-30T19:41:04.868Z",
+ "content_modified_at": "2026-12-31T06:42:21.030Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -408,6 +408,25 @@
    "kind": "reset",
    "sources": [],
    "text_zh": "修复了一个订阅速率限制未针对 Opus 4.7 的长上下文请求进行调整的 bug，随后重置了 5 小时和周额度。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2027232172810416493",
+   "announced_at": "2026-02-27T03:59:48.000Z",
+   "text": "Reset rate limits for all Claude Code users after a prompt caching bug, rolled out a day earlier, used up limits faster than normal. Fixed in v2.1.62.",
+   "source": {
+    "author": "trq212",
+    "url": "https://x.com/trq212/status/2027232172810416493"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "重置所有 Claude Code 用户的速率限制，因提示缓存 bug 提前一天推出，使用限制比正常情况更快。已在 v2.1.62 中修复。",
    "text_en": null,
    "note_zh": null,
    "note_en": null,
