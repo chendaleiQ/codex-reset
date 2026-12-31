@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "updated_at": "2026-12-31T06:42:21.030Z",
+ "updated_at": "2026-12-31T19:57:42.716Z",
  "source_url": "https://claude-resets.com/api/resets",
- "content_modified_at": "2026-12-31T06:42:21.030Z",
+ "content_modified_at": "2026-12-31T19:57:42.716Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
@@ -427,6 +427,25 @@
    "kind": "reset",
    "sources": [],
    "text_zh": "重置所有 Claude Code 用户的速率限制，因提示缓存 bug 提前一天推出，使用限制比正常情况更快。已在 v2.1.62 中修复。",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
+  {
+   "id": "2003558482931597413",
+   "announced_at": "2025-12-23T20:09:01.000Z",
+   "text": "Reset rate limits for the holidays while looking into feedback about Opus 4.5, after ruling out inference bugs and large regressions in Claude Code.",
+   "source": {
+    "author": "trq212",
+    "url": "https://x.com/trq212/status/2003558482931597413"
+   },
+   "plans": [
+    "all"
+   ],
+   "kind": "reset",
+   "sources": [],
+   "text_zh": "重置率限以应对节假日，同时查看关于 Opus 4.5 的反馈，已排除推理错误和 Claude Code 中的大回退。",
    "text_en": null,
    "note_zh": null,
    "note_en": null,
