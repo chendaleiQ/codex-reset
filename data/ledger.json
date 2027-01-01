@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2026-12-31T06:42:17.282Z",
+ "updated_at": "2027-01-01T07:09:06.271Z",
  "timezone": "UTC",
  "note": "自有台账：只收录可追溯公开来源（X 原帖）的重置与备用额度事件。confirmed = 公开帖明确说已经落地；announced = 只是预告。announced_at 为公开宣布时间，at 为事件采用时间（有明确落地说明时取该帖时间）。本站不做账号级观测。",
  "events": [
@@ -1568,20 +1568,21 @@
   },
   {
    "kind": "reset",
-   "at": "2026-12-31T05:37:45.000Z",
+   "at": "2027-01-01T01:09:01.000Z",
    "announced_at": "2026-12-31T04:13:28.000Z",
    "effective_at": null,
    "state": "announced",
    "quote": "I want to say that we’re sorry. The amount of stuff we shipped in December is something we should have been way more transparent about. Shipping GPT-6.3 Astra, native audio and vi",
    "source_url": "https://x.com/thsottiaux/status/2138509895813218755",
    "evidence": "public",
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "id": "r071",
    "quote_source_url": "https://x.com/thsottiaux/status/2138488687654748540",
    "quote_zh": "I want to say that we’re sorry. The amount of stuff we shipped in December is something we should have been way more transparent about. Shipping GPT-6.3 Astra, native audio and vi",
    "quote_en": null,
-   "mentioned_times": []
+   "mentioned_times": [],
+   "observed_at": "2027-01-01T01:09:01.000Z"
   }
  ],
- "content_modified_at": "2026-12-31T06:42:17.282Z"
+ "content_modified_at": "2027-01-01T07:09:06.271Z"
 }
