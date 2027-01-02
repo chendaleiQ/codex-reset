@@ -1,11 +1,52 @@
 {
  "schema": 1,
- "updated_at": "2026-12-31T06:42:05.755Z",
+ "updated_at": "2027-01-02T06:40:33.161Z",
  "source_url": "https://agyresets.com/",
- "content_modified_at": "2026-12-28T22:38:14.459Z",
+ "content_modified_at": "2027-01-02T06:40:33.161Z",
  "scheduled_reset": null,
  "active_watch": null,
  "resets": [
+  {
+   "id": "2139131737057951781",
+   "announced_at": "2027-01-01T22:48:43.000Z",
+   "kind": "weekly",
+   "models": [
+    "gemini"
+   ],
+   "plans": [
+    "unspecified"
+   ],
+   "trigger": "celebration",
+   "limit_change": null,
+   "note": null,
+   "text": "Hi, I am Varun and I'm starting the year with a reset for all Gemini quota on Antigravity.\n\n2026 had so many updates to the product but 2027 will make it seem like a slow year 😀",
+   "source": {
+    "type": "x_post",
+    "author": "_mohansolo",
+    "url": "https://x.com/_mohansolo/status/2139131737057951781"
+   },
+   "sources": [
+    {
+     "id": "2139131737057951781",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2139131737057951781",
+     "posted_at": "2027-01-01T22:48:43Z",
+     "role": "primary"
+    },
+    {
+     "id": "2139133279643320395",
+     "author": "_mohansolo",
+     "url": "https://x.com/_mohansolo/status/2139133279643320395",
+     "posted_at": "2027-01-01T22:54:51Z",
+     "role": "follow_up"
+    }
+   ],
+   "text_zh": "嗨，我是 Varun，正在为所有 Gemini 配额在 Antigravity 上进行重置。\n\n2026 年有很多产品更新，但 2027 年会让它看起来像是一年缓慢 😀",
+   "text_en": null,
+   "note_zh": null,
+   "note_en": null,
+   "mentioned_times": []
+  },
   {
    "id": "2137657618319728735",
    "announced_at": "2026-12-28T21:11:06.000Z",
